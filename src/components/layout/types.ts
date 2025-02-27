@@ -1,17 +1,5 @@
 import { LinkProps } from '@tanstack/react-router'
 
-interface User {
-  name: string
-  email: string
-  avatar: string
-}
-
-interface Team {
-  name: string
-  logo: React.ElementType
-  plan: string
-}
-
 interface BaseNavItem {
   title: string
   badge?: string
@@ -31,13 +19,12 @@ type NavCollapsible = BaseNavItem & {
 type NavItem = NavCollapsible | NavLink
 
 interface NavGroup {
+  role: string
   title: string
   items: NavItem[]
 }
 
 interface SidebarData {
-  user: User
-  teams: Team[]
   navGroups: NavGroup[]
 }
 

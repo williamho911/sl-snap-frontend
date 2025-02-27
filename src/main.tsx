@@ -7,7 +7,6 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
-import { useAuthStore } from '@/stores/authStore'
 import { handleServerError } from '@/utils/handle-server-error'
 import { toast } from '@/hooks/use-toast'
 import { ThemeProvider } from './context/theme-context'
@@ -56,16 +55,16 @@ const queryClient = new QueryClient({
             variant: 'destructive',
             title: 'Session expired!',
           })
-          useAuthStore.getState().auth.reset()
-          const redirect = `${router.history.location.href}`
-          router.navigate({ to: '/sign-in', search: { redirect } })
+          // useAuthStore.getState?.().auth.reset()
+          // const redirect = `${router.history.location.href}`
+          // router.navigate({ to: '/sign-in', search: { redirect } })
         }
         if (error.response?.status === 500) {
           toast({
             variant: 'destructive',
             title: 'Internal Server Error!',
           })
-          router.navigate({ to: '/500' })
+          //router.navigate({ to: '/500' })
         }
         if (error.response?.status === 403) {
           // router.navigate("/forbidden", { replace: true });
@@ -79,8 +78,8 @@ const queryClient = new QueryClient({
 const router = createRouter({
   routeTree,
   context: { queryClient },
-  defaultPreload: 'intent',
-  defaultPreloadStaleTime: 0,
+  defaultPreload: false,
+  defaultPreloadStaleTime: 30_000,
 })
 
 // Register the router instance for type safety
@@ -88,6 +87,10 @@ declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
   }
+}
+
+function App() {
+  return <RouterProvider router={router} />
 }
 
 // Render the app
@@ -98,7 +101,9 @@ if (!rootElement.innerHTML) {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme='light' storageKey='ui-theme'>
-          <RouterProvider router={router} />
+          <App />
+          {/*</AuthProvider>*/}
+          {/*<RouterProvider router={router} />*/}
         </ThemeProvider>
       </QueryClientProvider>
     </StrictMode>

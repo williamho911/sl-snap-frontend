@@ -12,15 +12,15 @@ export const Route = createRootRouteWithContext<{
       <>
         <Outlet />
         <Toaster />
-        {import.meta.env.MODE === 'development' && (
+        {import.meta.env.MODE === 'developmentx' && (
           <>
-            <ReactQueryDevtools buttonPosition='bottom-left' />
-            <TanStackRouterDevtools position='bottom-right' />
+            <ReactQueryDevtools buttonPosition='bottom-right' />
+            <TanStackRouterDevtools position='bottom-left' />
           </>
         )}
       </>
     )
   },
-  notFoundComponent: <></>,
-  errorComponent: <></>,
+  // notFoundComponent: <></>,
+  // errorComponent: <></>,
 })

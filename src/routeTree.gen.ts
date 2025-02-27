@@ -13,6 +13,13 @@
 import { Route as rootRoute } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedIndexImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedReplyRecommendationImport } from './routes/_authenticated/reply-recommendation'
+import { Route as AuthenticatedPromptBotImport } from './routes/_authenticated/prompt-bot'
+import { Route as AuthenticatedAmaImport } from './routes/_authenticated/ama'
+import { Route as authVerifyOtpImport } from './routes/(auth)/verify-otp'
+import { Route as authSignInImport } from './routes/(auth)/sign-in'
+import { Route as AuthenticatedUsersIndexImport } from './routes/_authenticated/users/index'
+import { Route as AuthenticatedTenantsIndexImport } from './routes/_authenticated/tenants/index'
 
 // Create/Update Routes
 
@@ -27,6 +34,49 @@ const AuthenticatedIndexRoute = AuthenticatedIndexImport.update({
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
+const AuthenticatedReplyRecommendationRoute =
+  AuthenticatedReplyRecommendationImport.update({
+    id: '/reply-recommendation',
+    path: '/reply-recommendation',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
+const AuthenticatedPromptBotRoute = AuthenticatedPromptBotImport.update({
+  id: '/prompt-bot',
+  path: '/prompt-bot',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+
+const AuthenticatedAmaRoute = AuthenticatedAmaImport.update({
+  id: '/ama',
+  path: '/ama',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+
+const authVerifyOtpRoute = authVerifyOtpImport.update({
+  id: '/(auth)/verify-otp',
+  path: '/verify-otp',
+  getParentRoute: () => rootRoute,
+} as any)
+
+const authSignInRoute = authSignInImport.update({
+  id: '/(auth)/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRoute,
+} as any)
+
+const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+
+const AuthenticatedTenantsIndexRoute = AuthenticatedTenantsIndexImport.update({
+  id: '/tenants/',
+  path: '/tenants/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+
 // Populate the FileRoutesByPath interface
 
 declare module '@tanstack/react-router' {
@@ -38,11 +88,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRoute
     }
+    '/(auth)/sign-in': {
+      id: '/(auth)/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof authSignInImport
+      parentRoute: typeof rootRoute
+    }
+    '/(auth)/verify-otp': {
+      id: '/(auth)/verify-otp'
+      path: '/verify-otp'
+      fullPath: '/verify-otp'
+      preLoaderRoute: typeof authVerifyOtpImport
+      parentRoute: typeof rootRoute
+    }
+    '/_authenticated/ama': {
+      id: '/_authenticated/ama'
+      path: '/ama'
+      fullPath: '/ama'
+      preLoaderRoute: typeof AuthenticatedAmaImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/prompt-bot': {
+      id: '/_authenticated/prompt-bot'
+      path: '/prompt-bot'
+      fullPath: '/prompt-bot'
+      preLoaderRoute: typeof AuthenticatedPromptBotImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/reply-recommendation': {
+      id: '/_authenticated/reply-recommendation'
+      path: '/reply-recommendation'
+      fullPath: '/reply-recommendation'
+      preLoaderRoute: typeof AuthenticatedReplyRecommendationImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/tenants/': {
+      id: '/_authenticated/tenants/'
+      path: '/tenants'
+      fullPath: '/tenants'
+      preLoaderRoute: typeof AuthenticatedTenantsIndexImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/users/': {
+      id: '/_authenticated/users/'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof AuthenticatedUsersIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
   }
@@ -51,11 +150,21 @@ declare module '@tanstack/react-router' {
 // Create and export the route tree
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAmaRoute: typeof AuthenticatedAmaRoute
+  AuthenticatedPromptBotRoute: typeof AuthenticatedPromptBotRoute
+  AuthenticatedReplyRecommendationRoute: typeof AuthenticatedReplyRecommendationRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedTenantsIndexRoute: typeof AuthenticatedTenantsIndexRoute
+  AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAmaRoute: AuthenticatedAmaRoute,
+  AuthenticatedPromptBotRoute: AuthenticatedPromptBotRoute,
+  AuthenticatedReplyRecommendationRoute: AuthenticatedReplyRecommendationRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedTenantsIndexRoute: AuthenticatedTenantsIndexRoute,
+  AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -63,34 +172,86 @@ const AuthenticatedRouteRouteWithChildren =
 
 export interface FileRoutesByFullPath {
   '': typeof AuthenticatedRouteRouteWithChildren
+  '/sign-in': typeof authSignInRoute
+  '/verify-otp': typeof authVerifyOtpRoute
+  '/ama': typeof AuthenticatedAmaRoute
+  '/prompt-bot': typeof AuthenticatedPromptBotRoute
+  '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/': typeof AuthenticatedIndexRoute
+  '/tenants': typeof AuthenticatedTenantsIndexRoute
+  '/users': typeof AuthenticatedUsersIndexRoute
 }
 
 export interface FileRoutesByTo {
+  '/sign-in': typeof authSignInRoute
+  '/verify-otp': typeof authVerifyOtpRoute
+  '/ama': typeof AuthenticatedAmaRoute
+  '/prompt-bot': typeof AuthenticatedPromptBotRoute
+  '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/': typeof AuthenticatedIndexRoute
+  '/tenants': typeof AuthenticatedTenantsIndexRoute
+  '/users': typeof AuthenticatedUsersIndexRoute
 }
 
 export interface FileRoutesById {
   __root__: typeof rootRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/(auth)/sign-in': typeof authSignInRoute
+  '/(auth)/verify-otp': typeof authVerifyOtpRoute
+  '/_authenticated/ama': typeof AuthenticatedAmaRoute
+  '/_authenticated/prompt-bot': typeof AuthenticatedPromptBotRoute
+  '/_authenticated/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
+  '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
 }
 
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '' | '/'
+  fullPaths:
+    | ''
+    | '/sign-in'
+    | '/verify-otp'
+    | '/ama'
+    | '/prompt-bot'
+    | '/reply-recommendation'
+    | '/'
+    | '/tenants'
+    | '/users'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/_authenticated' | '/_authenticated/'
+  to:
+    | '/sign-in'
+    | '/verify-otp'
+    | '/ama'
+    | '/prompt-bot'
+    | '/reply-recommendation'
+    | '/'
+    | '/tenants'
+    | '/users'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/(auth)/sign-in'
+    | '/(auth)/verify-otp'
+    | '/_authenticated/ama'
+    | '/_authenticated/prompt-bot'
+    | '/_authenticated/reply-recommendation'
+    | '/_authenticated/'
+    | '/_authenticated/tenants/'
+    | '/_authenticated/users/'
   fileRoutesById: FileRoutesById
 }
 
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  authSignInRoute: typeof authSignInRoute
+  authVerifyOtpRoute: typeof authVerifyOtpRoute
 }
 
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  authSignInRoute: authSignInRoute,
+  authVerifyOtpRoute: authVerifyOtpRoute,
 }
 
 export const routeTree = rootRoute
@@ -103,17 +264,50 @@ export const routeTree = rootRoute
     "__root__": {
       "filePath": "__root.tsx",
       "children": [
-        "/_authenticated"
+        "/_authenticated",
+        "/(auth)/sign-in",
+        "/(auth)/verify-otp"
       ]
     },
     "/_authenticated": {
       "filePath": "_authenticated/route.tsx",
       "children": [
-        "/_authenticated/"
+        "/_authenticated/ama",
+        "/_authenticated/prompt-bot",
+        "/_authenticated/reply-recommendation",
+        "/_authenticated/",
+        "/_authenticated/tenants/",
+        "/_authenticated/users/"
       ]
+    },
+    "/(auth)/sign-in": {
+      "filePath": "(auth)/sign-in.tsx"
+    },
+    "/(auth)/verify-otp": {
+      "filePath": "(auth)/verify-otp.tsx"
+    },
+    "/_authenticated/ama": {
+      "filePath": "_authenticated/ama.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/prompt-bot": {
+      "filePath": "_authenticated/prompt-bot.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/reply-recommendation": {
+      "filePath": "_authenticated/reply-recommendation.tsx",
+      "parent": "/_authenticated"
     },
     "/_authenticated/": {
       "filePath": "_authenticated/index.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/tenants/": {
+      "filePath": "_authenticated/tenants/index.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/users/": {
+      "filePath": "_authenticated/users/index.tsx",
       "parent": "/_authenticated"
     }
   }

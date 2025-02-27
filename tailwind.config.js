@@ -13,6 +13,9 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['DM Sans', 'sans-serif'],
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
@@ -30,6 +33,10 @@ export default {
           foreground: 'hsl(var(--popover-foreground))',
         },
         primary: {
+          500: '#306AE8',
+          600: '#093BAA',
+          700: '#0D2D73',
+          800: '#081D49',
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
         },
@@ -46,8 +53,12 @@ export default {
           foreground: 'hsl(var(--accent-foreground))',
         },
         destructive: {
+          700: '#A72525',
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
+        },
+        protective: {
+          700: '#25A750',
         },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

@@ -1,22 +1,25 @@
 import Cookies from 'js-cookie'
-import {createFileRoute, Outlet, redirect} from '@tanstack/react-router'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 import { SearchProvider } from '@/context/search-context'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
-import SkipToMain from '@/components/skip-to-main'
 
 export const Route = createFileRoute('/_authenticated')({
-  beforeLoad: async ({context}) => {
-    console.log('Check Authentication!!');
-    // throw redirect({to: '/sign-in'})
+  preload: true,
+  loader: async ({}) => {
+    // add isAuthenticated here
+    //const {data, error} = await userService.getCurrentUserDetail();
+    // const { user } = useStore.getState();
+    // if(!user)
+    //   return redirect({ to: '/sign-in'});
   },
   component: RouteComponent,
 })
 
 function RouteComponent() {
-
   const defaultOpen = Cookies.get('sidebar:state') !== 'false'
+
   return (
     <SearchProvider>
       <SidebarProvider defaultOpen={defaultOpen}>
