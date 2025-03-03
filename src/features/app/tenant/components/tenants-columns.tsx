@@ -3,6 +3,7 @@ import {Checkbox} from "@/components/ui/checkbox";
 import {cn} from "@/lib/utils.ts";
 import {DataTableColumnHeader} from "@/features/app/user/components/data-table-column-header.tsx";
 import {Tenant} from "@/features/app/tenant/data/schema.ts";
+import {DataTableRowActions} from "@/features/app/tenant/components/data-table-row-actions.tsx";
 
 export const columns: ColumnDef<Tenant>[] = [
     {
@@ -67,6 +68,10 @@ export const columns: ColumnDef<Tenant>[] = [
         cell: ({ row }) => (
             <div className='w-fit text-nowrap'>{getDate(row.getValue('subscriptionEndDate'))}</div>
         ),
+    },
+    {
+        id: 'actions',
+        cell: DataTableRowActions,
     },
 ]
 

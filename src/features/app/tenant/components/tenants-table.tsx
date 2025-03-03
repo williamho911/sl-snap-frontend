@@ -5,7 +5,7 @@ import {
     getFacetedRowModel, getFacetedUniqueValues,
     getFilteredRowModel,
     getPaginationRowModel,
-    getSortedRowModel, PaginationState,
+    getSortedRowModel,
     RowData,
     SortingState,
     useReactTable,
@@ -25,31 +25,17 @@ declare module '@tanstack/react-table' {
 interface DataTableProps {
     columns: ColumnDef<Tenant>[]
     data: Tenant[]
-    getPageData: (pageIndex: number, pageSize: number) => void
+    pagination: { pageIndex: number, pageSize: number }
 }
 
-export function TenantsTable({ columns, data, getPageData }: DataTableProps) {
+export function TenantsTable({ columns, data, pagination = {
+    pageIndex: 1,
+    pageSize: 20,
+},setPagination }: DataTableProps) {
     const [rowSelection, setRowSelection] = useState({});
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [sorting, setSorting] = useState<SortingState>([]);
-    const [{ pageIndex, pageSize }, setPagination] = useState<PaginationState>({
-        pageIndex: 0,
-        pageSize: 10,
-    });
-
-
-    useEffect(() => {
-        getPageData(pageIndex, pageSize);
-    }, [pageIndex, pageSize]);
-
-    const pagination = React.useMemo(
-        () => ({
-            pageIndex,
-            pageSize,
-        }),
-        [pageIndex, pageSize],
-    )
 
     const table = useReactTable({
         data,
@@ -61,6 +47,8 @@ export function TenantsTable({ columns, data, getPageData }: DataTableProps) {
             rowSelection,
             columnFilters,
         },
+        manualPagination: true,
+        rowCount: 15,
         onPaginationChange: setPagination,
         enableRowSelection: true,
         onRowSelectionChange: setRowSelection,

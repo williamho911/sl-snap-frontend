@@ -13,10 +13,10 @@ apiService.extend({
 class TenantService {
   rootEndpoint = `tenants` as const
 
-  getTenants(pagination: { page: number, pageSize: number },options?: TApiServiceOptions) {
-    const { page, pageSize } = pagination;
+  getTenants(pagination: { pageIndex: number, pageSize: number },options?: TApiServiceOptions) {
+    const { pageIndex, pageSize } = pagination;
     return apiService.get<TGetAllTenantPayload[]>(
-      `${this.rootEndpoint}?page=${page}&pageSize=${pageSize}`,
+      `${this.rootEndpoint}?page=${pageIndex + 1}&perPage=${pageSize}`,
       options
     )
   }
@@ -25,6 +25,13 @@ class TenantService {
     return apiService.post<boolean>(
         `${this.rootEndpoint}/`,
         payload,
+        options
+    )
+  }
+
+  deleteTenant(tenantId: string, options?: TApiServiceOptions) {
+    return apiService.delete<boolean>(
+        `${this.rootEndpoint}/${tenantId}`,
         options
     )
   }

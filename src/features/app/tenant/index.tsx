@@ -5,24 +5,17 @@ import {useGetTenantsQuery} from "@/api/tenant";
 import {TenantsTable} from "@/features/app/tenant/components/tenants-table.tsx";
 import {columns} from "@/features/app/tenant/components/tenants-columns.tsx";
 import React, {useState} from "react";
+import {PaginationState} from "@tanstack/react-table";
+import {TenantsDialogs} from "@/features/app/tenant/components/tenants-dialogs.tsx";
 
 export default function Tenant() {
-    const [page, setPage] = useState(1)
-    const [pageSize, setPageSize] = useState(10)
+    const [pagination, setPagination] = useState<PaginationState>({
+        pageIndex: 0,
+        pageSize: 10,
+    });
 
-    const { data, isPending, refetch } = useGetTenantsQuery({ page, pageSize });
+    const { data, isPending, refetch } = useGetTenantsQuery(pagination, { staleTime: 0});
     if (isPending) return <>loading...</>
-
-    const getPageData = async (p: number, s: number) => {
-        console.log('Get page data', p, s)
-        setPage(p)
-        setPageSize(s)
-        console.log(page, pageSize)
-        await refetch()
-        // setTimeout(async () => {
-        //     await refetch()
-        // }, 100)
-    }
 
     return (
         <TenantsProvider>
@@ -38,9 +31,11 @@ export default function Tenant() {
                     </div>
                 </div>
                 <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
-                    <TenantsTable data={data} columns={columns} getPageData={getPageData} />
+                    <TenantsTable data={data} columns={columns} pagination={pagination}
+                                  setPagination={setPagination}/>
                 </div>
             </Main>
+            <TenantsDialogs/>
         </TenantsProvider>
     )
 }

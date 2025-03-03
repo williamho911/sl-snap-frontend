@@ -112,11 +112,6 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
 
   const onSubmit = async (values: UserInviteForm) => {
     const { data, error } = await mutateAsync(values)
-    // if(isError) {
-    //     console.log('Oops Something went wrong!');
-    //     return
-    // }
-
     form.reset()
     onOpenChange(false)
   }

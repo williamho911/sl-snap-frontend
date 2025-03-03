@@ -8,7 +8,7 @@ type TenantsDialogType = 'create' | 'edit' | 'delete'
 interface TenantsContextType {
     open: TenantsDialogType | null
     setOpen: (str: TenantsDialogType | null) => void
-    currentRow: User | null
+    currentRow: Tenant | null
     setCurrentRow: React.Dispatch<React.SetStateAction<Tenant | null>>
 }
 
