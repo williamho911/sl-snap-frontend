@@ -24,7 +24,7 @@ class AuthService {
 
   login(payload: TAuthLoginRequestPayload, options?: TApiServiceOptions) {
     return handleAsync<TApiServiceError, TAuthLoginResponsePayload>(() =>
-          apiService.post(this.loginEndpoint, payload, options)
+      apiService.post(this.loginEndpoint, payload, options)
     )
   }
 

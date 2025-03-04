@@ -1,9 +1,14 @@
-import {useMutation, UseMutationOptions, useQuery, UseQueryOptions} from '@tanstack/react-query'
-import { userService } from "@/api/user";
-import {TApiServiceError} from "@/api/apiService.ts";
-import {tenantService} from "@/api/tenant/tenant.service.ts";
-import { TUserInviteMutationOptions } from "@/api/user/user.hook.ts";
-import { TTenant } from "@/api/tenant/tenant.types.ts";
+import {
+  useMutation,
+  UseMutationOptions,
+  useQuery,
+  UseQueryOptions,
+} from '@tanstack/react-query'
+import { TApiServiceError } from '@/api/apiService.ts'
+import { tenantService } from '@/api/tenant/tenant.service.ts'
+import { TTenant } from '@/api/tenant/tenant.types.ts'
+import { userService } from '@/api/user'
+import { TUserInviteMutationOptions } from '@/api/user/user.hook.ts'
 
 export const GET_USER_TENANT_QUERY_KEY = 'user-tenants'
 export const GET_TENANT_LIST_QUERY_KEY = 'tenants-list'
@@ -16,11 +21,11 @@ export const useGetUserTenantsQuery = () => {
 }
 
 export const useGetTenantsQuery = (
-   { pageIndex, pageSize },
-    options?: Omit<
-        UseQueryOptions<RecursivePartial<TTenant[]>, TApiServiceError>,
-        'queryKey' | 'queryFn'
-    >
+  { pageIndex, pageSize },
+  options?: Omit<
+    UseQueryOptions<RecursivePartial<TTenant[]>, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
 ) => {
   return useQuery({
     queryKey: [GET_TENANT_LIST_QUERY_KEY, { pageIndex, pageSize }],
@@ -30,7 +35,7 @@ export const useGetTenantsQuery = (
 }
 
 export const useTenantDeletionMutation = (
-    options?: TUserInviteMutationOptions
+  options?: TUserInviteMutationOptions
 ) => {
   return useMutation({
     mutationFn: (tenantId: string) => tenantService.deleteTenant(tenantId),
@@ -39,15 +44,19 @@ export const useTenantDeletionMutation = (
 }
 
 export type TCreateTenantMutationOptions = UseMutationOptions<
-    void,
-    TApiServiceError
+  void,
+  TApiServiceError
 >
 
 export const useCreateTenantMutation = (
-    options?: TCreateTenantMutationOptions
+  options?: TCreateTenantMutationOptions
 ) => {
   return useMutation({
-    mutationFn: (createTenantDto: { name: string, plan: string, startDate: Date | string}): Promise<boolean> => tenantService.createTenant(createTenantDto),
+    mutationFn: (createTenantDto: {
+      name: string
+      plan: string
+      startDate: Date | string
+    }): Promise<boolean> => tenantService.createTenant(createTenantDto),
     ...options,
   })
 }

@@ -17,7 +17,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import {useNavbar} from "@/components/layout/context/navbar-context.tsx";
+import { useNavbar } from '@/components/layout/context/navbar-context.tsx'
 
 export function TeamSwitcher() {
   const { user, tenant } = useStore.getState()
@@ -34,7 +34,7 @@ export function TeamSwitcher() {
 
   // Set default tenant when data is fetched
   React.useEffect(() => {
-      setActiveTenant(tenant)
+    setActiveTenant(tenant)
   }, [isSuccess, allTenants, tenant])
 
   const handleTenantChange = (selectedTenant: TTenant) => {
@@ -95,7 +95,10 @@ export function TeamSwitcher() {
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
-            <DropdownMenuItem className='gap-2 p-2' onClick={() => setOpen('add_tenant')}>
+            <DropdownMenuItem
+              className='gap-2 p-2'
+              onClick={() => setOpen('add_tenant')}
+            >
               <div className='flex size-6 items-center justify-center rounded-md border bg-background'>
                 <Plus className='size-4' />
               </div>

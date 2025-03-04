@@ -47,8 +47,8 @@ export const useLoginForm = ({ defaultValues }: TUseLoginFormProps = {}) => {
             const { message, code } = await error.response.json()
             if (code === 'ERROR_USER_EMAIL_DOES_NOT_EXIST') {
               form.setError('email', { message })
-            } else if(code === 'TENANT_DOES_NOT_EXIST') {
-                form.setError('email', { message })
+            } else if (code === 'TENANT_DOES_NOT_EXIST') {
+              form.setError('email', { message })
             }
           }
         })(e)

@@ -26,7 +26,7 @@ export default function User() {
               Manage your users and their roles here.
             </p>
           </div>
-          <UsersPrimaryButtons/>
+          <UsersPrimaryButtons />
         </div>
         {/*<div className='mb-2 flex items-center justify-between space-y-2 flex-wrap'>*/}
         {/*  <Button*/}
@@ -37,11 +37,11 @@ export default function User() {
         {/*    This account will be expired on March 23, 2025*/}
         {/*  </Button>*/}
         {/*</div>*/}
-          <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
-            <UsersTable data={users?.data} columns={columns}/>
-          </div>
+        <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
+          <UsersTable data={users?.data} columns={columns} />
+        </div>
       </Main>
-      <UsersDialogs/>
+      <UsersDialogs />
     </UsersProvider>
-)
+  )
 }

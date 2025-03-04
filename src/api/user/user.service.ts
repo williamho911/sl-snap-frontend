@@ -1,5 +1,6 @@
 import { handleAsync } from '@/utils'
-import {TAuthLoginResponsePayload, withAuthHooks} from '@/api/auth'
+import { TAuthLoginResponsePayload, withAuthHooks } from '@/api/auth'
+import { TGetAllTenantPayload } from '@/api/tenant'
 import { ApiService, TApiServiceError, TApiServiceOptions } from '../apiService'
 import {
   TCurrentUserResponsePayload,
@@ -7,7 +8,6 @@ import {
   TUpdateUserResponsePayload,
   TUserInviteRequestPayload,
 } from './user.types'
-import {TGetAllTenantPayload} from "@/api/tenant";
 
 const apiService = new ApiService()
 
@@ -31,11 +31,7 @@ class UserService {
 
   userInvite(payload: TUserInviteRequestPayload, options?: TApiServiceOptions) {
     return handleAsync<TApiServiceError, boolean>(() =>
-        apiService.post<boolean>(
-            `${this.userInviteEndpoint}`,
-            payload,
-            options
-        )
+      apiService.post<boolean>(`${this.userInviteEndpoint}`, payload, options)
     )
   }
 
@@ -59,8 +55,8 @@ class UserService {
 
   getUserTenants(options?: TApiServiceOptions) {
     return apiService.get<TGetAllTenantPayload[]>(
-        `${this.rootEndpoint}/user-tenants`,
-        options
+      `${this.rootEndpoint}/user-tenants`,
+      options
     )
   }
 }

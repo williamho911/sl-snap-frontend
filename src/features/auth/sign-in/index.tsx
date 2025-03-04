@@ -3,10 +3,9 @@ import AuthLayout from '../auth-layout'
 import { UserAuthForm } from './components/user-auth-form'
 
 export default function SignIn() {
-
-  console.log("Current environment:", import.meta.env.MODE);
-  const apiUrl = import.meta.env;
-  console.log("API URL:", apiUrl);
+  console.log('Current environment:', import.meta.env.MODE)
+  const apiUrl = import.meta.env
+  console.log('API URL:', apiUrl)
 
   return (
     <AuthLayout>

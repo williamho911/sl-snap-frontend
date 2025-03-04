@@ -33,7 +33,7 @@ export class ApiService implements THttpService<Options> {
           },
         ],
         beforeError: [
-            (error) => {
+          (error) => {
             const { response } = error as TApiServiceError
             console.log('**Response**', response)
             if (response.status === 401) {
@@ -53,7 +53,7 @@ export class ApiService implements THttpService<Options> {
             if (error instanceof HTTPError && response && response.body) {
               // console.log(await response.json())
               // error.message = httpErrorMessage;
-              error.response =  response
+              error.response = response
             }
 
             return error

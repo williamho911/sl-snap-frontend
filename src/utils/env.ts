@@ -1,7 +1,7 @@
 export const getEnvValue = (key: string): string => {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-  return window?.Cypress ? window?.Cypress?.env(key) : import.meta.env[key];
-};
+  return window?.Cypress ? window?.Cypress?.env(key) : import.meta.env[key]
+}
 
 // export const apiURL = (path = "") => {
 //   return new URL(path, getEnvValue("VITE_API_URL"));
@@ -12,7 +12,7 @@ export const getEnvValue = (key: string): string => {
 // };
 
 export const apiURL = (path = '') => {
-  return new URL(path, getEnvValue("VITE_API_URL"))
+  return new URL(path, getEnvValue('VITE_API_URL'))
 }
 
 // export const isProduction = !window?.Cypress && import.meta.env.MODE === "production";

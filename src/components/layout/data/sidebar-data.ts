@@ -2,7 +2,8 @@ import {
   IconHelp,
   IconLayoutDashboard,
   IconUsers,
-  IconBrandWechat, IconBuildings,
+  IconBrandWechat,
+  IconBuildings,
 } from '@tabler/icons-react'
 import { Bot } from 'lucide-react'
 import { type SidebarData } from '../types'

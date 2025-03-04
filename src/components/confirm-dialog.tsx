@@ -9,13 +9,14 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import React, {ReactNode} from "react";
 
 interface ConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  title: React.ReactNode
+  title: React.ReactNode | React.JSX | ''
   disabled?: boolean
-  desc: React.JSX.Element | string
+  desc: ReactNode | string | React.JSX,
   cancelBtnText?: string
   confirmText?: React.ReactNode
   destructive?: boolean
@@ -37,7 +38,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     destructive,
     isLoading,
     disabled = false,
-      showConfirmBtn = true,
+    showConfirmBtn = true,
     handleConfirm,
     ...actions
   } = props
@@ -55,15 +56,15 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <AlertDialogCancel disabled={isLoading}>
             {cancelBtnText ?? 'Cancel'}
           </AlertDialogCancel>
-          {showConfirmBtn &&
-              <Button
-                  variant={destructive ? 'destructive' : 'default'}
-                  onClick={handleConfirm}
-                  disabled={disabled || isLoading}
-              >
-                {confirmText ?? 'Continue'}
-              </Button>
-          }
+          {showConfirmBtn && (
+            <Button
+              variant={destructive ? 'destructive' : 'default'}
+              onClick={handleConfirm}
+              disabled={disabled || isLoading}
+            >
+              {confirmText ?? 'Continue'}
+            </Button>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

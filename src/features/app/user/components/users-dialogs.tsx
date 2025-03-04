@@ -1,8 +1,8 @@
+import { UsersWarningDialog } from '@/features/app/user/components/users-warning-dialog.tsx'
 import { useUsers } from '../context/users-context'
 import { UsersActionDialog } from './users-action-dialog'
 import { UsersDeleteDialog } from './users-delete-dialog'
 import { UsersInviteDialog } from './users-invite-dialog'
-import {UsersWarningDialog} from "@/features/app/user/components/users-warning-dialog.tsx";
 
 export function UsersDialogs() {
   const { open, setOpen, currentRow, setCurrentRow } = useUsers()
@@ -20,11 +20,11 @@ export function UsersDialogs() {
         onOpenChange={() => setOpen('invite')}
       />
 
-        <UsersWarningDialog
-            key='user-warning'
-            open={open === 'warning'}
-            onOpenChange={() => setOpen('warning')}
-            />
+      <UsersWarningDialog
+        key='user-warning'
+        open={open === 'warning'}
+        onOpenChange={() => setOpen('warning')}
+      />
 
       {currentRow && (
         <>
