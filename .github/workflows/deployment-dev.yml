@@ -14,9 +14,9 @@ jobs:
         with:
           node-version: 20
       - name: Install Dependencies
-        run: npm install
+        run: yarn install
       - name: Build Application
-        run: npm run build
+        run: yarn build:development
       - name: Configure
         uses: aws-actions/configure-aws-credentials@v4.0.2
         with:
