@@ -19,9 +19,10 @@ interface ConfirmDialogProps {
   cancelBtnText?: string
   confirmText?: React.ReactNode
   destructive?: boolean
-  handleConfirm: () => void
+  handleConfirm?: () => void
   isLoading?: boolean
   className?: string
+  showConfirmBtn?: boolean
   children?: React.ReactNode
 }
 
@@ -36,6 +37,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     destructive,
     isLoading,
     disabled = false,
+      showConfirmBtn = true,
     handleConfirm,
     ...actions
   } = props
@@ -53,13 +55,15 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <AlertDialogCancel disabled={isLoading}>
             {cancelBtnText ?? 'Cancel'}
           </AlertDialogCancel>
-          <Button
-            variant={destructive ? 'destructive' : 'default'}
-            onClick={handleConfirm}
-            disabled={disabled || isLoading}
-          >
-            {confirmText ?? 'Continue'}
-          </Button>
+          {showConfirmBtn &&
+              <Button
+                  variant={destructive ? 'destructive' : 'default'}
+                  onClick={handleConfirm}
+                  disabled={disabled || isLoading}
+              >
+                {confirmText ?? 'Continue'}
+              </Button>
+          }
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

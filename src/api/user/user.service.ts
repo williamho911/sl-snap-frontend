@@ -1,5 +1,5 @@
 import { handleAsync } from '@/utils'
-import { withAuthHooks } from '@/api/auth'
+import {TAuthLoginResponsePayload, withAuthHooks} from '@/api/auth'
 import { ApiService, TApiServiceError, TApiServiceOptions } from '../apiService'
 import {
   TCurrentUserResponsePayload,
@@ -30,10 +30,12 @@ class UserService {
   }
 
   userInvite(payload: TUserInviteRequestPayload, options?: TApiServiceOptions) {
-    return apiService.post<boolean>(
-      `${this.userInviteEndpoint}`,
-      payload,
-      options
+    return handleAsync<TApiServiceError, boolean>(() =>
+        apiService.post<boolean>(
+            `${this.userInviteEndpoint}`,
+            payload,
+            options
+        )
     )
   }
 

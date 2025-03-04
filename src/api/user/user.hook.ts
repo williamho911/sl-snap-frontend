@@ -49,7 +49,7 @@ export const useUserInviteMutation = (
   options?: TUserInviteMutationOptions
 ) => {
   return useMutation({
-    mutationFn: (userIn: any) => userService.userInvite(userIn),
+    mutationFn: async (userIn: any) => await userService.userInvite(userIn),
     ...options,
   })
 }

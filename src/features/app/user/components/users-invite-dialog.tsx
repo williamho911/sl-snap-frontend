@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import {useEffect, useState} from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -31,6 +31,7 @@ import { Input } from '@/components/ui/input'
 import { MultiSelect } from '@/components/multi-select.tsx'
 import { SelectDropdown } from '@/components/select-dropdown'
 import { userTypes } from '../data/data'
+import {useUsers} from "@/features/app/user/context/users-context.tsx";
 
 const formSchema = z
   .object({
@@ -64,6 +65,8 @@ interface Props {
 }
 
 export function UsersInviteDialog({ open, onOpenChange }: Props) {
+  const { setOpen } = useUsers()
+  // const [error, setError] = useState(null)
   const queryClient = useQueryClient()
   const { user, tenant } = useStore.getState()
   const { mutateAsync } = useUserInviteMutation(
@@ -112,8 +115,13 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
 
   const onSubmit = async (values: UserInviteForm) => {
     const { data, error } = await mutateAsync(values)
+    onOpenChange(false);
+    if(error) {
+      const { code, message } = await error.response.json();
+      if(code === 'MAX_USER_LIMIT_REACHED') setOpen('warning')
+      return
+    }
     form.reset()
-    onOpenChange(false)
   }
 
   return (
@@ -127,7 +135,7 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
       <DialogContent className='sm:max-w-md'>
         <DialogHeader className='text-left'>
           <DialogTitle className='flex items-center gap-2'>
-            <IconMailPlus /> Invite User
+            <IconMailPlus/> Invite User
           </DialogTitle>
           <DialogDescription>
             Invite new user to join your team by sending them an email
@@ -136,62 +144,62 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
         </DialogHeader>
         <Form {...form}>
           <form
-            id='user-invite-form'
-            onSubmit={form.handleSubmit(onSubmit)}
-            className='space-y-4'
+              id='user-invite-form'
+              onSubmit={form.handleSubmit(onSubmit)}
+              className='space-y-4'
           >
             <FormField
-              control={form.control}
-              name='email'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      type='email'
-                      placeholder='eg: john.doe@gmail.com'
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+                control={form.control}
+                name='email'
+                render={({field}) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input
+                            type='email'
+                            placeholder='eg: john.doe@gmail.com'
+                            {...field}
+                        />
+                      </FormControl>
+                      <FormMessage/>
+                    </FormItem>
+                )}
             />
             <FormField
-              control={form.control}
-              name='role'
-              render={({ field }) => (
-                <FormItem className='space-y-1'>
-                  <FormLabel>Role</FormLabel>
-                  <SelectDropdown
-                    defaultValue={field.value}
-                    onValueChange={field.onChange}
-                    placeholder='Select a role'
-                    items={userRoles}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
+                control={form.control}
+                name='role'
+                render={({field}) => (
+                    <FormItem className='space-y-1'>
+                      <FormLabel>Role</FormLabel>
+                      <SelectDropdown
+                          defaultValue={field.value}
+                          onValueChange={field.onChange}
+                          placeholder='Select a role'
+                          items={userRoles}
+                      />
+                      <FormMessage/>
+                    </FormItem>
+                )}
             />
             {(selectedRole !== 'superuser' && tenant?.slug === 'cmrs') && (
-              <FormField
-                control={form.control}
-                name='tenants'
-                render={({ field }) => (
-                  <FormItem className=''>
-                    <FormLabel>Assign Tenants</FormLabel>
-                    <FormControl>
-                      <MultiSelect
-                        options={tenantsList}
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        placeholder='Select tenants'
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                    control={form.control}
+                    name='tenants'
+                    render={({field}) => (
+                        <FormItem className=''>
+                          <FormLabel>Assign Tenants</FormLabel>
+                          <FormControl>
+                            <MultiSelect
+                                options={tenantsList}
+                                onValueChange={field.onChange}
+                                defaultValue={field.value}
+                                placeholder='Select tenants'
+                            />
+                          </FormControl>
+                          <FormMessage/>
+                        </FormItem>
+                    )}
+                />
             )}
           </form>
         </Form>
@@ -200,7 +208,7 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
             <Button variant='outline'>Cancel</Button>
           </DialogClose>
           <Button type='submit' form='user-invite-form'>
-            Invite <IconSend />
+            Invite <IconSend/>
           </Button>
         </DialogFooter>
       </DialogContent>

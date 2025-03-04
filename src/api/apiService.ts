@@ -24,7 +24,7 @@ export class ApiService implements THttpService<Options> {
               const subDomain =
                 window.location.host.split('.').length > 1
                   ? window.location.host.split('.')[0]
-                  : 'admin'
+                  : 'cmrs'
               request.headers.set('X-Tenant-Id', subDomain)
             } else {
               const { tenant } = useStore.getState()
@@ -33,7 +33,7 @@ export class ApiService implements THttpService<Options> {
           },
         ],
         beforeError: [
-          (error) => {
+            (error) => {
             const { response } = error as TApiServiceError
             console.log('**Response**', response)
             if (response.status === 401) {
@@ -51,8 +51,9 @@ export class ApiService implements THttpService<Options> {
             // ERR_NON_2XX_3XX_RESPONSE
             // if server responded back with a bad request having body
             if (error instanceof HTTPError && response && response.body) {
+              // console.log(await response.json())
               // error.message = httpErrorMessage;
-              error.message = `unknown http error`
+              error.response =  response
             }
 
             return error
