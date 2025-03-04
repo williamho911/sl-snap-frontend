@@ -18,7 +18,7 @@ jobs:
       - name: Build Application
         run: yarn build:development
       - name: Configure
-        uses: aws-actions/configure-aws-credentials@v4.0.2
+        uses: aws-actions/configure-aws-credentials@v1
         with:
           aws-region: "ap-southeast-1"
           role-to-assume: "arn:aws:iam::140023376669:role/cmrs-DEV-custom-GithubOIDCRole"
