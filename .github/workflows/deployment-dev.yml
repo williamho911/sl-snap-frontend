@@ -4,8 +4,15 @@ on:
     branches:
       - main
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  deploy_dev:
+    runs-on: oozou-eks-runner
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    environment:
+      name: dev
+    concurrency: deploy_dev
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
