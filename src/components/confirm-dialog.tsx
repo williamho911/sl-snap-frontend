@@ -1,3 +1,4 @@
+import React, { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import {
   AlertDialog,
@@ -9,14 +10,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import React, {ReactNode} from "react";
 
 interface ConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: React.ReactNode | React.JSX | ''
   disabled?: boolean
-  desc: ReactNode | string | React.JSX,
+  desc: ReactNode | string | React.JSX
   cancelBtnText?: string
   confirmText?: React.ReactNode
   destructive?: boolean

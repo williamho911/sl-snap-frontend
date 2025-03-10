@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { TUser } from '@/api/user'
 
 export const tenantSchema = z.object({
   id: z.string().min(1),

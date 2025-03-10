@@ -4,7 +4,18 @@ export const subscriptionPlanSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   slug: z.string().min(1),
+  duration: z.number(),
+  maxUsers: z.number()
 })
 
+export const subscriptionPlanFormSchema = z.object({
+  name: z.string().max(160).min(4),
+  duration: z.coerce.number({ required_error: 'Duration is required'}),
+  maxUsers: z.coerce.number().min(1).max(20),
+  maxAdmins: z.coerce.number().min(1).max(20),
+  modules: z.array(z.number()).optional(),
+})
+
+export type TSubscriptionPlanFormSchema = z.infer<typeof subscriptionPlanFormSchema>
 export type TSubscriptionPlan = z.infer<typeof subscriptionPlanSchema>
 export type TGetAllSubscriptionPlanResponse = TSubscriptionPlan

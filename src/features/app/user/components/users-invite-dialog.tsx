@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -66,7 +66,6 @@ interface Props {
 
 export function UsersInviteDialog({ open, onOpenChange }: Props) {
   const { setOpen } = useUsers()
-  // const [error, setError] = useState(null)
   const queryClient = useQueryClient()
   const { user, tenant } = useStore.getState()
   const { mutateAsync } = useUserInviteMutation(
@@ -90,6 +89,7 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
     { value: 'toshiba', label: 'Toshiba' },
     { value: 'fuji', label: 'Fuji' },
     { value: 'cmrs', label: 'Cmrs' },
+    { value: 'oozou', label: 'OOZOU' },
   ]
 
   const selectedRole = form.watch('role')
@@ -100,17 +100,40 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
     }
   }, [selectedRole, form])
 
+  // const userRoles = userTypes.filter(({ label, value }) => {
+  //   if (tenant?.slug === 'cmrs') {
+  //     if (['superuser', 'admin'].includes(value)) {
+  //       return true
+  //     }
+  //   } else {
+  //     if (['user_admin', 'user'].includes(value)) {
+  //       return true
+  //     }
+  //   }
+  //   return false
+  // })
+
   const userRoles = userTypes.filter(({ label, value }) => {
     if (tenant?.slug === 'cmrs') {
       if (['superuser', 'admin'].includes(value)) {
         return true
       }
     } else {
-      if (['user_admin', 'user'].includes(value)) {
+      if(user?.role === 'admin' && ['user_admin', 'user'].includes(value)) {
+        return true;
+      }
+
+      if(user?.role === 'user_admin' && ['user'].includes(value)) {
         return true
       }
+      // if (['user_admin', 'user'].includes(value)) {
+      //   return true
+      // }
     }
-    return false
+
+    if(user?.role === 'superuser' && ['admin', 'user_admin', 'user'].includes(value)) {
+      return true
+    }
   })
 
   const onSubmit = async (values: UserInviteForm) => {
@@ -181,7 +204,7 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
                 </FormItem>
               )}
             />
-            {selectedRole !== 'superuser' && tenant?.slug === 'cmrs' && (
+            {selectedRole === 'admin' && (
               <FormField
                 control={form.control}
                 name='tenants'

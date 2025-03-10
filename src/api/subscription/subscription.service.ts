@@ -1,6 +1,9 @@
 import { ApiService, TApiServiceOptions } from '@/api/apiService.ts'
 import { withAuthHooks } from '@/api/auth'
-import { TGetAllSubscriptionPlanResponse } from '@/api/subscription/subscription.types.ts'
+import {
+  TGetAllSubscriptionPlanResponse,
+  TSubscriptionPlan, TSubscriptionPlanFormSchema,
+} from '@/api/subscription/subscription.types.ts'
 
 const apiService = new ApiService()
 apiService.extend({
@@ -17,6 +20,21 @@ class SubscriptionService {
       `${this.rootEndpoint}/plans`,
       options
     )
+  }
+
+  getPaginatedPlans(
+    pagination: { pageIndex: number; pageSize: number },
+    options?: TApiServiceOptions
+  ) {
+    const { pageIndex, pageSize } = pagination
+    return apiService.get<TSubscriptionPlan[]>(
+      `${this.rootEndpoint}/paginated-plans?page=${pageIndex + 1}&perPage=${pageSize}`,
+      options
+    )
+  }
+
+  createSubscriptionPlan(payload: TSubscriptionPlanFormSchema, options?: TApiServiceOptions) {
+    return apiService.post<boolean>(`${this.rootEndpoint}/`, payload, options)
   }
 }
 

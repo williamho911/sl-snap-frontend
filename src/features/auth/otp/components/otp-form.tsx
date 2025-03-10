@@ -42,6 +42,15 @@ export function OtpForm({ className, ...props }: OtpFormProps) {
       ref,
       code: payload.otp,
     })
+
+    if (error) {
+      console.log('ERROR', error)
+      const { message, code } = await error.response.json()
+      if (code === 'INVALID_OTP') {
+        form.setError('otp', { message })
+      }
+    }
+
     if (data) {
       updateAuthStore(data)
       const { data: user, error } = await userService.getCurrentUserDetail()
@@ -53,13 +62,6 @@ export function OtpForm({ className, ...props }: OtpFormProps) {
       })
 
       navigate({ to: '/' })
-    }
-
-    if (error) {
-      const { message, code } = await error.response.json()
-      if (code === 'INVALID_OTP') {
-        form.setError('otp', { message })
-      }
     }
   }
 

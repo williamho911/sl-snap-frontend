@@ -44,6 +44,11 @@ export const sidebarData: SidebarData = {
           url: '/tenants',
           icon: IconBuildings,
         },
+        {
+          title: 'Subscription Plans',
+          url: '/subscription-plans',
+          icon: IconBuildings,
+        },
       ],
     },
     {

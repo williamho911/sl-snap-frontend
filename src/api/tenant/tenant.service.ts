@@ -34,6 +34,13 @@ class TenantService {
       options
     )
   }
+
+  getSubscriptionExpiry(options?: TApiServiceOptions) {
+    return apiService.get<{ endDate: Date }>(
+      `${this.rootEndpoint}/subscription-expiry`,
+      options
+    )
+  }
 }
 
 export const tenantService = new TenantService()

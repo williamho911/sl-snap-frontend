@@ -43,6 +43,19 @@ export const useTenantDeletionMutation = (
   })
 }
 
+export const useGetTenantSubscriptionQuery = (
+  options?: Omit<
+    UseQueryOptions<RecursivePartial<{ endDate: Date }>, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: ['tenant-subscription'],
+    queryFn: () => tenantService.getSubscriptionExpiry(),
+    ...options,
+  })
+}
+
 export type TCreateTenantMutationOptions = UseMutationOptions<
   void,
   TApiServiceError
