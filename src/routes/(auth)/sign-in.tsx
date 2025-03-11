@@ -2,6 +2,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import SignIn from '@/features/auth/sign-in'
 
 export const Route = createFileRoute('/(auth)/sign-in')({
-  beforeLoad: async ({}) => {},
+  loader: ({ location }) => {
+    const searchParams = new URLSearchParams(location.search)
+    const email = searchParams.get('email')
+    if (email) {
+      return email
+    }
+  },
   component: SignIn,
 })

@@ -16,13 +16,14 @@ type UserAuthFormProps = HTMLAttributes<HTMLDivElement>
 
 export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const { data } = props
   const {
     form,
     form: {
       formState: { isSubmitting },
     },
     handleSubmit,
-  } = useLoginForm({ defaultValues: { email: '' } })
+  } = useLoginForm({ defaultValues: { ...data } })
 
   return (
     <div className={cn('grid gap-6', className)} {...props}>

@@ -3,10 +3,10 @@ import { PaginationState } from '@tanstack/react-table'
 import { useGetPaginatedPlansQuery } from '@/api/subscription'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { columns } from '@/features/app/subscription-plan/components/plans-columns'
+import { PlansPrimaryButtons } from '@/features/app/subscription-plan/components/plans-primary-buttons.tsx'
 import { PlansTable } from '@/features/app/subscription-plan/components/plans-table'
 import TenantsProvider from '@/features/app/tenant/context/tenants-context'
-import {columns} from "@/features/app/subscription-plan/components/plans-columns";
-import {PlansPrimaryButtons} from "@/features/app/subscription-plan/components/plans-primary-buttons.tsx";
 
 export default function SubscriptionPlan() {
   const [pagination, setPagination] = useState<PaginationState>({

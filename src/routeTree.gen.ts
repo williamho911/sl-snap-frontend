@@ -17,6 +17,7 @@ import { Route as AuthenticatedReplyRecommendationImport } from './routes/_authe
 import { Route as AuthenticatedPromptBotImport } from './routes/_authenticated/prompt-bot'
 import { Route as AuthenticatedAmaImport } from './routes/_authenticated/ama'
 import { Route as authVerifyOtpImport } from './routes/(auth)/verify-otp'
+import { Route as authVerifyEmailImport } from './routes/(auth)/verify-email'
 import { Route as authSignInImport } from './routes/(auth)/sign-in'
 import { Route as AuthenticatedUsersIndexImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedTenantsIndexImport } from './routes/_authenticated/tenants/index'
@@ -59,6 +60,12 @@ const AuthenticatedAmaRoute = AuthenticatedAmaImport.update({
 const authVerifyOtpRoute = authVerifyOtpImport.update({
   id: '/(auth)/verify-otp',
   path: '/verify-otp',
+  getParentRoute: () => rootRoute,
+} as any)
+
+const authVerifyEmailRoute = authVerifyEmailImport.update({
+  id: '/(auth)/verify-email',
+  path: '/verify-email',
   getParentRoute: () => rootRoute,
 } as any)
 
@@ -117,6 +124,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof authSignInImport
+      parentRoute: typeof rootRoute
+    }
+    '/(auth)/verify-email': {
+      id: '/(auth)/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof authVerifyEmailImport
       parentRoute: typeof rootRoute
     }
     '/(auth)/verify-otp': {
@@ -227,6 +241,7 @@ const AuthenticatedRouteRouteWithChildren =
 export interface FileRoutesByFullPath {
   '': typeof AuthenticatedRouteRouteWithChildren
   '/sign-in': typeof authSignInRoute
+  '/verify-email': typeof authVerifyEmailRoute
   '/verify-otp': typeof authVerifyOtpRoute
   '/ama': typeof AuthenticatedAmaRoute
   '/prompt-bot': typeof AuthenticatedPromptBotRoute
@@ -241,6 +256,7 @@ export interface FileRoutesByFullPath {
 
 export interface FileRoutesByTo {
   '/sign-in': typeof authSignInRoute
+  '/verify-email': typeof authVerifyEmailRoute
   '/verify-otp': typeof authVerifyOtpRoute
   '/ama': typeof AuthenticatedAmaRoute
   '/prompt-bot': typeof AuthenticatedPromptBotRoute
@@ -257,6 +273,7 @@ export interface FileRoutesById {
   __root__: typeof rootRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/(auth)/sign-in': typeof authSignInRoute
+  '/(auth)/verify-email': typeof authVerifyEmailRoute
   '/(auth)/verify-otp': typeof authVerifyOtpRoute
   '/_authenticated/ama': typeof AuthenticatedAmaRoute
   '/_authenticated/prompt-bot': typeof AuthenticatedPromptBotRoute
@@ -274,6 +291,7 @@ export interface FileRouteTypes {
   fullPaths:
     | ''
     | '/sign-in'
+    | '/verify-email'
     | '/verify-otp'
     | '/ama'
     | '/prompt-bot'
@@ -287,6 +305,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
+    | '/verify-email'
     | '/verify-otp'
     | '/ama'
     | '/prompt-bot'
@@ -301,6 +320,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/(auth)/sign-in'
+    | '/(auth)/verify-email'
     | '/(auth)/verify-otp'
     | '/_authenticated/ama'
     | '/_authenticated/prompt-bot'
@@ -317,12 +337,14 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   authSignInRoute: typeof authSignInRoute
+  authVerifyEmailRoute: typeof authVerifyEmailRoute
   authVerifyOtpRoute: typeof authVerifyOtpRoute
 }
 
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   authSignInRoute: authSignInRoute,
+  authVerifyEmailRoute: authVerifyEmailRoute,
   authVerifyOtpRoute: authVerifyOtpRoute,
 }
 
@@ -338,6 +360,7 @@ export const routeTree = rootRoute
       "children": [
         "/_authenticated",
         "/(auth)/sign-in",
+        "/(auth)/verify-email",
         "/(auth)/verify-otp"
       ]
     },
@@ -357,6 +380,9 @@ export const routeTree = rootRoute
     },
     "/(auth)/sign-in": {
       "filePath": "(auth)/sign-in.tsx"
+    },
+    "/(auth)/verify-email": {
+      "filePath": "(auth)/verify-email.tsx"
     },
     "/(auth)/verify-otp": {
       "filePath": "(auth)/verify-otp.tsx"

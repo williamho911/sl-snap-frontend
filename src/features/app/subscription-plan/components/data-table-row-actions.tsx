@@ -34,15 +34,15 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end' className='w-[160px]'>
           <DropdownMenuItem
-              onClick={() => {
-                  setCurrentRow(row.original)
-                  setOpen('edit')
-              }}
+            onClick={() => {
+              setCurrentRow(row.original)
+              setOpen('edit')
+            }}
           >
-              Edit
-              <DropdownMenuShortcut>
-                  <IconEdit size={16} />
-              </DropdownMenuShortcut>
+            Edit
+            <DropdownMenuShortcut>
+              <IconEdit size={16} />
+            </DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

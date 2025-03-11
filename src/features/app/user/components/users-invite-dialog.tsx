@@ -119,11 +119,11 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
         return true
       }
     } else {
-      if(user?.role === 'admin' && ['user_admin', 'user'].includes(value)) {
-        return true;
+      if (user?.role === 'admin' && ['user_admin', 'user'].includes(value)) {
+        return true
       }
 
-      if(user?.role === 'user_admin' && ['user'].includes(value)) {
+      if (user?.role === 'user_admin' && ['user'].includes(value)) {
         return true
       }
       // if (['user_admin', 'user'].includes(value)) {
@@ -131,7 +131,10 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
       // }
     }
 
-    if(user?.role === 'superuser' && ['admin', 'user_admin', 'user'].includes(value)) {
+    if (
+      user?.role === 'superuser' &&
+      ['admin', 'user_admin', 'user'].includes(value)
+    ) {
       return true
     }
   })

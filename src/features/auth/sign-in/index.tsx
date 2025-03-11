@@ -1,11 +1,14 @@
+import { Route } from '@/routes/(auth)/sign-in.tsx'
 import { Card } from '@/components/ui/card'
 import AuthLayout from '../auth-layout'
 import { UserAuthForm } from './components/user-auth-form'
 
 export default function SignIn() {
+  const email = Route.useLoaderData()
   console.log('Current environment:', import.meta.env.MODE)
-  const apiUrl = import.meta.env
-  console.log('API URL:', apiUrl)
+  const formData = {
+    email: email || '',
+  }
 
   return (
     <AuthLayout>
@@ -18,7 +21,7 @@ export default function SignIn() {
             Enter your email below to log into your account
           </p>
         </div>
-        <UserAuthForm />
+        <UserAuthForm data={formData} />
       </Card>
     </AuthLayout>
   )

@@ -2,7 +2,8 @@ import { ApiService, TApiServiceOptions } from '@/api/apiService.ts'
 import { withAuthHooks } from '@/api/auth'
 import {
   TGetAllSubscriptionPlanResponse,
-  TSubscriptionPlan, TSubscriptionPlanFormSchema,
+  TSubscriptionPlan,
+  TSubscriptionPlanFormSchema,
 } from '@/api/subscription/subscription.types.ts'
 
 const apiService = new ApiService()
@@ -33,7 +34,10 @@ class SubscriptionService {
     )
   }
 
-  createSubscriptionPlan(payload: TSubscriptionPlanFormSchema, options?: TApiServiceOptions) {
+  createSubscriptionPlan(
+    payload: TSubscriptionPlanFormSchema,
+    options?: TApiServiceOptions
+  ) {
     return apiService.post<boolean>(`${this.rootEndpoint}/`, payload, options)
   }
 }
