@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
   subscriptionPlanFormSchema,
@@ -29,12 +28,18 @@ import { MultiSelect } from '@/components/multi-select.tsx'
 
 type SubscriptionPlanFormValues = z.infer<typeof TSubscriptionPlanFormSchema>
 
+const moduleList = [
+    { value: 'dashboard', label: 'Dashboard' },
+    { value: 'prompt_bot', label: 'Prompt Bot' },
+    { value: 'reply_recommend', label: 'Replies Recommendation' },
+    { value: 'ama', label: 'AMA' },
+]
+
 export default function SubscriptionPlanForm({ data }) {
-  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const form = useForm<subscriptionPlanFormSchema>({
     resolver: zodResolver(subscriptionPlanFormSchema),
-    defaultValues: { ...data, modules: [1, 2, 3, 4] },
+    defaultValues: { ...data, modules: moduleList.map(m => m.value) },
     mode: 'onChange',
   })
 
@@ -44,14 +49,8 @@ export default function SubscriptionPlanForm({ data }) {
     },
   })
 
-  const moduleList = [
-    { value: 1, label: 'Dashboard' },
-    { value: 2, label: 'Prompt Bot' },
-    { value: 3, label: 'Replies Recommend.' },
-    { value: 4, label: 'AMA' },
-  ]
-
   async function onSubmit(formValues: SubscriptionPlanFormValues) {
+      console.log(formValues)
     const { data, error } = await mutateAsync(formValues)
     if (error) {
       const { code, message } = await error.response.json()
@@ -116,7 +115,7 @@ export default function SubscriptionPlanForm({ data }) {
         />
         <FormField
           control={form.control}
-          name='maxAdmins'
+          name='maxUserAdmins'
           render={({ field }) => (
             <FormItem>
               <FormLabel>Max Admins</FormLabel>
@@ -127,6 +126,19 @@ export default function SubscriptionPlanForm({ data }) {
             </FormItem>
           )}
         />
+          <FormField
+              control={form.control}
+              name='price'
+              render={({ field }) => (
+                  <FormItem>
+                      <FormLabel>Price</FormLabel>
+                      <FormControl>
+                          <Input type='number' placeholder='0' {...field} />
+                      </FormControl>
+                      <FormMessage />
+                  </FormItem>
+              )}
+          />
         <FormField
           control={form.control}
           name='modules'

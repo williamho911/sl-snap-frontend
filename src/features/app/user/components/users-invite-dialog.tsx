@@ -100,19 +100,6 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
     }
   }, [selectedRole, form])
 
-  // const userRoles = userTypes.filter(({ label, value }) => {
-  //   if (tenant?.slug === 'cmrs') {
-  //     if (['superuser', 'admin'].includes(value)) {
-  //       return true
-  //     }
-  //   } else {
-  //     if (['user_admin', 'user'].includes(value)) {
-  //       return true
-  //     }
-  //   }
-  //   return false
-  // })
-
   const userRoles = userTypes.filter(({ label, value }) => {
     if (tenant?.slug === 'cmrs') {
       if (['superuser', 'admin'].includes(value)) {
@@ -126,9 +113,6 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
       if (user?.role === 'user_admin' && ['user'].includes(value)) {
         return true
       }
-      // if (['user_admin', 'user'].includes(value)) {
-      //   return true
-      // }
     }
 
     if (
