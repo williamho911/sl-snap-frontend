@@ -29,17 +29,17 @@ import { MultiSelect } from '@/components/multi-select.tsx'
 type SubscriptionPlanFormValues = z.infer<typeof TSubscriptionPlanFormSchema>
 
 const moduleList = [
-    { value: 'dashboard', label: 'Dashboard' },
-    { value: 'prompt_bot', label: 'Prompt Bot' },
-    { value: 'reply_recommend', label: 'Replies Recommendation' },
-    { value: 'ama', label: 'AMA' },
+  { value: 'dashboard', label: 'Dashboard' },
+  { value: 'prompt_bot', label: 'Prompt Bot' },
+  { value: 'reply_recommend', label: 'Replies Recommendation' },
+  { value: 'ama', label: 'AMA' },
 ]
 
 export default function SubscriptionPlanForm({ data }) {
   const navigate = useNavigate()
   const form = useForm<subscriptionPlanFormSchema>({
     resolver: zodResolver(subscriptionPlanFormSchema),
-    defaultValues: { ...data, modules: moduleList.map(m => m.value) },
+    defaultValues: { ...data, modules: moduleList.map((m) => m.value) },
     mode: 'onChange',
   })
 
@@ -126,19 +126,19 @@ export default function SubscriptionPlanForm({ data }) {
             </FormItem>
           )}
         />
-          <FormField
-              control={form.control}
-              name='price'
-              render={({ field }) => (
-                  <FormItem>
-                      <FormLabel>Price</FormLabel>
-                      <FormControl>
-                          <Input type='number' placeholder='0' {...field} />
-                      </FormControl>
-                      <FormMessage />
-                  </FormItem>
-              )}
-          />
+        <FormField
+          control={form.control}
+          name='price'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Price</FormLabel>
+              <FormControl>
+                <Input type='number' placeholder='0' {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <FormField
           control={form.control}
           name='modules'

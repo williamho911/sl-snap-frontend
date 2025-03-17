@@ -53,3 +53,11 @@ export const useUserInviteMutation = (
     ...options,
   })
 }
+
+export const useUserDeleteMutation = (options?: TUserInviteMutationOptions) => {
+  return useMutation({
+    mutationFn: async (deleteUserId: string) =>
+      await userService.deleteUser({ id: deleteUserId }),
+    ...options,
+  })
+}

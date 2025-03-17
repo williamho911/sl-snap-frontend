@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { z } from 'zod'
 import { format } from 'date-fns'
 import { useForm } from 'react-hook-form'
@@ -7,7 +7,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { IconPlus, IconBuildingPlus } from '@tabler/icons-react'
 import { cn } from '@/utils'
-import { useGetPlansQuery } from '@/api/subscription'
+import {
+  TGetAllSubscriptionPlanResponse,
+  useGetPlansQuery,
+} from '@/api/subscription'
 import {
   GET_USER_TENANT_QUERY_KEY,
   TTenant,
@@ -54,18 +57,6 @@ minDate.setHours(0, 0, 0, 0)
 maxDate.setHours(0, 0, 0, 0)
 maxDate.setMonth(minDate.getMonth() + 12)
 
-const languages = [
-  { label: 'English', value: 'en' },
-  { label: 'French', value: 'fr' },
-  { label: 'German', value: 'de' },
-  { label: 'Spanish', value: 'es' },
-  { label: 'Portuguese', value: 'pt' },
-  { label: 'Russian', value: 'ru' },
-  { label: 'Japanese', value: 'ja' },
-  { label: 'Korean', value: 'ko' },
-  { label: 'Chinese', value: 'zh' },
-] as const
-
 const createTenantFormSchema = z.object({
   name: z
     .string()
@@ -77,9 +68,11 @@ const createTenantFormSchema = z.object({
     })
     .min(minDate, { message: 'Start date cannot be earlier than today' })
     .max(maxDate, { message: 'Not allowed' }),
-  plan: z.string({
-    required_error: 'Please select a plan.',
-  }),
+  plan: z.string().min(1, 'Plan is required'),
+  discount: z.coerce
+    .number()
+    .min(0)
+    .max(100, 'Discount cannot be more than 100%'),
 })
 
 type TenantCreateForm = z.infer<typeof createTenantFormSchema>
@@ -91,19 +84,34 @@ interface Props {
 
 export function TenantCreateDialog({ open, onOpenChange }: Props) {
   const [openPopover, setOpenPopover] = useState(false)
+  const [selectedPlan, setSelectedPlan] =
+    useState<TGetAllSubscriptionPlanResponse>(null)
+  const [calculatedPrice, setCalculatedPrice] = useState<string>(null)
+  const [calculatedDiscount, setCalculatedDiscount] = useState(0)
   const queryClient = useQueryClient()
   const form = useForm<TenantCreateForm>({
     resolver: zodResolver(createTenantFormSchema),
-    defaultValues: { name: '', startDate: minDate, plan: '' },
+    defaultValues: { name: '', startDate: minDate, plan: '', discount: 0 },
   })
 
   const { data: allPlans, isLoading, error } = useGetPlansQuery()
 
-  const features = [
-    { value: 'prompt_bot', label: 'Prompt Bot' },
-    { value: 'ama', label: 'AMA' },
-    { value: 'reply_recommend', label: 'Reply Recommendation' },
-  ]
+  const watchPlan = form.watch('plan')
+  const watchDiscount = form.watch('discount')
+  // Update selected plan when plan changes
+  React.useEffect(() => {
+    if (allPlans) {
+      const plan = allPlans?.find((p) => p.id === watchPlan) || allPlans[0]
+      setSelectedPlan(plan)
+
+      if (plan) {
+        // Recalculate price with current discount
+        const discountAmount = (plan.price * (watchDiscount || 0)) / 100
+        const newPrice = plan.price - discountAmount
+        setCalculatedPrice(newPrice.toFixed(2))
+      }
+    }
+  }, [watchPlan, watchDiscount])
 
   const { mutateAsync } = useCreateTenantMutation({
     onSuccess: async () => {
@@ -224,7 +232,34 @@ export function TenantCreateDialog({ open, onOpenChange }: Props) {
                     </PopoverContent>
                   </Popover>
                   <FormDescription>
-                    This is the plan that will be used assign subscription.
+                    <>
+                      {selectedPlan && (
+                        <p className='text-sm text-muted-foreground'>
+                          Actual plan price: ${selectedPlan.price} for{' '}
+                          {selectedPlan.duration} month(s)
+                        </p>
+                      )}
+                    </>
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='discount'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Discount(%)</FormLabel>
+                  <FormControl>
+                    <Input type='number' placeholder='0' {...field} />
+                  </FormControl>
+                  <FormDescription>
+                    {calculatedPrice && (
+                      <p className='text-sm text-primary'>
+                        Final price after discount: ${calculatedPrice}
+                      </p>
+                    )}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

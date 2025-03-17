@@ -1,8 +1,11 @@
-'use client'
-
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { IconAlertTriangle } from '@tabler/icons-react'
-import { toast } from '@/hooks/use-toast'
+import {
+  GET_USER_LIST_QUERY_KEY,
+  useUserDeleteMutation,
+} from '@/api/user/user.hook.ts'
+import { toast } from '@/hooks/use-toast.ts'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,22 +19,38 @@ interface Props {
 }
 
 export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
+  const queryClient = useQueryClient()
+
   const [value, setValue] = useState('')
+  const { mutateAsync } = useUserDeleteMutation({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [GET_USER_LIST_QUERY_KEY],
+      })
+    },
+  })
 
-  const handleDelete = () => {
-    if (value.trim() !== currentRow.username) return
-
+  const handleDelete = async () => {
+    const { data, error } = await mutateAsync(currentRow.id)
     onOpenChange(false)
-    toast({
-      title: 'The following user has been deleted:',
-      description: (
-        <pre className='mt-2 w-[340px] rounded-md bg-slate-950 p-4'>
-          <code className='text-white'>
-            {JSON.stringify(currentRow, null, 2)}
-          </code>
-        </pre>
-      ),
-    })
+    if (error) {
+      const { code, message } = await error.response.json()
+      if (code === 'USER_DELETION_NOT_ALLOWED') {
+        toast({
+          title: 'Something went wrong',
+          description: `${message}`,
+        })
+        return
+      }
+    }
+    setValue('')
+    // if (value.trim() !== currentRow.username) return
+
+    // onOpenChange(false)
+    // toast({
+    //   title: 'Something went wrong',
+    //   description: (`${message}`),
+    // })
   }
 
   return (
@@ -39,7 +58,7 @@ export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       open={open}
       onOpenChange={onOpenChange}
       handleConfirm={handleDelete}
-      disabled={value.trim() !== currentRow.username}
+      disabled={value.trim() !== currentRow.email}
       title={
         <span className='text-destructive'>
           <IconAlertTriangle
@@ -52,8 +71,7 @@ export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       desc={
         <div className='space-y-4'>
           <p className='mb-2'>
-            Are you sure you want to delete{' '}
-            <span className='font-bold'>{currentRow.username}</span>?
+            Are you sure you want to delete ?
             <br />
             This action will permanently remove the user with the role of{' '}
             <span className='font-bold'>
@@ -63,11 +81,11 @@ export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
           </p>
 
           <Label className='my-2'>
-            Username:
+            Email:
             <Input
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder='Enter username to confirm deletion.'
+              placeholder='Enter email to confirm deletion.'
             />
           </Label>
 

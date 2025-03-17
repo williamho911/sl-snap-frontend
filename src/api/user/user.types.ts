@@ -32,6 +32,10 @@ export const userInviteSchema = z.object({
   tenants: z.string().array(),
 })
 
+export const userDeleteSchema = z.object({
+  id: z.string().min(1),
+})
+
 export type TUserToken = z.infer<typeof userTokenSchema>
 
 export type TUser = z.infer<typeof userSchema>
@@ -41,5 +45,6 @@ export type TUpdateUserRequestPayload = RecursivePartial<TUser>
 export type TCurrentUserResponsePayload = RecursivePartial<TUser>
 
 export type TUserInviteRequestPayload = RecursivePartial<TUserInvite>
+export type TDeleteUserRequestPayload = z.infer<typeof userDeleteSchema>
 
 export type TUpdateUserResponsePayload = TUser

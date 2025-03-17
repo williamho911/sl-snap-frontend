@@ -6,6 +6,7 @@ export const subscriptionPlanSchema = z.object({
   slug: z.string().min(1),
   duration: z.number(),
   maxUsers: z.number(),
+  price: z.number(),
 })
 
 export const subscriptionPlanFormSchema = z.object({

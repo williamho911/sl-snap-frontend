@@ -2,6 +2,7 @@ import { ColumnDef } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
+import { DataTableRowActions } from '@/features/app/user/components/data-table-row-actions.tsx'
 import { userTypes } from '../data/data'
 import { User } from '../data/schema'
 import { DataTableColumnHeader } from './data-table-column-header'
@@ -120,8 +121,8 @@ export const columns: ColumnDef<User>[] = [
     enableSorting: false,
     enableHiding: false,
   },
-  // {
-  //   id: 'actions',
-  //   cell: DataTableRowActions,
-  // },
+  {
+    id: 'actions',
+    cell: DataTableRowActions,
+  },
 ]
