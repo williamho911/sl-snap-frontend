@@ -49,6 +49,9 @@ export function OtpForm({ className, ...props }: OtpFormProps) {
       if (code === 'INVALID_OTP') {
         form.setError('otp', { message })
       }
+      if (code === 'EXPIRED_OTP') {
+        form.setError('otp', { message })
+      }
     }
 
     if (data) {

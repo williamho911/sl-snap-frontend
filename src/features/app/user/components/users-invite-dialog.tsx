@@ -32,6 +32,8 @@ import { MultiSelect } from '@/components/multi-select.tsx'
 import { SelectDropdown } from '@/components/select-dropdown'
 import { useUsers } from '@/features/app/user/context/users-context.tsx'
 import { userTypes } from '../data/data'
+import * as React from "react";
+import { useGetTenantsQuery } from "@/api/tenant";
 
 const formSchema = z
   .object({
@@ -66,6 +68,11 @@ interface Props {
 
 export function UsersInviteDialog({ open, onOpenChange }: Props) {
   const { setOpen } = useUsers()
+  const {
+    data: allTenants,
+  } = useGetTenantsQuery({pageIndex: 0, pageSize: 50});
+  const tenantsList = allTenants?.map(({ name, slug}) => ({ value: slug, label: name}));
+
   const queryClient = useQueryClient()
   const { user, tenant } = useStore.getState()
   const { mutateAsync } = useUserInviteMutation(
@@ -84,14 +91,6 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
     defaultValues: { email: '', role: '', tenants: [] },
   })
 
-  const tenantsList = [
-    { value: 'acme', label: 'ACME' },
-    { value: 'toshiba', label: 'Toshiba' },
-    { value: 'fuji', label: 'Fuji' },
-    { value: 'cmrs', label: 'Cmrs' },
-    { value: 'oozou', label: 'OOZOU' },
-  ]
-
   const selectedRole = form.watch('role')
 
   useEffect(() => {
@@ -101,25 +100,16 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
   }, [selectedRole, form])
 
   const userRoles = userTypes.filter(({ label, value }) => {
-    if (tenant?.slug === 'cmrs') {
-      if (['superuser', 'admin'].includes(value)) {
-        return true
+    switch (user?.role) {
+      case 'superuser': {
+        return ['admin', 'user_admin', 'user'].includes(value)
       }
-    } else {
-      if (user?.role === 'admin' && ['user_admin', 'user'].includes(value)) {
-        return true
+      case 'admin': {
+        return ['user_admin', 'user'].includes(value)
       }
-
-      if (user?.role === 'user_admin' && ['user'].includes(value)) {
-        return true
+      case 'user_admin': {
+        return ['user'].includes(value)
       }
-    }
-
-    if (
-      user?.role === 'superuser' &&
-      ['admin', 'user_admin', 'user'].includes(value)
-    ) {
-      return true
     }
   })
 
