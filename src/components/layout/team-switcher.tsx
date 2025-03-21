@@ -18,6 +18,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useNavbar } from '@/components/layout/context/navbar-context.tsx'
+import {USER_ROLES} from "@/api/user";
 
 export function TeamSwitcher() {
   const { user, tenant } = useStore.getState()
@@ -68,7 +69,7 @@ export function TeamSwitcher() {
               </div>
               <ChevronsUpDown
                 className={
-                  ['superuser', 'admin'].includes(user?.role || '')
+                  (['superuser', 'admin'].includes(user?.role || '') && allTenants?.length !== 0)
                     ? 'ml-auto'
                     : 'hidden'
                 }
@@ -80,7 +81,7 @@ export function TeamSwitcher() {
             align='start'
             side={isMobile ? 'bottom' : 'right'}
             sideOffset={4}
-            hidden={['user_admin', 'user'].includes(user?.role || '')}
+            hidden={(['user_admin', 'user'].includes(user?.role || '') || allTenants?.length === 0 )}
           >
             <DropdownMenuLabel className='text-xs text-muted-foreground'>
               Tenants
@@ -94,18 +95,22 @@ export function TeamSwitcher() {
                 {tenant.name}
               </DropdownMenuItem>
             ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className='gap-2 p-2'
-              onClick={() => setOpen('add_tenant')}
-            >
-              <div className='flex size-6 items-center justify-center rounded-md border bg-background'>
-                <Plus className='size-4' />
-              </div>
-              <div className='font-medium text-muted-foreground'>
-                Add Tenant
-              </div>
-            </DropdownMenuItem>
+            { user?.role === USER_ROLES.superuser && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className='gap-2 p-2'
+                  onClick={() => setOpen('add_tenant')}
+                >
+                  <div className='flex size-6 items-center justify-center rounded-md border bg-background'>
+                    <Plus className='size-4' />
+                  </div>
+                  <div className='font-medium text-muted-foreground'>
+                    Add Tenant
+                  </div>
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

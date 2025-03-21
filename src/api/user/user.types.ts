@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const USER_ROLES = {
+  superuser: 'superuser',
   admin: 'admin',
   basic: 'basic',
   pro: 'pro',

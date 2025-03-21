@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
+import * as React from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { IconMailPlus, IconSend } from '@tabler/icons-react'
 import { useStore } from '@/store'
+import { useGetTenantsQuery } from '@/api/tenant'
 import {
   GET_USER_LIST_QUERY_KEY,
   useUserInviteMutation,
@@ -32,8 +34,6 @@ import { MultiSelect } from '@/components/multi-select.tsx'
 import { SelectDropdown } from '@/components/select-dropdown'
 import { useUsers } from '@/features/app/user/context/users-context.tsx'
 import { userTypes } from '../data/data'
-import * as React from "react";
-import { useGetTenantsQuery } from "@/api/tenant";
 
 const formSchema = z
   .object({
@@ -68,10 +68,14 @@ interface Props {
 
 export function UsersInviteDialog({ open, onOpenChange }: Props) {
   const { setOpen } = useUsers()
-  const {
-    data: allTenants,
-  } = useGetTenantsQuery({pageIndex: 0, pageSize: 50});
-  const tenantsList = allTenants?.map(({ name, slug}) => ({ value: slug, label: name}));
+  const { data: allTenants } = useGetTenantsQuery({
+    pageIndex: 0,
+    pageSize: 50,
+  })
+  const tenantsList = allTenants?.map(({ name, slug }) => ({
+    value: slug,
+    label: name,
+  }))
 
   const queryClient = useQueryClient()
   const { user, tenant } = useStore.getState()
