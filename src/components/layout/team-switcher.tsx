@@ -3,6 +3,7 @@ import { useStore } from '@/store/store.ts'
 import { ChevronsUpDown, Plus } from 'lucide-react'
 import { useGetUserTenantsQuery } from '@/api/tenant/tenant.hooks'
 import { TTenant } from '@/api/tenant/tenant.types.ts'
+import { USER_ROLES } from '@/api/user'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +19,6 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useNavbar } from '@/components/layout/context/navbar-context.tsx'
-import {USER_ROLES} from "@/api/user";
 
 export function TeamSwitcher() {
   const { user, tenant } = useStore.getState()
@@ -43,7 +43,10 @@ export function TeamSwitcher() {
     useStore.setState((prev) => {
       return {
         ...prev,
-        tenant: selectedTenant,
+        tenant: {
+          ...selectedTenant,
+          isBaseTenant: selectedTenant.slug === 'cmrs',
+        },
       }
     })
     location.reload()
@@ -69,7 +72,8 @@ export function TeamSwitcher() {
               </div>
               <ChevronsUpDown
                 className={
-                  (['superuser', 'admin'].includes(user?.role || '') && allTenants?.length !== 0)
+                  ['superuser', 'admin'].includes(user?.role || '') &&
+                  allTenants?.length !== 0
                     ? 'ml-auto'
                     : 'hidden'
                 }
@@ -81,7 +85,10 @@ export function TeamSwitcher() {
             align='start'
             side={isMobile ? 'bottom' : 'right'}
             sideOffset={4}
-            hidden={(['user_admin', 'user'].includes(user?.role || '') || allTenants?.length === 0 )}
+            hidden={
+              ['user_admin', 'user'].includes(user?.role || '') ||
+              allTenants?.length === 0
+            }
           >
             <DropdownMenuLabel className='text-xs text-muted-foreground'>
               Tenants
@@ -95,7 +102,7 @@ export function TeamSwitcher() {
                 {tenant.name}
               </DropdownMenuItem>
             ))}
-            { user?.role === USER_ROLES.superuser && (
+            {user?.role === USER_ROLES.superuser && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

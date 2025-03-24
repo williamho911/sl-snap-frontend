@@ -12,7 +12,7 @@ export const userRoleSchema = z.nativeEnum(USER_ROLES)
 export const userSchema = z.object({
   id: z.string().min(1),
   username: z.string().min(1),
-  role: userRoleSchema,
+  role: z.string(),
 
   email: z.string().email(),
   name: z.string().min(1),

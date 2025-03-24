@@ -106,6 +106,9 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
   const userRoles = userTypes.filter(({ label, value }) => {
     switch (user?.role) {
       case 'superuser': {
+        if (tenant?.slug === 'cmrs') {
+          return ['superuser', 'admin'].includes(value)
+        }
         return ['admin', 'user_admin', 'user'].includes(value)
       }
       case 'admin': {
