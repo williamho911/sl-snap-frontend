@@ -22,15 +22,15 @@ export const Route = createFileRoute('/_authenticated')({
 
 function RouteComponent() {
   const defaultOpen = Cookies.get('sidebar:state') !== 'false'
-  // const { isFetching, data  } = useGetTenantSubscriptionQuery()
-  // if (isFetching) return
-  //
-  // const endDate = moment(data?.endDate)
-  // const formattedEndDate = endDate.format('MMMM D, YYYY')
-  // const currentDate = moment()
-  // const differenceInDays = endDate.diff(currentDate, 'days')
-  // const hasAtLeast30DaysLeft = differenceInDays >= 30
-  // const expirationMessage = `This account will be expired on ${formattedEndDate}. Please contact administrator`
+  const { isFetching, data  } = useGetTenantSubscriptionQuery()
+  if (isFetching) return
+
+  const endDate = moment(data?.endDate)
+  const formattedEndDate = endDate.format('MMMM D, YYYY')
+  const currentDate = moment()
+  const differenceInDays = endDate.diff(currentDate, 'days')
+  const hasAtLeast30DaysLeft = differenceInDays <= 30
+  const expirationMessage = `This account will be expired on ${formattedEndDate}. Please contact administrator`
 
   return (
     <SearchProvider>
@@ -49,11 +49,11 @@ function RouteComponent() {
             'group-data-[scroll-locked=1]/body:has-[main.fixed-main]:h-svh'
           )}
         >
-          {/*{hasAtLeast30DaysLeft && (*/}
-          {/*  <div className='mt-2 flex items-center justify-between space-y-2 flex-wrap'>*/}
-          {/*    <WarningButton message={expirationMessage} />*/}
-          {/*  </div>*/}
-          {/*)}*/}
+          {hasAtLeast30DaysLeft && (
+            <div className='mt-2 flex items-center justify-between space-y-2 flex-wrap'>
+              <WarningButton message={expirationMessage} />
+            </div>
+          )}
           <Outlet />
         </div>
       </SidebarProvider>
