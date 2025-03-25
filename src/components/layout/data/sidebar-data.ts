@@ -118,6 +118,16 @@ export const sidebarData: SidebarData = {
       title: 'General',
       items: [
         {
+          title: 'Dashboard',
+          url: '/',
+          icon: IconLayoutDashboard,
+        },
+        {
+          title: 'Prompt Bot',
+          url: '/prompt-bot',
+          icon: Bot,
+        },
+        {
           title: 'Replies Recommendation',
           url: '/reply-recommendation',
           icon: IconHelp,
