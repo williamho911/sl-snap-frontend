@@ -109,7 +109,7 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
         if (tenant?.slug === 'cmrs') {
           return ['superuser', 'admin'].includes(value)
         }
-        return ['admin', 'user_admin', 'user'].includes(value)
+        return ['user_admin', 'user'].includes(value)
       }
       case 'admin': {
         return ['user_admin', 'user'].includes(value)

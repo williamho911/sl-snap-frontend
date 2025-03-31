@@ -1,15 +1,15 @@
 import React, { useState } from 'react'
 import useDialogState from '@/hooks/use-dialog-state.tsx'
-import { Tenant } from '@/features/app/tenant/data/schema'
+import { TenantListItem } from '@/features/app/tenant/data/schema.ts'
 import { User } from '@/features/app/user/data/schema'
 
-type TenantsDialogType = 'create' | 'edit' | 'delete'
+type TenantsDialogType = 'delete' | 'renew'
 
 interface TenantsContextType {
   open: TenantsDialogType | null
   setOpen: (str: TenantsDialogType | null) => void
-  currentRow: Tenant | null
-  setCurrentRow: React.Dispatch<React.SetStateAction<Tenant | null>>
+  currentRow: TenantListItem | null
+  setCurrentRow: React.Dispatch<React.SetStateAction<TenantListItem | null>>
 }
 
 const TenantsContext = React.createContext<TenantsContextType | null>(null)

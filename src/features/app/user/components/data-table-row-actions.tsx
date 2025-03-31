@@ -1,6 +1,8 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { Row } from '@tanstack/react-table'
 import { IconEdit, IconTrash } from '@tabler/icons-react'
+import { useStore } from '@/store'
+import { USER_ROLES } from '@/api/user'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -19,6 +21,9 @@ interface DataTableRowActionsProps {
 
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const { setOpen, setCurrentRow } = useUsers()
+  const { user, tenant } = useStore.getState()
+  if (user?.role === USER_ROLES.admin && tenant?.slug === 'cmrs') return <></>
+
   return (
     <>
       <DropdownMenu modal={false}>

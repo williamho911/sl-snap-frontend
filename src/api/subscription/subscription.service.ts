@@ -5,6 +5,7 @@ import {
   TSubscriptionPlan,
   TSubscriptionPlanFormSchema,
 } from '@/api/subscription/subscription.types.ts'
+import { TenantRenewSubscriptionForm } from '@/features/app/tenant/data/schema.ts'
 
 const apiService = new ApiService()
 apiService.extend({
@@ -34,11 +35,30 @@ class SubscriptionService {
     )
   }
 
+  getPaginatedSubscriptionHistory(
+    tenantId: string,
+    pagination: { pageIndex: number; pageSize: number },
+    options?: TApiServiceOptions
+  ) {
+    const { pageIndex, pageSize } = pagination
+    return apiService.get<{ items: TSubscriptionPlan[]; count: number }>(
+      `${this.rootEndpoint}/${tenantId}/history?page=${pageIndex + 1}&perPage=${pageSize}`,
+      options
+    )
+  }
+
   createSubscriptionPlan(
     payload: TSubscriptionPlanFormSchema,
     options?: TApiServiceOptions
   ) {
     return apiService.post<boolean>(`${this.rootEndpoint}/`, payload, options)
+  }
+
+  renewSubscription(
+    payload: TenantRenewSubscriptionForm,
+    options?: TApiServiceOptions
+  ) {
+    return apiService.post<void>(`${this.rootEndpoint}/renew`, payload, options)
   }
 }
 

@@ -21,7 +21,9 @@ import { Route as authVerifyEmailImport } from './routes/(auth)/verify-email'
 import { Route as authSignInImport } from './routes/(auth)/sign-in'
 import { Route as AuthenticatedUsersIndexImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedTenantsIndexImport } from './routes/_authenticated/tenants/index'
+import { Route as AuthenticatedSubscriptionsIndexImport } from './routes/_authenticated/subscriptions/index'
 import { Route as AuthenticatedSubscriptionPlansIndexImport } from './routes/_authenticated/subscription-plans/index'
+import { Route as AuthenticatedSubscriptionsTenantIdHistoryImport } from './routes/_authenticated/subscriptions/$tenantId.history'
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport } from './routes/_authenticated/subscription-plans/subscription-plan.create'
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport } from './routes/_authenticated/subscription-plans/subscription-plan.$planId.edit'
 
@@ -87,10 +89,24 @@ const AuthenticatedTenantsIndexRoute = AuthenticatedTenantsIndexImport.update({
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
+const AuthenticatedSubscriptionsIndexRoute =
+  AuthenticatedSubscriptionsIndexImport.update({
+    id: '/subscriptions/',
+    path: '/subscriptions/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
 const AuthenticatedSubscriptionPlansIndexRoute =
   AuthenticatedSubscriptionPlansIndexImport.update({
     id: '/subscription-plans/',
     path: '/subscription-plans/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
+const AuthenticatedSubscriptionsTenantIdHistoryRoute =
+  AuthenticatedSubscriptionsTenantIdHistoryImport.update({
+    id: '/subscriptions/$tenantId/history',
+    path: '/subscriptions/$tenantId/history',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -175,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSubscriptionPlansIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/subscriptions/': {
+      id: '/_authenticated/subscriptions/'
+      path: '/subscriptions'
+      fullPath: '/subscriptions'
+      preLoaderRoute: typeof AuthenticatedSubscriptionsIndexImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/tenants/': {
       id: '/_authenticated/tenants/'
       path: '/tenants'
@@ -196,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/subscriptions/$tenantId/history': {
+      id: '/_authenticated/subscriptions/$tenantId/history'
+      path: '/subscriptions/$tenantId/history'
+      fullPath: '/subscriptions/$tenantId/history'
+      preLoaderRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/subscription-plans/subscription-plan/$planId/edit': {
       id: '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
       path: '/subscription-plans/subscription-plan/$planId/edit'
@@ -214,9 +244,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReplyRecommendationRoute: typeof AuthenticatedReplyRecommendationRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedSubscriptionPlansIndexRoute: typeof AuthenticatedSubscriptionPlansIndexRoute
+  AuthenticatedSubscriptionsIndexRoute: typeof AuthenticatedSubscriptionsIndexRoute
   AuthenticatedTenantsIndexRoute: typeof AuthenticatedTenantsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
+  AuthenticatedSubscriptionsTenantIdHistoryRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 
@@ -227,10 +259,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedSubscriptionPlansIndexRoute:
     AuthenticatedSubscriptionPlansIndexRoute,
+  AuthenticatedSubscriptionsIndexRoute: AuthenticatedSubscriptionsIndexRoute,
   AuthenticatedTenantsIndexRoute: AuthenticatedTenantsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute:
     AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute,
+  AuthenticatedSubscriptionsTenantIdHistoryRoute:
+    AuthenticatedSubscriptionsTenantIdHistoryRoute,
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute:
     AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute,
 }
@@ -248,9 +283,11 @@ export interface FileRoutesByFullPath {
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/': typeof AuthenticatedIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
+  '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
+  '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 
@@ -263,9 +300,11 @@ export interface FileRoutesByTo {
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/': typeof AuthenticatedIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
+  '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
+  '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 
@@ -280,9 +319,11 @@ export interface FileRoutesById {
   '/_authenticated/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
+  '/_authenticated/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
   '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
+  '/_authenticated/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/_authenticated/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 
@@ -298,9 +339,11 @@ export interface FileRouteTypes {
     | '/reply-recommendation'
     | '/'
     | '/subscription-plans'
+    | '/subscriptions'
     | '/tenants'
     | '/users'
     | '/subscription-plans/subscription-plan/create'
+    | '/subscriptions/$tenantId/history'
     | '/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -312,9 +355,11 @@ export interface FileRouteTypes {
     | '/reply-recommendation'
     | '/'
     | '/subscription-plans'
+    | '/subscriptions'
     | '/tenants'
     | '/users'
     | '/subscription-plans/subscription-plan/create'
+    | '/subscriptions/$tenantId/history'
     | '/subscription-plans/subscription-plan/$planId/edit'
   id:
     | '__root__'
@@ -327,9 +372,11 @@ export interface FileRouteTypes {
     | '/_authenticated/reply-recommendation'
     | '/_authenticated/'
     | '/_authenticated/subscription-plans/'
+    | '/_authenticated/subscriptions/'
     | '/_authenticated/tenants/'
     | '/_authenticated/users/'
     | '/_authenticated/subscription-plans/subscription-plan/create'
+    | '/_authenticated/subscriptions/$tenantId/history'
     | '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesById: FileRoutesById
 }
@@ -372,9 +419,11 @@ export const routeTree = rootRoute
         "/_authenticated/reply-recommendation",
         "/_authenticated/",
         "/_authenticated/subscription-plans/",
+        "/_authenticated/subscriptions/",
         "/_authenticated/tenants/",
         "/_authenticated/users/",
         "/_authenticated/subscription-plans/subscription-plan/create",
+        "/_authenticated/subscriptions/$tenantId/history",
         "/_authenticated/subscription-plans/subscription-plan/$planId/edit"
       ]
     },
@@ -407,6 +456,10 @@ export const routeTree = rootRoute
       "filePath": "_authenticated/subscription-plans/index.tsx",
       "parent": "/_authenticated"
     },
+    "/_authenticated/subscriptions/": {
+      "filePath": "_authenticated/subscriptions/index.tsx",
+      "parent": "/_authenticated"
+    },
     "/_authenticated/tenants/": {
       "filePath": "_authenticated/tenants/index.tsx",
       "parent": "/_authenticated"
@@ -417,6 +470,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/subscription-plans/subscription-plan/create": {
       "filePath": "_authenticated/subscription-plans/subscription-plan.create.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/subscriptions/$tenantId/history": {
+      "filePath": "_authenticated/subscriptions/$tenantId.history.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/subscription-plans/subscription-plan/$planId/edit": {

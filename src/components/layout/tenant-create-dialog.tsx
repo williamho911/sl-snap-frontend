@@ -87,7 +87,6 @@ export function TenantCreateDialog({ open, onOpenChange }: Props) {
   const [selectedPlan, setSelectedPlan] =
     useState<TGetAllSubscriptionPlanResponse>(null)
   const [calculatedPrice, setCalculatedPrice] = useState<string>(null)
-  const [calculatedDiscount, setCalculatedDiscount] = useState(0)
   const queryClient = useQueryClient()
   const form = useForm<TenantCreateForm>({
     resolver: zodResolver(createTenantFormSchema),

@@ -22,7 +22,7 @@ export const Route = createFileRoute('/_authenticated')({
 
 function RouteComponent() {
   const defaultOpen = Cookies.get('sidebar:state') !== 'false'
-  const { isFetching, data  } = useGetTenantSubscriptionQuery()
+  const { isFetching, data } = useGetTenantSubscriptionQuery()
   if (isFetching) return
 
   const endDate = moment(data?.endDate)

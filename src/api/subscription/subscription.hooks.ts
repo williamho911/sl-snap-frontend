@@ -10,9 +10,14 @@ import {
   TSubscriptionPlan,
   TSubscriptionPlanFormSchema,
 } from '@/api/subscription/subscription.types.ts'
+import { GET_TENANT_LIST_QUERY_KEY, tenantService, TTenant } from '@/api/tenant'
+import { TSubscriptionHistoryList } from '@/features/app/subscription-history/schemas/subscription-history-list.schema.ts'
+import { TenantRenewSubscriptionForm } from '@/features/app/tenant/data/schema.ts'
 
 export const GET_PLANS_QUERY_KEY = 'plans'
 export const GET_PAGINATED_PLANS_QUERY_KEY = 'paginated-plans'
+export const GET_PAGINATED_SUBSCRIPTION_QUERY_KEY =
+  'paginated-subscription-history'
 
 export const useGetPlansQuery = () => {
   return useQuery({
@@ -47,6 +52,38 @@ export const useCreateSubscriptionPlanMutation = (
   return useMutation({
     mutationFn: async (payload: TSubscriptionPlanFormSchema) =>
       await subscriptionService.createSubscriptionPlan(payload),
+    ...options,
+  })
+}
+
+export const useRenewSubscriptionMutation = (
+  options?: TCreateSubscriptionPlanMutationOptions
+) => {
+  return useMutation({
+    mutationFn: async (payload: TenantRenewSubscriptionForm) =>
+      await subscriptionService.renewSubscription(payload),
+    ...options,
+  })
+}
+
+export const useSubscriptionHistoryQuery = (
+  tenantId: string,
+  { pageIndex, pageSize },
+  options?: Omit<
+    UseQueryOptions<
+      RecursivePartial<TSubscriptionHistoryList[]>,
+      TApiServiceError
+    >,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: [GET_PAGINATED_SUBSCRIPTION_QUERY_KEY, { pageIndex, pageSize }],
+    queryFn: () =>
+      subscriptionService.getPaginatedSubscriptionHistory(tenantId, {
+        pageIndex,
+        pageSize,
+      }),
     ...options,
   })
 }
