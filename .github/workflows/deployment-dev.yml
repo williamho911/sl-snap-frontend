@@ -31,7 +31,7 @@ jobs:
       - name: Build Application
         run: yarn build:development
       - name: Deploy static site to S3 bucket
-        run: aws s3 sync ./dist/ s3://cmrs-dev-app-client-website-bucket-140023376669-ucgvdg --delete --region ap-southeast-1
+        run: aws s3 sync ./dist/ s3://cmrs-dev-app-frontend-website-bucket-140023376669-ucgvdg --delete --region ap-southeast-1
   deploy_dev_th:
     runs-on: oozou-eks-runner
     permissions:
@@ -58,4 +58,4 @@ jobs:
       - name: Build Application
         run: yarn build:development
       - name: Deploy static site to S3 bucket
-        run: aws s3 sync ./dist/ s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6 --delete --region us-east-1
+        run: aws s3 sync ./dist/ s3://cmrs-dev-th-app-frontend-th-website-bucket-140023376669-yfjhn6 --delete --region ap-southeast-7
