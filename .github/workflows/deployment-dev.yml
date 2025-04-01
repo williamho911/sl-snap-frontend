@@ -48,7 +48,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: "arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole"
-          aws-region: "ap-southeast-7"
+          aws-region: "us-east-1"
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
@@ -58,4 +58,4 @@ jobs:
       - name: Build Application
         run: yarn build:development
       - name: Deploy static site to S3 bucket
-        run: aws s3 sync ./dist/ s3://cmrs-dev-th-app-client-website-bucket-140023376669-yfjhn6 --delete --region ap-southeast-7
+        run: aws s3 sync ./dist/ s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6 --delete --region us-east-1
