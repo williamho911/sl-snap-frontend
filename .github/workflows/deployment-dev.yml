@@ -31,3 +31,30 @@ jobs:
         run: yarn build:development
       - name: Deploy static site to S3 bucket
         run: aws s3 sync ./dist/ s3://cmrs-dev-app-client-website-bucket-140023376669-ucgvdg --delete --region ap-southeast-1
+  deploy_dev_th:
+    runs-on: oozou-eks-runner
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    environment:
+      name: dev
+    concurrency: deploy_dev_th
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: "arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole"
+          aws-region: "ap-southeast-7"
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+      - name: Install Dependencies
+        run: yarn install
+      - name: Build Application
+        run: yarn build:development
+      - name: Deploy static site to S3 bucket
+        run: aws s3 sync ./dist/ s3://cmrs-dev-th-app-client-website-bucket-140023376669-yfjhn6 --delete --region ap-southeast-7
