@@ -120,7 +120,7 @@ export function UsersActionDialog({ currentRow, open, onOpenChange }: Props) {
         if (tenant?.slug === 'cmrs') {
           return ['superuser', 'admin'].includes(value)
         }
-        return ['admin', 'user_admin', 'user'].includes(value)
+        return ['user_admin', 'user'].includes(value)
       }
       case 'admin': {
         if (tenant?.slug === 'cmrs') {
