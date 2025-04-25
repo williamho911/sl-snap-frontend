@@ -21,6 +21,7 @@ const tenantListItemSchema = z.object({
   subscriptionStartDate: z.date(),
   subscriptionEndDate: z.date(),
   status: z.string(),
+  isActive: z.boolean()
 })
 export type TenantListItem = z.infer<typeof tenantListItemSchema>
 

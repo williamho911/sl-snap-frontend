@@ -22,8 +22,8 @@ import {
   TableRow,
 } from '@/components/ui/table.tsx'
 import { TSubscriptionHistoryList } from '@/features/app/subscription-history/schemas/subscription-history-list.schema.ts'
-import { DataTablePagination } from '@/features/app/user/components/data-table-pagination.tsx'
 import dataRatio from '@/features/app/tenant/index'
+import { DataTablePagination } from '@/features/app/user/components/data-table-pagination.tsx'
 
 interface DataTableProps {
   columns: ColumnDef<TSubscriptionHistoryList>[]
@@ -105,7 +105,11 @@ export function SubscriptionHistoryTable({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && 'selected'}
-                  className={ row.index > 0 ? 'group/row text-slate-400' : 'group/row bg-green-100'}
+                  className={
+                    row.index > 0
+                      ? 'group/row text-slate-400'
+                      : 'group/row bg-green-100'
+                  }
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell

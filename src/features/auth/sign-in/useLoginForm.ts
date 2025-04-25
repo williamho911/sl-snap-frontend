@@ -49,6 +49,8 @@ export const useLoginForm = ({ defaultValues }: TUseLoginFormProps = {}) => {
               form.setError('email', { message })
             } else if (code === 'TENANT_DOES_NOT_EXIST') {
               form.setError('email', { message })
+            } else if(code === 'TENANT_SERVICE_STOPPED') {
+              form.setError('email', { message })
             }
           }
         })(e)

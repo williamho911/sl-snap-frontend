@@ -27,6 +27,7 @@ const userSchema = z.object({
   role: userRoleSchema,
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
+  userTenants: z.object({}),
 })
 export type User = z.infer<typeof userSchema>
 

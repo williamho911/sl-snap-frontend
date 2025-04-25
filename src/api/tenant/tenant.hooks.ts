@@ -43,6 +43,15 @@ export const useTenantDeletionMutation = (
   })
 }
 
+export const useStartStopTenantMutation = (
+    options?: TUserInviteMutationOptions
+) => {
+  return useMutation({
+    mutationFn: (tenantId: string) => tenantService.startStopTenant(tenantId),
+    ...options,
+  })
+}
+
 export const useGetTenantSubscriptionQuery = (
   options?: Omit<
     UseQueryOptions<RecursivePartial<{ endDate: Date }>, TApiServiceError>,

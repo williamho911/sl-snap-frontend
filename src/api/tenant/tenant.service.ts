@@ -35,6 +35,13 @@ class TenantService {
     )
   }
 
+  startStopTenant(tenantId: string, options?: TApiServiceOptions) {
+    return apiService.patch<void>(
+        `${this.rootEndpoint}/start-stop/${tenantId}`,
+        options
+    )
+  }
+
   getSubscriptionExpiry(options?: TApiServiceOptions) {
     return apiService.get<{ endDate: Date }>(
       `${this.rootEndpoint}/subscription-expiry`,
