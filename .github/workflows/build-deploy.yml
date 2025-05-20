@@ -24,6 +24,7 @@ jobs:
       UAT_BRANCH:  uat
       IAM_OIDC_ROLE_DEV: "arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole"
       IAM_OIDC_ROLE_UAT: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
+      IAM_OIDC_ROLE_PROD: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
       REGION: ap-southeast-7
       S3_BUCKET_DEV: s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6
       S3_BUCKET_UAT: s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6
