@@ -1,0 +1,32 @@
+name: build-deploy
+
+# Controls when the workflow will run
+on:
+  workflow_dispatch: 
+  release:
+    types: [prereleased, released]
+  pull_request:
+    types:
+      - labeled
+  push:
+      
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write
+  
+jobs:
+  build-deploy:
+    uses: oozou/cicd/.github/workflows/reactjs-s3.yml@master
+    secrets: inherit
+    with:
+      DEV_BRANCH:  cicd
+      UAT_BRANCH:  cicd
+      IAM_OIDC_ROLE_DEV: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
+      IAM_OIDC_ROLE_UAT: arn:aws:iam::140023376669:role/cmrs-DEV-TH-custom-GithubOIDCRole
+      REGION: ap-southeast-7
+      S3_BUCKET_DEV: s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6
+      S3_BUCKET_UAT: s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6
+      S3_BUCKET_PREPROD: s3://cmrs-dev-th-app-frontend-website-sg-bucket-140023376669-h3jg61
+      S3_BUCKET_PROD: s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6
+      NODE_VERSION: 20
