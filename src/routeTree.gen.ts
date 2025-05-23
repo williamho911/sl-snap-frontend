@@ -14,7 +14,6 @@ import { Route as rootRoute } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedIndexImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedReplyRecommendationImport } from './routes/_authenticated/reply-recommendation'
-import { Route as AuthenticatedPromptBotImport } from './routes/_authenticated/prompt-bot'
 import { Route as AuthenticatedAmaImport } from './routes/_authenticated/ama'
 import { Route as authVerifyOtpImport } from './routes/(auth)/verify-otp'
 import { Route as authVerifyEmailImport } from './routes/(auth)/verify-email'
@@ -23,9 +22,13 @@ import { Route as AuthenticatedUsersIndexImport } from './routes/_authenticated/
 import { Route as AuthenticatedTenantsIndexImport } from './routes/_authenticated/tenants/index'
 import { Route as AuthenticatedSubscriptionsIndexImport } from './routes/_authenticated/subscriptions/index'
 import { Route as AuthenticatedSubscriptionPlansIndexImport } from './routes/_authenticated/subscription-plans/index'
+import { Route as AuthenticatedPromptBotIndexImport } from './routes/_authenticated/prompt-bot/index'
+import { Route as AuthenticatedSettingsDocumentsIndexImport } from './routes/_authenticated/settings/documents/index'
+import { Route as AuthenticatedSettingsCustomFieldsIndexImport } from './routes/_authenticated/settings/custom-fields/index'
 import { Route as AuthenticatedSubscriptionsTenantIdHistoryImport } from './routes/_authenticated/subscriptions/$tenantId.history'
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport } from './routes/_authenticated/subscription-plans/subscription-plan.create'
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport } from './routes/_authenticated/subscription-plans/subscription-plan.$planId.edit'
+import { Route as AuthenticatedSettingsDocumentsDocumentIdMappingsImport } from './routes/_authenticated/settings/documents/$documentId.mappings'
 
 // Create/Update Routes
 
@@ -46,12 +49,6 @@ const AuthenticatedReplyRecommendationRoute =
     path: '/reply-recommendation',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
-const AuthenticatedPromptBotRoute = AuthenticatedPromptBotImport.update({
-  id: '/prompt-bot',
-  path: '/prompt-bot',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 
 const AuthenticatedAmaRoute = AuthenticatedAmaImport.update({
   id: '/ama',
@@ -103,6 +100,27 @@ const AuthenticatedSubscriptionPlansIndexRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
+const AuthenticatedPromptBotIndexRoute =
+  AuthenticatedPromptBotIndexImport.update({
+    id: '/prompt-bot/',
+    path: '/prompt-bot/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
+const AuthenticatedSettingsDocumentsIndexRoute =
+  AuthenticatedSettingsDocumentsIndexImport.update({
+    id: '/settings/documents/',
+    path: '/settings/documents/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
+const AuthenticatedSettingsCustomFieldsIndexRoute =
+  AuthenticatedSettingsCustomFieldsIndexImport.update({
+    id: '/settings/custom-fields/',
+    path: '/settings/custom-fields/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
 const AuthenticatedSubscriptionsTenantIdHistoryRoute =
   AuthenticatedSubscriptionsTenantIdHistoryImport.update({
     id: '/subscriptions/$tenantId/history',
@@ -121,6 +139,13 @@ const AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute =
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport.update({
     id: '/subscription-plans/subscription-plan/$planId/edit',
     path: '/subscription-plans/subscription-plan/$planId/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
+const AuthenticatedSettingsDocumentsDocumentIdMappingsRoute =
+  AuthenticatedSettingsDocumentsDocumentIdMappingsImport.update({
+    id: '/settings/documents/$documentId/mappings',
+    path: '/settings/documents/$documentId/mappings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -163,13 +188,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAmaImport
       parentRoute: typeof AuthenticatedRouteImport
     }
-    '/_authenticated/prompt-bot': {
-      id: '/_authenticated/prompt-bot'
-      path: '/prompt-bot'
-      fullPath: '/prompt-bot'
-      preLoaderRoute: typeof AuthenticatedPromptBotImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
     '/_authenticated/reply-recommendation': {
       id: '/_authenticated/reply-recommendation'
       path: '/reply-recommendation'
@@ -182,6 +200,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/prompt-bot/': {
+      id: '/_authenticated/prompt-bot/'
+      path: '/prompt-bot'
+      fullPath: '/prompt-bot'
+      preLoaderRoute: typeof AuthenticatedPromptBotIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
     '/_authenticated/subscription-plans/': {
@@ -226,6 +251,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/settings/custom-fields/': {
+      id: '/_authenticated/settings/custom-fields/'
+      path: '/settings/custom-fields'
+      fullPath: '/settings/custom-fields'
+      preLoaderRoute: typeof AuthenticatedSettingsCustomFieldsIndexImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/settings/documents/': {
+      id: '/_authenticated/settings/documents/'
+      path: '/settings/documents'
+      fullPath: '/settings/documents'
+      preLoaderRoute: typeof AuthenticatedSettingsDocumentsIndexImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/settings/documents/$documentId/mappings': {
+      id: '/_authenticated/settings/documents/$documentId/mappings'
+      path: '/settings/documents/$documentId/mappings'
+      fullPath: '/settings/documents/$documentId/mappings'
+      preLoaderRoute: typeof AuthenticatedSettingsDocumentsDocumentIdMappingsImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/subscription-plans/subscription-plan/$planId/edit': {
       id: '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
       path: '/subscription-plans/subscription-plan/$planId/edit'
@@ -240,23 +286,26 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAmaRoute: typeof AuthenticatedAmaRoute
-  AuthenticatedPromptBotRoute: typeof AuthenticatedPromptBotRoute
   AuthenticatedReplyRecommendationRoute: typeof AuthenticatedReplyRecommendationRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedPromptBotIndexRoute: typeof AuthenticatedPromptBotIndexRoute
   AuthenticatedSubscriptionPlansIndexRoute: typeof AuthenticatedSubscriptionPlansIndexRoute
   AuthenticatedSubscriptionsIndexRoute: typeof AuthenticatedSubscriptionsIndexRoute
   AuthenticatedTenantsIndexRoute: typeof AuthenticatedTenantsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
   AuthenticatedSubscriptionsTenantIdHistoryRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  AuthenticatedSettingsCustomFieldsIndexRoute: typeof AuthenticatedSettingsCustomFieldsIndexRoute
+  AuthenticatedSettingsDocumentsIndexRoute: typeof AuthenticatedSettingsDocumentsIndexRoute
+  AuthenticatedSettingsDocumentsDocumentIdMappingsRoute: typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAmaRoute: AuthenticatedAmaRoute,
-  AuthenticatedPromptBotRoute: AuthenticatedPromptBotRoute,
   AuthenticatedReplyRecommendationRoute: AuthenticatedReplyRecommendationRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedPromptBotIndexRoute: AuthenticatedPromptBotIndexRoute,
   AuthenticatedSubscriptionPlansIndexRoute:
     AuthenticatedSubscriptionPlansIndexRoute,
   AuthenticatedSubscriptionsIndexRoute: AuthenticatedSubscriptionsIndexRoute,
@@ -266,6 +315,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute,
   AuthenticatedSubscriptionsTenantIdHistoryRoute:
     AuthenticatedSubscriptionsTenantIdHistoryRoute,
+  AuthenticatedSettingsCustomFieldsIndexRoute:
+    AuthenticatedSettingsCustomFieldsIndexRoute,
+  AuthenticatedSettingsDocumentsIndexRoute:
+    AuthenticatedSettingsDocumentsIndexRoute,
+  AuthenticatedSettingsDocumentsDocumentIdMappingsRoute:
+    AuthenticatedSettingsDocumentsDocumentIdMappingsRoute,
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute:
     AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute,
 }
@@ -279,15 +334,18 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof authVerifyEmailRoute
   '/verify-otp': typeof authVerifyOtpRoute
   '/ama': typeof AuthenticatedAmaRoute
-  '/prompt-bot': typeof AuthenticatedPromptBotRoute
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/': typeof AuthenticatedIndexRoute
+  '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
   '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
+  '/settings/documents': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 
@@ -296,15 +354,18 @@ export interface FileRoutesByTo {
   '/verify-email': typeof authVerifyEmailRoute
   '/verify-otp': typeof authVerifyOtpRoute
   '/ama': typeof AuthenticatedAmaRoute
-  '/prompt-bot': typeof AuthenticatedPromptBotRoute
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/': typeof AuthenticatedIndexRoute
+  '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
   '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
+  '/settings/documents': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 
@@ -315,15 +376,18 @@ export interface FileRoutesById {
   '/(auth)/verify-email': typeof authVerifyEmailRoute
   '/(auth)/verify-otp': typeof authVerifyOtpRoute
   '/_authenticated/ama': typeof AuthenticatedAmaRoute
-  '/_authenticated/prompt-bot': typeof AuthenticatedPromptBotRoute
   '/_authenticated/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
   '/_authenticated/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/_authenticated/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
   '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
   '/_authenticated/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/_authenticated/settings/custom-fields/': typeof AuthenticatedSettingsCustomFieldsIndexRoute
+  '/_authenticated/settings/documents/': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/_authenticated/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/_authenticated/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 
@@ -335,15 +399,18 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/verify-otp'
     | '/ama'
-    | '/prompt-bot'
     | '/reply-recommendation'
     | '/'
+    | '/prompt-bot'
     | '/subscription-plans'
     | '/subscriptions'
     | '/tenants'
     | '/users'
     | '/subscription-plans/subscription-plan/create'
     | '/subscriptions/$tenantId/history'
+    | '/settings/custom-fields'
+    | '/settings/documents'
+    | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -351,15 +418,18 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/verify-otp'
     | '/ama'
-    | '/prompt-bot'
     | '/reply-recommendation'
     | '/'
+    | '/prompt-bot'
     | '/subscription-plans'
     | '/subscriptions'
     | '/tenants'
     | '/users'
     | '/subscription-plans/subscription-plan/create'
     | '/subscriptions/$tenantId/history'
+    | '/settings/custom-fields'
+    | '/settings/documents'
+    | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
   id:
     | '__root__'
@@ -368,15 +438,18 @@ export interface FileRouteTypes {
     | '/(auth)/verify-email'
     | '/(auth)/verify-otp'
     | '/_authenticated/ama'
-    | '/_authenticated/prompt-bot'
     | '/_authenticated/reply-recommendation'
     | '/_authenticated/'
+    | '/_authenticated/prompt-bot/'
     | '/_authenticated/subscription-plans/'
     | '/_authenticated/subscriptions/'
     | '/_authenticated/tenants/'
     | '/_authenticated/users/'
     | '/_authenticated/subscription-plans/subscription-plan/create'
     | '/_authenticated/subscriptions/$tenantId/history'
+    | '/_authenticated/settings/custom-fields/'
+    | '/_authenticated/settings/documents/'
+    | '/_authenticated/settings/documents/$documentId/mappings'
     | '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesById: FileRoutesById
 }
@@ -415,15 +488,18 @@ export const routeTree = rootRoute
       "filePath": "_authenticated/route.tsx",
       "children": [
         "/_authenticated/ama",
-        "/_authenticated/prompt-bot",
         "/_authenticated/reply-recommendation",
         "/_authenticated/",
+        "/_authenticated/prompt-bot/",
         "/_authenticated/subscription-plans/",
         "/_authenticated/subscriptions/",
         "/_authenticated/tenants/",
         "/_authenticated/users/",
         "/_authenticated/subscription-plans/subscription-plan/create",
         "/_authenticated/subscriptions/$tenantId/history",
+        "/_authenticated/settings/custom-fields/",
+        "/_authenticated/settings/documents/",
+        "/_authenticated/settings/documents/$documentId/mappings",
         "/_authenticated/subscription-plans/subscription-plan/$planId/edit"
       ]
     },
@@ -440,16 +516,16 @@ export const routeTree = rootRoute
       "filePath": "_authenticated/ama.tsx",
       "parent": "/_authenticated"
     },
-    "/_authenticated/prompt-bot": {
-      "filePath": "_authenticated/prompt-bot.tsx",
-      "parent": "/_authenticated"
-    },
     "/_authenticated/reply-recommendation": {
       "filePath": "_authenticated/reply-recommendation.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/": {
       "filePath": "_authenticated/index.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/prompt-bot/": {
+      "filePath": "_authenticated/prompt-bot/index.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/subscription-plans/": {
@@ -474,6 +550,18 @@ export const routeTree = rootRoute
     },
     "/_authenticated/subscriptions/$tenantId/history": {
       "filePath": "_authenticated/subscriptions/$tenantId.history.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/settings/custom-fields/": {
+      "filePath": "_authenticated/settings/custom-fields/index.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/settings/documents/": {
+      "filePath": "_authenticated/settings/documents/index.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/settings/documents/$documentId/mappings": {
+      "filePath": "_authenticated/settings/documents/$documentId.mappings.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/subscription-plans/subscription-plan/$planId/edit": {

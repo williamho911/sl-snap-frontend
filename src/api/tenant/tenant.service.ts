@@ -37,8 +37,8 @@ class TenantService {
 
   startStopTenant(tenantId: string, options?: TApiServiceOptions) {
     return apiService.patch<void>(
-        `${this.rootEndpoint}/start-stop/${tenantId}`,
-        options
+      `${this.rootEndpoint}/start-stop/${tenantId}`,
+      options
     )
   }
 

@@ -44,7 +44,7 @@ export const useTenantDeletionMutation = (
 }
 
 export const useStartStopTenantMutation = (
-    options?: TUserInviteMutationOptions
+  options?: TUserInviteMutationOptions
 ) => {
   return useMutation({
     mutationFn: (tenantId: string) => tenantService.startStopTenant(tenantId),

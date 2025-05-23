@@ -1,0 +1,51 @@
+import React, { useState } from 'react'
+import { PaginationState } from '@tanstack/react-table'
+import FileUpload from '@/components/file-upload.tsx'
+import { Header } from '@/components/layout/header.tsx'
+import { Main } from '@/components/layout/main.tsx'
+import { columns } from '@/features/app/settings/document/components/document-columns.tsx'
+import { DocumentTable } from '@/features/app/settings/document/components/document-table.tsx'
+import DocumentProvider from '@/features/app/settings/document/context/document-context.tsx'
+import {useDocumentListQuery} from "@/api/document";
+
+export default function DocumentSettings() {
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  })
+
+  const { data, isPending } = useDocumentListQuery(pagination, {
+    staleTime: 0,
+  })
+  if (isPending) return <>loading...</>
+
+  return (
+    <DocumentProvider>
+      {/*===== Top Heading =====*/}
+      <Header></Header>
+
+      {/* ===== Main ===== */}
+      <Main>
+        <div className='mb-2 flex items-center justify-between space-y-2'>
+          <h1 className='text-2xl font-bold tracking-tight text-primary-800'>
+            Documents
+          </h1>
+        </div>
+        <div className='min-h-screen bg-background text-foreground'>
+          <div className='container py-10'>
+            <FileUpload />
+          </div>
+          <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
+            <DocumentTable
+              data={data?.items}
+              totalItems={data?.count || 0}
+              columns={columns}
+              pagination={pagination}
+              setPagination={setPagination}
+            />
+          </div>
+        </div>
+      </Main>
+    </DocumentProvider>
+  )
+}

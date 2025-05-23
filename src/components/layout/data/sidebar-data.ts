@@ -4,6 +4,8 @@ import {
   IconUsers,
   IconBrandWechat,
   IconBuildings,
+  IconSettings,
+  IconFile,
 } from '@tabler/icons-react'
 import { Bot } from 'lucide-react'
 import { type SidebarData } from '../types'
@@ -52,6 +54,28 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
+      role: 'superuser',
+      title: 'Other',
+      items: [
+        {
+          title: 'Settings',
+          icon: IconSettings,
+          items: [
+            {
+              title: 'Documents',
+              url: '/settings/documents',
+              icon: IconFile,
+            },
+            {
+              title: 'Custom Fields',
+              url: '/settings/custom-fields',
+              icon: IconFile,
+            },
+          ],
+        },
+      ],
+    },
+    {
       role: 'admin',
       title: 'General',
       items: [
@@ -79,6 +103,28 @@ export const sidebarData: SidebarData = {
           title: 'Users',
           url: '/users',
           icon: IconUsers,
+        },
+      ],
+    },
+    {
+      role: 'admin',
+      title: 'Other',
+      items: [
+        {
+          title: 'Settings',
+          icon: IconSettings,
+          items: [
+            {
+              title: 'Documents',
+              url: '/settings/documents',
+              icon: IconFile,
+            },
+            {
+              title: 'Custom Fields',
+              url: '/settings/custom-fields',
+              icon: IconFile,
+            },
+          ],
         },
       ],
     },

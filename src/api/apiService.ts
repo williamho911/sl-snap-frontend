@@ -12,7 +12,7 @@ export type TApiServiceError<
 
 export class ApiService implements THttpService<Options> {
   public options: Options
-  private kyInstance: ReturnType<(typeof ky)['create']>
+  public kyInstance: ReturnType<(typeof ky)['create']>
 
   constructor(options: Options = {}) {
     this.options = options

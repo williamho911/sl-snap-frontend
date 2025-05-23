@@ -1,3 +1,4 @@
+import React from 'react'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
 
@@ -5,13 +6,7 @@ export default function PromptBot() {
   return (
     <>
       {/*===== Top Heading =====*/}
-      <Header>
-        {/*<TopNav links={topNav} />*/}
-        {/*<div className='ml-auto flex items-center space-x-4'>*/}
-        {/*  <ThemeSwitch />*/}
-        {/*  <ProfileDropdown />*/}
-        {/*</div>*/}
-      </Header>
+      <Header></Header>
 
       {/* ===== Main ===== */}
       <Main>
