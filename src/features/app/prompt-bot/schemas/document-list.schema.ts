@@ -6,5 +6,6 @@ const documentListSchema = z.object({
   url: z.string(),
   key: z.string(),
   mime: z.string(),
+  documentFieldId: z.string(),
 })
 export type TDocumentListSchema = z.infer<typeof documentListSchema>

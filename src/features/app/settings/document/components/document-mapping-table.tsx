@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
+import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -15,7 +17,10 @@ import {
   useReactTable,
   VisibilityState,
 } from '@tanstack/react-table'
+import { IconPlus } from '@tabler/icons-react'
 import { Check, ChevronDown, ChevronUp, ArrowLeftRight } from 'lucide-react'
+import { useCustomFieldListQuery } from '@/api/custom-field'
+import { useCreateDocumentFieldMappingsMutation } from '@/api/document'
 import { cn } from '@/lib/utils.ts'
 import { Button } from '@/components/ui/button.tsx'
 import {
@@ -34,9 +39,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table.tsx'
+import { DataTableColumnHeader } from '@/features/app/user/components/data-table-column-header.tsx'
 import { DataTablePagination } from '@/features/app/user/components/data-table-pagination.tsx'
-import {DataTableColumnHeader} from "@/features/app/user/components/data-table-column-header.tsx";
-import {useCustomFieldListQuery} from "@/api/custom-field";
 
 declare module '@tanstack/react-table' {
   interface ColumnMeta<TData extends RowData, TValue> {
@@ -50,6 +54,7 @@ interface FilterFormValues {
 }
 
 interface DataTableProps {
+  documentId: string
   columns: ColumnDef<any>[]
   data: any[]
   totalItems: number
@@ -57,31 +62,32 @@ interface DataTableProps {
 }
 
 export interface ColumnGeneratorOptions {
-  enableHiding?: boolean;
-  enableSorting?: boolean;
-  uppercase?: boolean;
-  cellClassName?: string;
-  formatValue?: (value: any) => React.ReactNode;
+  enableHiding?: boolean
+  enableSorting?: boolean
+  uppercase?: boolean
+  cellClassName?: string
+  formatValue?: (value: any) => React.ReactNode
 }
 
 export function columnGeneratorFunc(
-    keys: string[],
-    options?: ColumnGeneratorOptions
+  keys: string[],
+  options?: ColumnGeneratorOptions
 ): ColumnDef<unknown>[] {
-  return keys.map(key => ({
+  return keys.map((key) => ({
     accessorKey: key,
     header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={key.toUpperCase()} />
+      <DataTableColumnHeader column={column} title={key.toUpperCase()} />
     ),
     enableHiding: false,
     enableSorting: false,
     cell: ({ row }) => (
-        <div className="w-fit text-nowrap">{row.getValue(key)}</div>
+      <div className='w-fit text-nowrap'>{row.getValue(key)}</div>
     ),
-  }));
+  }))
 }
 
 export function DocumentMappingTable({
+  documentId,
   columns,
   data,
   totalItems,
@@ -96,12 +102,7 @@ export function DocumentMappingTable({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])
 
-  const { control, handleSubmit, reset } = useForm<any>({
-    defaultValues: {
-      id: '',
-      name: '',
-    },
-  })
+  const { control, handleSubmit, getValues } = useForm<any>({})
 
   const table = useReactTable({
     data,
@@ -139,13 +140,38 @@ export function DocumentMappingTable({
     setOpenCombobox(openCombobox === columnId ? null : columnId)
   }
 
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { mutateAsync } = useCreateDocumentFieldMappingsMutation({
+    onSuccess: async () => {
+      await navigate({
+        to: `/settings/documents`,
+      })
+    },
+  })
+
   const { data: dataItems, isPending } = useCustomFieldListQuery(pagination, {
     staleTime: 0,
   })
   if (isPending) return <>loading...</>
 
+  const triggerProcess = async () => {
+    const selectedMappings = getValues()
+    const fields = columns.map((column, index) => {
+      return {
+        position: index,
+        columnName: column,
+        mappedFieldName: selectedMappings[column] ?? null,
+      }
+    })
+    await mutateAsync({ documentId, fields })
+  }
+
   return (
     <div className='space-y-4'>
+      <Button variant='outline' className='space-x-1' onClick={triggerProcess}>
+        <span>Create Field Mappings</span> <IconPlus size={18} />
+      </Button>
       <div className='rounded-md border'>
         <Table>
           <TableHeader>
@@ -177,29 +203,11 @@ export function DocumentMappingTable({
                 className='group/row'
               >
                 {headerGroup.headers.map((header) => {
-                  const columnId = header.id;
-                  const options = dataItems?.items.map(c => c.name);
-
-                  // const { data, isPending } = useCustomFieldListQuery(pagination, {
-                  //   staleTime: 0,
-                  // })
-                  // if (isPending) return <>loading...</>
-
-                  // const options = data?.items.map(c => c.name);
-                  // const options = [
-                  //   'id',
-                  //   'name',
-                  //   '91',
-                  //   'ewqdasdasdasdsadasdsad',
-                  //   'ddsadds',
-                  //   'dd',
-                  //   'derwerew',
-                  //   'e4ree',
-                  //   'fer4fs',
-                  //   '3erdfs',
-                  // ]
+                  const columnId = header.id
+                  const options = dataItems?.items
                   const placeholder = 'Select Mapping'
                   const isOpen = openCombobox === columnId
+
                   return (
                     <TableCell>
                       <Controller
@@ -245,7 +253,7 @@ export function DocumentMappingTable({
                               <div className='absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg'>
                                 <Command>
                                   <CommandList>
-                                    {options.length > 5 && (
+                                    {options?.length > 5 && (
                                       <CommandInput
                                         placeholder={`Search ${placeholder.toLowerCase()}...`}
                                       />
@@ -254,11 +262,11 @@ export function DocumentMappingTable({
                                       No options found.
                                     </CommandEmpty>
                                     <CommandGroup>
-                                      {options.map((option, index) => (
+                                      {options?.map((option, index) => (
                                         <CommandItem
-                                          key={`${option}_${columnId}_${index}`}
+                                          key={`${option.identifier}_${columnId}_${index}`}
                                           onSelect={() => {
-                                            field.onChange(option)
+                                            field.onChange(option.identifier)
                                             setOpenCombobox(null)
                                           }}
                                           className='cursor-pointer'
@@ -266,7 +274,7 @@ export function DocumentMappingTable({
                                           <Check
                                             className={cn(
                                               'h-4 w-4',
-                                              field.value === option
+                                              field.value === option.identifier
                                                 ? 'opacity-100'
                                                 : 'opacity-0'
                                             )}
@@ -274,7 +282,7 @@ export function DocumentMappingTable({
                                           {columnId === 'mappedTo' &&
                                           option === 'not_mapped'
                                             ? 'Not mapped'
-                                            : option}
+                                            : option.name}
                                         </CommandItem>
                                       ))}
                                     </CommandGroup>

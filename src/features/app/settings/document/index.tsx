@@ -1,12 +1,12 @@
 import React, { useState } from 'react'
 import { PaginationState } from '@tanstack/react-table'
+import { useDocumentListQuery } from '@/api/document'
 import FileUpload from '@/components/file-upload.tsx'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
 import { columns } from '@/features/app/settings/document/components/document-columns.tsx'
 import { DocumentTable } from '@/features/app/settings/document/components/document-table.tsx'
 import DocumentProvider from '@/features/app/settings/document/context/document-context.tsx'
-import {useDocumentListQuery} from "@/api/document";
 
 export default function DocumentSettings() {
   const [pagination, setPagination] = useState<PaginationState>({

@@ -9,10 +9,13 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react'
+import {
+  GET_PAGINATED_DOCUMENT_QUERY_KEY,
+  useCreateDocumentMutation,
+} from '@/api/document'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
-import {GET_PAGINATED_DOCUMENT_QUERY_KEY, useCreateDocumentMutation} from "@/api/document";
 
 type FileStatus = 'uploading' | 'complete' | 'error'
 
@@ -34,14 +37,14 @@ const MAX_FILE_SIZE = 70 * 1024 * 1024 // 70MB in bytes
 
 // Allowed file types
 const ALLOWED_FILE_TYPES = [
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "text/csv",
-  "application/csv",
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv',
+  'application/csv',
 ]
 
 // Allowed file extensions
-const ALLOWED_FILE_EXTENSIONS = [".csv", ".xlsx", ".xls"]
+const ALLOWED_FILE_EXTENSIONS = ['.csv', '.xlsx', '.xls']
 
 export default function FileUpload() {
   const [files, setFiles] = useState<UploadedFile[]>([])
@@ -104,9 +107,12 @@ export default function FileUpload() {
   // Validate file type
   const isValidFileType = (file: File): boolean => {
     const fileType = file.type
-    const fileExtension = `.${file.name.split(".").pop()?.toLowerCase()}`
+    const fileExtension = `.${file.name.split('.').pop()?.toLowerCase()}`
 
-    return ALLOWED_FILE_TYPES.includes(fileType) || ALLOWED_FILE_EXTENSIONS.includes(fileExtension)
+    return (
+      ALLOWED_FILE_TYPES.includes(fileType) ||
+      ALLOWED_FILE_EXTENSIONS.includes(fileExtension)
+    )
   }
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -165,8 +171,8 @@ export default function FileUpload() {
           size: file.size,
           type: file.type,
           progress: 100,
-          status: "error" as FileStatus,
-          errorMessage: "Invalid file type",
+          status: 'error' as FileStatus,
+          errorMessage: 'Invalid file type',
           showToast: true,
           file,
         }

@@ -21,6 +21,7 @@ interface DataTableRowActionsProps {
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const { setCurrentRow, currentRow } = useDocument()
   const navigate = useNavigate()
+  const documentStatus = row.getValue('status')
 
   const queryClient = useQueryClient()
 
@@ -37,18 +38,34 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
-          <DropdownMenuItem
-            onClick={async () => {
-              await navigate({
-                to: `/settings/documents/${row.original.id}/mappings`,
-              })
-            }}
-          >
-            Map Fields
-            <DropdownMenuShortcut>
-              <IconClipboardSearch size={16} />
-            </DropdownMenuShortcut>
-          </DropdownMenuItem>
+          {documentStatus === 'pending' && (
+            <DropdownMenuItem
+              onClick={async () => {
+                await navigate({
+                  to: `/settings/documents/${row.original.id}/mappings`,
+                })
+              }}
+            >
+              Create Field Mappings
+              <DropdownMenuShortcut>
+                <IconClipboardSearch size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
+          {documentStatus !== 'pending' && (
+            <DropdownMenuItem
+              onClick={async () => {
+                await navigate({
+                  to: `/settings/documents/${row.original.documentFieldId}/values`,
+                })
+              }}
+            >
+              View Imported Data
+              <DropdownMenuShortcut>
+                <IconClipboardSearch size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </>

@@ -1,4 +1,9 @@
-import { ApiService, TApiServiceOptions } from '@/api/apiService.ts'
+import { handleAsync } from '@/utils'
+import {
+  ApiService,
+  TApiServiceError,
+  TApiServiceOptions,
+} from '@/api/apiService.ts'
 import { withAuthHooks } from '@/api/auth'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
 
@@ -18,9 +23,7 @@ class DocumentService {
     options?: TApiServiceOptions
   ) {
     const formData = new FormData()
-    console.log('CV', file)
     formData.append('files', file)
-    console.log('formData', formData)
 
     return apiService.kyInstance
       .post(`${this.rootEndpoint}/${fileId}`, {
@@ -44,10 +47,43 @@ class DocumentService {
     )
   }
 
+  getDocumentFields(documentFieldId: string, options?: TApiServiceOptions) {
+    return apiService.get(
+      `${this.rootEndpoint}/${documentFieldId}/fields`,
+      options
+    )
+  }
+
+  getPaginatedDocumentFieldValues(
+    documentFieldId: string,
+    pagination: { pageIndex: number; pageSize: number },
+    options?: TApiServiceOptions
+  ) {
+    const { pageIndex, pageSize } = pagination
+    return apiService.get<{ items: TDocumentListSchema[]; count: number }>(
+      `${this.rootEndpoint}/${documentFieldId}/mapped-values?page=${pageIndex + 1}&perPage=${pageSize}`,
+      options
+    )
+  }
+
   getDocumentMappings(documentId: string, options?: TApiServiceOptions) {
     return apiService.get<{ data: any[]; columns: string[] }>(
-        `${this.rootEndpoint}/${documentId}/mappings`,
+      `${this.rootEndpoint}/${documentId}/mappings`,
+      options
+    )
+  }
+
+  createDocumentFieldMappings(
+    documentId: string,
+    payload: any,
+    options?: TApiServiceOptions
+  ) {
+    return handleAsync<TApiServiceError, boolean>(() =>
+      apiService.post<boolean>(
+        `${this.rootEndpoint}/${documentId}/mappings/create`,
+        payload,
         options
+      )
     )
   }
 }

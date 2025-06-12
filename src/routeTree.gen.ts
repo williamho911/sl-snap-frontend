@@ -29,6 +29,7 @@ import { Route as AuthenticatedSubscriptionsTenantIdHistoryImport } from './rout
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport } from './routes/_authenticated/subscription-plans/subscription-plan.create'
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport } from './routes/_authenticated/subscription-plans/subscription-plan.$planId.edit'
 import { Route as AuthenticatedSettingsDocumentsDocumentIdMappingsImport } from './routes/_authenticated/settings/documents/$documentId.mappings'
+import { Route as AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport } from './routes/_authenticated/settings/documents/$documentFieldId.values'
 
 // Create/Update Routes
 
@@ -149,6 +150,13 @@ const AuthenticatedSettingsDocumentsDocumentIdMappingsRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
+const AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute =
+  AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport.update({
+    id: '/settings/documents/$documentFieldId/values',
+    path: '/settings/documents/$documentFieldId/values',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
 // Populate the FileRoutesByPath interface
 
 declare module '@tanstack/react-router' {
@@ -265,6 +273,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsDocumentsIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/settings/documents/$documentFieldId/values': {
+      id: '/_authenticated/settings/documents/$documentFieldId/values'
+      path: '/settings/documents/$documentFieldId/values'
+      fullPath: '/settings/documents/$documentFieldId/values'
+      preLoaderRoute: typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/settings/documents/$documentId/mappings': {
       id: '/_authenticated/settings/documents/$documentId/mappings'
       path: '/settings/documents/$documentId/mappings'
@@ -297,6 +312,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSubscriptionsTenantIdHistoryRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   AuthenticatedSettingsCustomFieldsIndexRoute: typeof AuthenticatedSettingsCustomFieldsIndexRoute
   AuthenticatedSettingsDocumentsIndexRoute: typeof AuthenticatedSettingsDocumentsIndexRoute
+  AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute: typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   AuthenticatedSettingsDocumentsDocumentIdMappingsRoute: typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -319,6 +335,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedSettingsCustomFieldsIndexRoute,
   AuthenticatedSettingsDocumentsIndexRoute:
     AuthenticatedSettingsDocumentsIndexRoute,
+  AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute:
+    AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute,
   AuthenticatedSettingsDocumentsDocumentIdMappingsRoute:
     AuthenticatedSettingsDocumentsDocumentIdMappingsRoute,
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute:
@@ -345,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/settings/documents': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -365,6 +384,7 @@ export interface FileRoutesByTo {
   '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/settings/documents': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -387,6 +407,7 @@ export interface FileRoutesById {
   '/_authenticated/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/_authenticated/settings/custom-fields/': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/_authenticated/settings/documents/': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/_authenticated/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/_authenticated/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/_authenticated/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -410,6 +431,7 @@ export interface FileRouteTypes {
     | '/subscriptions/$tenantId/history'
     | '/settings/custom-fields'
     | '/settings/documents'
+    | '/settings/documents/$documentFieldId/values'
     | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -429,6 +451,7 @@ export interface FileRouteTypes {
     | '/subscriptions/$tenantId/history'
     | '/settings/custom-fields'
     | '/settings/documents'
+    | '/settings/documents/$documentFieldId/values'
     | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
   id:
@@ -449,6 +472,7 @@ export interface FileRouteTypes {
     | '/_authenticated/subscriptions/$tenantId/history'
     | '/_authenticated/settings/custom-fields/'
     | '/_authenticated/settings/documents/'
+    | '/_authenticated/settings/documents/$documentFieldId/values'
     | '/_authenticated/settings/documents/$documentId/mappings'
     | '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesById: FileRoutesById
@@ -499,6 +523,7 @@ export const routeTree = rootRoute
         "/_authenticated/subscriptions/$tenantId/history",
         "/_authenticated/settings/custom-fields/",
         "/_authenticated/settings/documents/",
+        "/_authenticated/settings/documents/$documentFieldId/values",
         "/_authenticated/settings/documents/$documentId/mappings",
         "/_authenticated/subscription-plans/subscription-plan/$planId/edit"
       ]
@@ -558,6 +583,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/settings/documents/": {
       "filePath": "_authenticated/settings/documents/index.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/settings/documents/$documentFieldId/values": {
+      "filePath": "_authenticated/settings/documents/$documentFieldId.values.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/settings/documents/$documentId/mappings": {
