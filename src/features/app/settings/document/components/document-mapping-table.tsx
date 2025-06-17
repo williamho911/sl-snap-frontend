@@ -18,9 +18,10 @@ import {
   VisibilityState,
 } from '@tanstack/react-table'
 import { IconPlus } from '@tabler/icons-react'
-import { Check, ChevronDown, ChevronUp, ArrowLeftRight } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, ArrowLeftRight, X } from 'lucide-react'
 import { useCustomFieldListQuery } from '@/api/custom-field'
 import { useCreateDocumentFieldMappingsMutation } from '@/api/document'
+import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils.ts'
 import { Button } from '@/components/ui/button.tsx'
 import {
@@ -157,6 +158,35 @@ export function DocumentMappingTable({
 
   const triggerProcess = async () => {
     const selectedMappings = getValues()
+    
+    // Get all mapped field values (excluding null/undefined)
+    const mappedFields = Object.values(selectedMappings).filter(
+      (value) => value && value !== null && value !== undefined
+    )
+    
+    // Check for duplicates
+    const uniqueFields = new Set(mappedFields)
+    if (mappedFields.length !== uniqueFields.size) {
+      // Find the duplicate field
+      const duplicates = mappedFields.filter(
+        (field, index) => mappedFields.indexOf(field) !== index
+      )
+      const duplicateField = duplicates[0]
+      
+      // Find the field name from the custom field list
+      const customField = dataItems?.items?.find(
+        (item) => item.identifier === duplicateField
+      )
+      const fieldName = customField?.name || duplicateField
+      
+      toast({
+        title: 'Duplicate Field Assignment',
+        description: `The field "${fieldName}" is already assigned to another column. Please select a different field.`,
+        variant: 'destructive',
+      })
+      return
+    }
+    
     const fields = columns.map((column, index) => {
       return {
         position: index,
@@ -164,6 +194,7 @@ export function DocumentMappingTable({
         mappedFieldName: selectedMappings[column] ?? null,
       }
     })
+    
     await mutateAsync({ documentId, fields })
   }
 
@@ -230,22 +261,50 @@ export function DocumentMappingTable({
                                 }}
                               >
                                 {field.value ? (
-                                  <span>
-                                    {columnId === 'mappedTo' &&
-                                    field.value === 'not_mapped'
-                                      ? 'Not mapped'
-                                      : field.value}
-                                  </span>
+                                  <div className='flex items-center justify-between w-full'>
+                                    <span>
+                                      {(() => {
+                                        if (columnId === 'mappedTo' && field.value === 'not_mapped') {
+                                          return 'Not mapped'
+                                        }
+                                        // Find the display name for the selected field
+                                        const selectedField = options?.find(
+                                          (option) => option.identifier === field.value
+                                        )
+                                        return selectedField?.name || field.value
+                                      })()}
+                                    </span>
+                                    <div className='flex items-center'>
+                                      <button
+                                        type='button'
+                                        onClick={(e) => {
+                                          e.stopPropagation()
+                                          field.onChange('')
+                                        }}
+                                        className='mr-2 p-1 hover:bg-gray-100 rounded-sm transition-colors'
+                                        title='Clear selection'
+                                      >
+                                        <X className='h-3 w-3 text-gray-500 hover:text-red-500' />
+                                      </button>
+                                      {isOpen ? (
+                                        <ChevronUp className='h-4 w-4 shrink-0 opacity-50' />
+                                      ) : (
+                                        <ChevronDown className='h-4 w-4 shrink-0 opacity-50' />
+                                      )}
+                                    </div>
+                                  </div>
                                 ) : (
-                                  <span className='flex items-center text-gray-400 text-sm'>
-                                    <ArrowLeftRight className='h-3 w-3 mr-2' />
-                                    {placeholder}
-                                  </span>
-                                )}
-                                {isOpen ? (
-                                  <ChevronUp className='ml-2 h-4 w-4 shrink-0 opacity-50' />
-                                ) : (
-                                  <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                                  <>
+                                    <span className='flex items-center text-gray-400 text-sm'>
+                                      <ArrowLeftRight className='h-3 w-3 mr-2' />
+                                      {placeholder}
+                                    </span>
+                                    {isOpen ? (
+                                      <ChevronUp className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                                    ) : (
+                                      <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                                    )}
+                                  </>
                                 )}
                               </Button>
                             </div>
@@ -273,7 +332,7 @@ export function DocumentMappingTable({
                                         >
                                           <Check
                                             className={cn(
-                                              'h-4 w-4',
+                                              'h-4 w-4 mr-2',
                                               field.value === option.identifier
                                                 ? 'opacity-100'
                                                 : 'opacity-0'

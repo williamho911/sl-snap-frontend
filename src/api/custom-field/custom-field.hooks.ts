@@ -54,7 +54,7 @@ export const useCustomFieldUpdateMutation = (
 ) => {
   return useMutation({
     mutationFn: async (payload: TCustomFieldUpdateRequestPayload, id: string) =>
-      await customFieldService.customFieldUpdate({ ...payload, id}),
+      await customFieldService.customFieldUpdate({ ...payload }),
     ...options,
   })
 }
