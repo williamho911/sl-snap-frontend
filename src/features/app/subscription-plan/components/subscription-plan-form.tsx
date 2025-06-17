@@ -50,7 +50,6 @@ export default function SubscriptionPlanForm({ data }) {
   })
 
   async function onSubmit(formValues: SubscriptionPlanFormValues) {
-    console.log(formValues)
     const { data, error } = await mutateAsync(formValues)
     if (error) {
       const { code, message } = await error.response.json()

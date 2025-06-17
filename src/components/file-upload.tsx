@@ -201,14 +201,12 @@ export default function FileUpload() {
 
     // Start uploading files that don't exceed size limit
     newFiles.forEach(async (fileObj) => {
-      console.log('File Object', fileObj)
       if (fileObj.status !== 'error') {
         // uploadMutation.mutate(fileObj.file)
         const response = await mutateAsync({
           file: fileObj.file,
           fileId: fileObj.id,
         })
-        console.log('File update status', response)
         setFiles((prev) => {
           const updatedFiles = prev.map((file) => {
             if (file.id === response[0].fileUUID) {

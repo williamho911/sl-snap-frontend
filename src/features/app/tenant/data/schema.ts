@@ -3,27 +3,25 @@ import { z } from 'zod'
 const minDate = new Date()
 minDate.setHours(0, 0, 0, 0)
 
-const tenantSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-})
-export type Tenant = z.infer<typeof tenantSchema>
+export type Tenant = {
+  id: string
+  name: string
+}
 
-const tenantListItemSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string(),
-  slug: z.string(),
-  plan: z.object({
-    id: z.string().uuid(),
-    name: z.string(),
-    duration: z.number(),
-  }),
-  subscriptionStartDate: z.date(),
-  subscriptionEndDate: z.date(),
-  status: z.string(),
-  isActive: z.boolean(),
-})
-export type TenantListItem = z.infer<typeof tenantListItemSchema>
+export type TenantListItem = {
+  id: string
+  name: string
+  slug: string
+  plan: {
+    id: string
+    name: string
+    duration: number
+  }
+  subscriptionStartDate: Date
+  subscriptionEndDate: Date
+  status: string
+  isActive: boolean
+}
 
 export const tenantRenewSubscriptionSchema = z.object({
   startDate: z

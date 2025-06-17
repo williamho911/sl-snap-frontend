@@ -8,7 +8,6 @@ import { CustomFieldsDialogs } from '@/features/app/settings/custom-fields/compo
 import { CustomFieldsPrimaryButtons } from '@/features/app/settings/custom-fields/components/custom-fields-primary-buttons.tsx'
 import { CustomFieldsTable } from '@/features/app/settings/custom-fields/components/custon-fields-table.tsx'
 import CustomFieldProvider from '@/features/app/settings/custom-fields/context/custom-field-context.tsx'
-import { UsersPrimaryButtons } from '@/features/app/user/components/users-primary-buttons.tsx'
 
 export default function CustomFieldSettings() {
   const [pagination, setPagination] = useState<PaginationState>({

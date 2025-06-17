@@ -1,5 +1,4 @@
 export const getEnvValue = (key: string): string => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
   return window?.Cypress ? window?.Cypress?.env(key) : import.meta.env[key]
 }
 

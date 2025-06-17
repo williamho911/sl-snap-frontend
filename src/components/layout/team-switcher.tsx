@@ -93,7 +93,7 @@ export function TeamSwitcher() {
             <DropdownMenuLabel className='text-xs text-muted-foreground'>
               Tenants
             </DropdownMenuLabel>
-            {allTenants?.map((tenant, index) => (
+            {allTenants?.map((tenant) => (
               <DropdownMenuItem
                 key={tenant.name}
                 onClick={() => handleTenantChange(tenant)}

@@ -13,7 +13,6 @@ import {
 } from '@/api/subscription'
 import {
   GET_TENANT_LIST_QUERY_KEY,
-  GET_USER_TENANT_QUERY_KEY,
 } from '@/api/tenant'
 import { Button } from '@/components/ui/button.tsx'
 import { Calendar } from '@/components/ui/calendar.tsx'
@@ -268,7 +267,6 @@ export function TenantsRenewDialog({ open, onOpenChange, currentRow }: Props) {
                                   value={plan.label}
                                   key={plan.value}
                                   onSelect={() => {
-                                    console.log('plan changes', plan)
                                     form.setValue('plan', plan.value)
                                     setOpenPopover(false)
                                   }}

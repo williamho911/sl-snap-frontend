@@ -13,7 +13,6 @@ import {
 } from '@/api/subscription'
 import {
   GET_USER_TENANT_QUERY_KEY,
-  TTenant,
   useCreateTenantMutation,
 } from '@/api/tenant'
 import { Button } from '@/components/ui/button'
@@ -93,7 +92,7 @@ export function TenantCreateDialog({ open, onOpenChange }: Props) {
     defaultValues: { name: '', startDate: minDate, plan: '', discount: 0 },
   })
 
-  const { data: allPlans, isLoading, error } = useGetPlansQuery()
+  const { data: allPlans, isLoading } = useGetPlansQuery()
 
   const watchPlan = form.watch('plan')
   const watchDiscount = form.watch('discount')
@@ -110,7 +109,7 @@ export function TenantCreateDialog({ open, onOpenChange }: Props) {
         setCalculatedPrice(newPrice.toFixed(2))
       }
     }
-  }, [watchPlan, watchDiscount])
+  }, [watchPlan, watchDiscount, allPlans])
 
   const { mutateAsync } = useCreateTenantMutation({
     onSuccess: async () => {
@@ -119,12 +118,11 @@ export function TenantCreateDialog({ open, onOpenChange }: Props) {
       })
     },
     onError: async () => {
-      console.log('Failed to create tenant')
+      // Handle error silently or with proper error handling
     },
   })
 
   const onSubmit = async (values: TenantCreateForm) => {
-    console.log('submitting the form', values)
     await mutateAsync(values)
     form.reset()
     onOpenChange(false)

@@ -2,7 +2,7 @@ import { CustomFieldAddDialog } from '@/features/app/settings/custom-fields/comp
 import { useCustomField } from '@/features/app/settings/custom-fields/context/custom-field-context.tsx'
 
 export function CustomFieldsDialogs() {
-  const { open, setOpen, currentRow, setCurrentRow } = useCustomField()
+  const { open, setOpen } = useCustomField()
   return (
     <>
       <CustomFieldAddDialog

@@ -10,8 +10,8 @@ export const useAppLayout = () => {
   const { resetAuthStore, user } = useStore()
 
   const { mutateAsync } = useLogoutMutation(user, {
-    onError: (error) => {
-      console.log('Failed to logout user.')
+    onError: () => {
+      // Handle logout error silently
     },
   })
 
@@ -25,9 +25,9 @@ export const useAppLayout = () => {
         })
       })
       .catch(() => {
-        console.log('Redirect Error')
+        // Handle redirect error silently
       })
-  }, [resetAuthStore])
+  }, [resetAuthStore, mutateAsync, navigate, router])
 
   return {
     handleLogout,

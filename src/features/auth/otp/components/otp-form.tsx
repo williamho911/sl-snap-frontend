@@ -28,7 +28,7 @@ const formSchema = z.object({
 export function OtpForm({ className, ...props }: OtpFormProps) {
   const navigate = useNavigate()
   const { ref } = useSearch({ strict: false })
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading] = useState(false)
   const [disabledBtn, setDisabledBtn] = useState(true)
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -44,7 +44,6 @@ export function OtpForm({ className, ...props }: OtpFormProps) {
     })
 
     if (error) {
-      console.log('ERROR', error)
       const { message, code } = await error.response.json()
       if (code === 'INVALID_OTP') {
         form.setError('otp', { message })
@@ -56,7 +55,7 @@ export function OtpForm({ className, ...props }: OtpFormProps) {
 
     if (data) {
       updateAuthStore(data)
-      const { data: user, error } = await userService.getCurrentUserDetail()
+      const { data: user } = await userService.getCurrentUserDetail()
       useStore.setState((prev) => {
         return {
           ...prev,

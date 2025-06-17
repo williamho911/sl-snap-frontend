@@ -35,7 +35,6 @@ export class ApiService implements THttpService<Options> {
         beforeError: [
           (error) => {
             const { response } = error as TApiServiceError
-            console.log('**Response**', response)
             if (response.status === 401) {
               const { resetAuthStore } = useStore.getState()
               resetAuthStore()

@@ -1,5 +1,4 @@
 import { ColumnDef } from '@tanstack/react-table'
-import { DataTableRowActions } from '@/features/app/settings/custom-fields/components/data-table-row-actions.tsx'
 import { TCustomFieldListSchema } from '@/features/app/settings/custom-fields/schemas/custom-field-list.schema.ts'
 import { DataTableColumnHeader } from '@/features/app/user/components/data-table-column-header.tsx'
 

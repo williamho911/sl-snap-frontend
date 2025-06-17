@@ -1,4 +1,4 @@
-import { IconMailPlus, IconUserPlus } from '@tabler/icons-react'
+import { IconMailPlus } from '@tabler/icons-react'
 import { useStore } from '@/store'
 import { USER_ROLES } from '@/api/user'
 import { Button } from '@/components/ui/button'

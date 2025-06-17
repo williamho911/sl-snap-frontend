@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import * as React from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -79,16 +78,13 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
 
   const queryClient = useQueryClient()
   const { user, tenant } = useStore.getState()
-  const { mutateAsync } = useUserInviteMutation(
-    {},
-    {
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey: [GET_USER_LIST_QUERY_KEY],
-        })
-      },
-    }
-  )
+  const { mutateAsync } = useUserInviteMutation({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [GET_USER_LIST_QUERY_KEY],
+      })
+    },
+  })
 
   const form = useForm<UserInviteForm>({
     resolver: zodResolver(formSchema),
@@ -124,7 +120,7 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
     const { data, error } = await mutateAsync(values)
     onOpenChange(false)
     if (error) {
-      const { code, message } = await error.response.json()
+      const { code } = await error.response.json()
       if (code === 'MAX_USER_LIMIT_REACHED') setOpen('warning')
       return
     }

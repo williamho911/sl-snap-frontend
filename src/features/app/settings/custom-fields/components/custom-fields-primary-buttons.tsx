@@ -3,7 +3,6 @@ import { useStore } from '@/store'
 import { USER_ROLES } from '@/api/user'
 import { Button } from '@/components/ui/button.tsx'
 import { useCustomField } from '@/features/app/settings/custom-fields/context/custom-field-context.tsx'
-import { useUsers } from '@/features/app/user/context/users-context.tsx'
 
 export function CustomFieldsPrimaryButtons() {
   const { setOpen } = useCustomField()

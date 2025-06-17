@@ -17,7 +17,7 @@ export const createSelectors = <S extends UseBoundStore<StoreApi<object>>>(
 
   const states = Object.keys(store.getState())
   for (const key of states) {
-    ;(store.use as any)[key] = () =>
+    ;(store.use as Record<string, () => unknown>)[key] = () =>
       store((state) => state[key as keyof typeof state])
   }
 

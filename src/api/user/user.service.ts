@@ -1,5 +1,5 @@
 import { handleAsync } from '@/utils'
-import { TAuthLoginResponsePayload, withAuthHooks } from '@/api/auth'
+import { withAuthHooks } from '@/api/auth'
 import { TGetAllTenantPayload } from '@/api/tenant'
 import { ApiService, TApiServiceError, TApiServiceOptions } from '../apiService'
 import {

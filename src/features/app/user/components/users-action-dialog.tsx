@@ -9,7 +9,6 @@ import {
   GET_USER_LIST_QUERY_KEY,
   useUserUpdateMutation,
 } from '@/api/user/user.hook.ts'
-import { toast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -44,9 +43,8 @@ const formSchema = z
     isEdit: z.boolean(),
     tenants: z.array(z.string()).optional(),
   })
-  .superRefine(({ isEdit }, ctx) => {
-    if (!isEdit || isEdit) {
-    }
+  .superRefine(() => {
+    // Add validation logic here if needed
   })
 type UserForm = z.infer<typeof formSchema>
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const userStatusSchema = z.union([
+export const userStatusSchema = z.union([
   z.literal('active'),
   z.literal('inactive'),
   z.literal('invited'),

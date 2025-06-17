@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const documentListSchema = z.object({
+export const documentListSchema = z.object({
   id: z.string(),
   name: z.string(),
   url: z.string(),

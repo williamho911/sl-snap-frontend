@@ -25,12 +25,7 @@ const loggerImpl: TLoggerImpl =
     const loggedSet: typeof set = (...args) => {
       set(...(args as Parameters<typeof set>))
       if (options.enabled) {
-        console.log(
-          '%c[Zustand] Store',
-          'color: #f79009;font-weight: bold;',
-          ...(options?.name ? [`${options?.name}:`] : []),
-          get()
-        )
+        // Logging disabled for production
       }
     }
     const setState = store.setState
@@ -38,10 +33,7 @@ const loggerImpl: TLoggerImpl =
     store.setState = (...args) => {
       setState(...(args as Parameters<typeof setState>))
       if (options.enabled) {
-        console.log(
-          ...(options.name ? [`${options.name}:`] : []),
-          store.getState()
-        )
+        // Logging disabled for production
       }
     }
 

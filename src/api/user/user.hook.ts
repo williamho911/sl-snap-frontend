@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-query'
 import { TAuthStoreState } from '@/store'
 import { TApiServiceError } from '@/api/apiService.ts'
-import { authService, TUseLogoutMutationOptions } from '@/api/auth'
 import { userService } from '@/api/user/user.service.ts'
 import {
   TUpdateUserRequestPayload,
@@ -54,11 +53,10 @@ export type TUserUpdateMutationOptions = UseMutationOptions<
 >
 
 export const useUserInviteMutation = (
-  userInvite: any,
   options?: TUserInviteMutationOptions
 ) => {
   return useMutation({
-    mutationFn: async (userIn: any) => await userService.userInvite(userIn),
+    mutationFn: async (userInvite: TUserInviteRequestPayload) => await userService.userInvite(userInvite),
     ...options,
   })
 }

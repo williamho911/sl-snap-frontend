@@ -10,7 +10,6 @@ import {
   TSubscriptionPlan,
   TSubscriptionPlanFormSchema,
 } from '@/api/subscription/subscription.types.ts'
-import { GET_TENANT_LIST_QUERY_KEY, tenantService, TTenant } from '@/api/tenant'
 import { TSubscriptionHistoryList } from '@/features/app/subscription-history/schemas/subscription-history-list.schema.ts'
 import { TenantRenewSubscriptionForm } from '@/features/app/tenant/data/schema.ts'
 
@@ -78,7 +77,7 @@ export const useSubscriptionHistoryQuery = (
   >
 ) => {
   return useQuery({
-    queryKey: [GET_PAGINATED_SUBSCRIPTION_QUERY_KEY, { pageIndex, pageSize }],
+    queryKey: [GET_PAGINATED_SUBSCRIPTION_QUERY_KEY, { pageIndex, pageSize }, tenantId],
     queryFn: () =>
       subscriptionService.getPaginatedSubscriptionHistory(tenantId, {
         pageIndex,

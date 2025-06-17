@@ -1,6 +1,5 @@
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
-import { Overview } from './components/overview.tsx'
 
 export default function Dashboard() {
   return (
@@ -26,11 +25,3 @@ export default function Dashboard() {
   )
 }
 
-const topNav = [
-  {
-    title: 'Overview',
-    href: 'dashboard/overview',
-    isActive: true,
-    disabled: false,
-  },
-]

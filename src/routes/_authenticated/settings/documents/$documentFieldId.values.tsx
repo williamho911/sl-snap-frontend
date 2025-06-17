@@ -19,7 +19,7 @@ export const Route = createFileRoute(
 })
 
 function RouteComponent() {
-  const data: { documentFieldId: string; documentDetail: any } =
+  const data: { documentFieldId: string; documentDetail: unknown } =
     Route.useLoaderData()
 
   return (

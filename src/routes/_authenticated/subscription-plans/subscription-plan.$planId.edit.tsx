@@ -1,5 +1,5 @@
 import React from 'react'
-import { createFileRoute, useRouteContext } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import ContentSection from '@/components/content-section.tsx'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
@@ -10,7 +10,6 @@ export const Route = createFileRoute(
 )({
   loader: ({ params }) => {
     const { planId } = params
-    console.log('PLAN ID', planId)
 
     return {
       name: 'Test this bio',
@@ -22,7 +21,6 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const data = Route.useLoaderData()
-  console.log('Data', data)
   return (
     <>
       <Header></Header>

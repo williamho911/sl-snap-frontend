@@ -5,7 +5,6 @@ import { UserAuthForm } from './components/user-auth-form'
 
 export default function SignIn() {
   const email = Route.useLoaderData()
-  console.log('Current environment:', import.meta.env.MODE)
   const formData = {
     email: email || '',
   }

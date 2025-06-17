@@ -40,7 +40,9 @@ export const useLoginForm = ({ defaultValues }: TUseLoginFormProps = {}) => {
                 // navigate to the app
                 navigate({ to: `/verify-otp`, search: { ref: data.ref } })
               })
-              .catch(console.error)
+              .catch(() => {
+                // Handle error silently
+              })
           }
 
           if (error) {
@@ -54,9 +56,11 @@ export const useLoginForm = ({ defaultValues }: TUseLoginFormProps = {}) => {
             }
           }
         })(e)
-        .catch(console.error)
+        .catch(() => {
+          // Handle error silently
+        })
     },
-    [form, updateAuthStore, router, navigate]
+    [form, router, navigate]
   )
 
   return {

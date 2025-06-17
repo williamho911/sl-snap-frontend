@@ -19,8 +19,7 @@ class DocumentService {
 
   async createDocument(
     file: File,
-    fileId: string,
-    options?: TApiServiceOptions
+    fileId: string
   ) {
     const formData = new FormData()
     formData.append('files', file)
@@ -67,7 +66,7 @@ class DocumentService {
   }
 
   getDocumentMappings(documentId: string, options?: TApiServiceOptions) {
-    return apiService.get<{ data: any[]; columns: string[] }>(
+    return apiService.get<{ data: Record<string, unknown>[]; columns: string[] }>(
       `${this.rootEndpoint}/${documentId}/mappings`,
       options
     )
@@ -75,7 +74,7 @@ class DocumentService {
 
   createDocumentFieldMappings(
     documentId: string,
-    payload: any,
+    payload: Record<string, unknown>,
     options?: TApiServiceOptions
   ) {
     return handleAsync<TApiServiceError, boolean>(() =>

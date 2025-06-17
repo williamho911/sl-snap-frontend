@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { externalService } from '@/api/external/external.service.ts'
 import VerifyEmail from '@/features/auth/verify-email'
 

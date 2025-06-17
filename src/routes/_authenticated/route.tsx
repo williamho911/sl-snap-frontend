@@ -10,7 +10,7 @@ import WarningButton from '@/components/warning-button'
 
 export const Route = createFileRoute('/_authenticated')({
   preload: true,
-  loader: async ({}) => {
+  loader: async () => {
     // add isAuthenticated here
     //const {data, error} = await userService.getCurrentUserDetail();
     // const { user } = useStore.getState();

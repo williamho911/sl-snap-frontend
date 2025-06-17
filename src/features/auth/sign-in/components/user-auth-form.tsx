@@ -15,12 +15,12 @@ import { useLoginForm } from '@/features/auth/sign-in/useLoginForm.ts'
 type UserAuthFormProps = HTMLAttributes<HTMLDivElement>
 
 export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading] = useState(false)
   const { data } = props
   const {
     form,
     form: {
-      formState: { isSubmitting },
+      formState: { isSubmitting: _ },
     },
     handleSubmit,
   } = useLoginForm({ defaultValues: { ...data } })
