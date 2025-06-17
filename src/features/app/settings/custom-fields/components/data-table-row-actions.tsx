@@ -10,12 +10,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.tsx'
 import { TCustomFieldListSchema } from '@/features/app/settings/custom-fields/schemas/custom-field-list.schema.ts'
+import { useCustomField } from '../context/custom-field-context'
 
 interface DataTableRowActionsProps {
   row: Row<TCustomFieldListSchema>
 }
 
-export function DataTableRowActions() {
+export function DataTableRowActions({ row }: DataTableRowActionsProps) {
+  const { setOpen, setCurrentRow } = useCustomField()
 
   return (
     <>
@@ -30,7 +32,12 @@ export function DataTableRowActions() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
-          <DropdownMenuItem>
+        <DropdownMenuItem
+            onClick={() => {
+              setCurrentRow(row.original)
+              setOpen('edit')
+            }}
+          >
             Edit
             <DropdownMenuShortcut>
               <IconClipboardSearch size={16} />

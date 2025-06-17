@@ -1,8 +1,10 @@
 import { ColumnDef } from '@tanstack/react-table'
+import { useStore } from '@/store'
 import { TCustomFieldListSchema } from '@/features/app/settings/custom-fields/schemas/custom-field-list.schema.ts'
 import { DataTableColumnHeader } from '@/features/app/user/components/data-table-column-header.tsx'
+import { DataTableRowActions } from './data-table-row-actions'
 
-export const columns: ColumnDef<TCustomFieldListSchema>[] = [
+const baseColumns: ColumnDef<TCustomFieldListSchema>[] = [
   {
     accessorKey: 'name',
     header: ({ column }) => (
@@ -38,13 +40,33 @@ export const columns: ColumnDef<TCustomFieldListSchema>[] = [
       </div>
     ),
   },
-  // {
-  //     id: 'actions',
-  //     cell: DataTableRowActions,
-  // },
 ]
 
-const getDate = (value) => {
-  const today = new Date(value)
+const actionsColumn: ColumnDef<TCustomFieldListSchema> = {
+  id: 'actions',
+  cell: DataTableRowActions,
+}
+
+export const useCustomFieldColumns = (): ColumnDef<TCustomFieldListSchema>[] => {
+  const { user } = useStore()
+  
+  const columns = [...baseColumns]
+  
+  // Only show actions column for superuser
+  if (user?.role === 'superuser') {
+    columns.push(actionsColumn)
+  }
+  
+  return columns
+}
+
+// Keep the static export for backward compatibility
+export const columns: ColumnDef<TCustomFieldListSchema>[] = [
+  ...baseColumns,
+  actionsColumn,
+]
+
+const getDate = (value: unknown) => {
+  const today = new Date(value as string)
   return today.toDateString()
 }

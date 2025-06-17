@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import useDialogState from '@/hooks/use-dialog-state.tsx'
 import { TCustomFieldListSchema } from '@/features/app/settings/custom-fields/schemas/custom-field-list.schema.ts'
 
-type CustomFieldDialogType = 'delete' | 'add'
+type CustomFieldDialogType = 'delete' | 'add' | 'edit'
 
 interface CustomFieldContextType {
   open: CustomFieldDialogType | null

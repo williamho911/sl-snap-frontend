@@ -3,7 +3,7 @@ import { PaginationState } from '@tanstack/react-table'
 import { useCustomFieldListQuery } from '@/api/custom-field'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
-import { columns } from '@/features/app/settings/custom-fields/components/custom-field-columns.tsx'
+import { useCustomFieldColumns } from '@/features/app/settings/custom-fields/components/custom-field-columns.tsx'
 import { CustomFieldsDialogs } from '@/features/app/settings/custom-fields/components/custom-fields-dialogs.tsx'
 import { CustomFieldsPrimaryButtons } from '@/features/app/settings/custom-fields/components/custom-fields-primary-buttons.tsx'
 import { CustomFieldsTable } from '@/features/app/settings/custom-fields/components/custon-fields-table.tsx'
@@ -15,6 +15,7 @@ export default function CustomFieldSettings() {
     pageSize: 10,
   })
 
+  const columns = useCustomFieldColumns()
   const { data, isPending } = useCustomFieldListQuery(pagination, {
     staleTime: 0,
   })

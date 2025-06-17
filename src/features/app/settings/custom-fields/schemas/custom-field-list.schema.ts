@@ -1,6 +1,7 @@
 
 export type TCustomFieldListSchema = {
+  id: string
   name: string
-  identifier: string
+  description: string
   createdAt: Date
 }
