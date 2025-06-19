@@ -1,13 +1,14 @@
 import {
-  IconHelp,
   IconLayoutDashboard,
   IconUsers,
   IconBrandWechat,
   IconBuildings,
-  IconSettings,
-  IconFile,
+  IconBuildingStore,
+  IconRobotFace,
+  IconWorld,
+  IconFileText,
+  IconForms,
 } from '@tabler/icons-react'
-import { Bot } from 'lucide-react'
 import { type SidebarData } from '../types'
 
 export const sidebarData: SidebarData = {
@@ -21,16 +22,16 @@ export const sidebarData: SidebarData = {
           url: '/',
           icon: IconLayoutDashboard,
         },
-        {
-          title: 'Prompt Bot',
-          url: '/prompt-bot',
-          icon: Bot,
-        },
-        {
-          title: 'Replies Recommendation',
-          url: '/reply-recommendation',
-          icon: IconHelp,
-        },
+        // {
+        //   title: 'Prompt Bot',
+        //   url: '/prompt-bot',
+        //   icon: Bot,
+        // },
+        // {
+        //   title: 'Replies Recommendation',
+        //   url: '/reply-recommendation',
+        //   icon: IconHelp,
+        // },
         {
           title: 'AMA',
           url: '/ama',
@@ -58,18 +59,34 @@ export const sidebarData: SidebarData = {
       title: 'Other',
       items: [
         {
-          title: 'Settings',
-          icon: IconSettings,
+          title: 'Global Settings',
+          icon: IconWorld,
           items: [
             {
               title: 'Documents',
               url: '/settings/documents',
-              icon: IconFile,
+              icon: IconFileText,
             },
             {
               title: 'Custom Fields',
               url: '/settings/custom-fields',
-              icon: IconFile,
+              icon: IconForms,
+            },
+          ],
+        },
+        {
+          title: 'Tenant Settings',
+          icon: IconBuildingStore,
+          items: [
+            {
+              title: 'LLM Models',
+              url: '/tenant-settings/llm-models',
+              icon: IconRobotFace,
+            },
+            {
+              title: 'Classification Schemas',
+              url: '/tenant-settings/classification-schemas',
+              icon: IconRobotFace,
             },
           ],
         },
@@ -84,16 +101,16 @@ export const sidebarData: SidebarData = {
           url: '/',
           icon: IconLayoutDashboard,
         },
-        {
-          title: 'Prompt Bot',
-          url: '/prompt-bot',
-          icon: Bot,
-        },
-        {
-          title: 'Replies Recommendation',
-          url: '/reply-recommendation',
-          icon: IconHelp,
-        },
+        // {
+        //   title: 'Prompt Bot',
+        //   url: '/prompt-bot',
+        //   icon: Bot,
+        // },
+        // {
+        //   title: 'Replies Recommendation',
+        //   url: '/reply-recommendation',
+        //   icon: IconHelp,
+        // },
         {
           title: 'AMA',
           url: '/ama',
@@ -112,17 +129,17 @@ export const sidebarData: SidebarData = {
       items: [
         {
           title: 'Settings',
-          icon: IconSettings,
+          icon: IconWorld,
           items: [
             {
               title: 'Documents',
               url: '/settings/documents',
-              icon: IconFile,
+              icon: IconFileText,
             },
             {
               title: 'Custom Fields',
               url: '/settings/custom-fields',
-              icon: IconFile,
+              icon: IconForms,
             },
           ],
         },
@@ -137,16 +154,16 @@ export const sidebarData: SidebarData = {
           url: '/',
           icon: IconLayoutDashboard,
         },
-        {
-          title: 'Prompt Bot',
-          url: '/prompt-bot',
-          icon: Bot,
-        },
-        {
-          title: 'Replies Recommendation',
-          url: '/reply-recommendation',
-          icon: IconHelp,
-        },
+        // {
+        //   title: 'Prompt Bot',
+        //   url: '/prompt-bot',
+        //   icon: Bot,
+        // },
+        // {
+        //   title: 'Replies Recommendation',
+        //   url: '/reply-recommendation',
+        //   icon: IconHelp,
+        // },
         {
           title: 'AMA',
           url: '/ama',
@@ -168,16 +185,16 @@ export const sidebarData: SidebarData = {
           url: '/',
           icon: IconLayoutDashboard,
         },
-        {
-          title: 'Prompt Bot',
-          url: '/prompt-bot',
-          icon: Bot,
-        },
-        {
-          title: 'Replies Recommendation',
-          url: '/reply-recommendation',
-          icon: IconHelp,
-        },
+        // {
+        //   title: 'Prompt Bot',
+        //   url: '/prompt-bot',
+        //   icon: Bot,
+        // },
+        // {
+        //   title: 'Replies Recommendation',
+        //   url: '/reply-recommendation',
+        //   icon: IconHelp,
+        // },
         {
           title: 'AMA',
           url: '/ama',

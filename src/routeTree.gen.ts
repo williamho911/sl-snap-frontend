@@ -8,6 +8,8 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
+import { createFileRoute } from '@tanstack/react-router'
+
 // Import Routes
 
 import { Route as rootRoute } from './routes/__root'
@@ -31,6 +33,17 @@ import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport
 import { Route as AuthenticatedSettingsDocumentsDocumentIdMappingsImport } from './routes/_authenticated/settings/documents/$documentId.mappings'
 import { Route as AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport } from './routes/_authenticated/settings/documents/$documentFieldId.values'
 
+// Create Virtual Routes
+
+const AuthenticatedTenantSettingsRouteLazyImport = createFileRoute(
+  '/_authenticated/tenant-settings',
+)()
+const AuthenticatedTenantSettingsLlmModelsIndexLazyImport = createFileRoute(
+  '/_authenticated/tenant-settings/llm-models/',
+)()
+const AuthenticatedTenantSettingsClassificationSchemasIndexLazyImport =
+  createFileRoute('/_authenticated/tenant-settings/classification-schemas/')()
+
 // Create/Update Routes
 
 const AuthenticatedRouteRoute = AuthenticatedRouteImport.update({
@@ -43,6 +56,17 @@ const AuthenticatedIndexRoute = AuthenticatedIndexImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+
+const AuthenticatedTenantSettingsRouteLazyRoute =
+  AuthenticatedTenantSettingsRouteLazyImport.update({
+    id: '/tenant-settings',
+    path: '/tenant-settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/tenant-settings/route.lazy').then(
+      (d) => d.Route,
+    ),
+  )
 
 const AuthenticatedReplyRecommendationRoute =
   AuthenticatedReplyRecommendationImport.update({
@@ -107,6 +131,28 @@ const AuthenticatedPromptBotIndexRoute =
     path: '/prompt-bot/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+
+const AuthenticatedTenantSettingsLlmModelsIndexLazyRoute =
+  AuthenticatedTenantSettingsLlmModelsIndexLazyImport.update({
+    id: '/llm-models/',
+    path: '/llm-models/',
+    getParentRoute: () => AuthenticatedTenantSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import(
+      './routes/_authenticated/tenant-settings/llm-models/index.lazy'
+    ).then((d) => d.Route),
+  )
+
+const AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute =
+  AuthenticatedTenantSettingsClassificationSchemasIndexLazyImport.update({
+    id: '/classification-schemas/',
+    path: '/classification-schemas/',
+    getParentRoute: () => AuthenticatedTenantSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import(
+      './routes/_authenticated/tenant-settings/classification-schemas/index.lazy'
+    ).then((d) => d.Route),
+  )
 
 const AuthenticatedSettingsDocumentsIndexRoute =
   AuthenticatedSettingsDocumentsIndexImport.update({
@@ -203,6 +249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReplyRecommendationImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/tenant-settings': {
+      id: '/_authenticated/tenant-settings'
+      path: '/tenant-settings'
+      fullPath: '/tenant-settings'
+      preLoaderRoute: typeof AuthenticatedTenantSettingsRouteLazyImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
@@ -273,6 +326,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsDocumentsIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/tenant-settings/classification-schemas/': {
+      id: '/_authenticated/tenant-settings/classification-schemas/'
+      path: '/classification-schemas'
+      fullPath: '/tenant-settings/classification-schemas'
+      preLoaderRoute: typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyImport
+      parentRoute: typeof AuthenticatedTenantSettingsRouteLazyImport
+    }
+    '/_authenticated/tenant-settings/llm-models/': {
+      id: '/_authenticated/tenant-settings/llm-models/'
+      path: '/llm-models'
+      fullPath: '/tenant-settings/llm-models'
+      preLoaderRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyImport
+      parentRoute: typeof AuthenticatedTenantSettingsRouteLazyImport
+    }
     '/_authenticated/settings/documents/$documentFieldId/values': {
       id: '/_authenticated/settings/documents/$documentFieldId/values'
       path: '/settings/documents/$documentFieldId/values'
@@ -299,9 +366,28 @@ declare module '@tanstack/react-router' {
 
 // Create and export the route tree
 
+interface AuthenticatedTenantSettingsRouteLazyRouteChildren {
+  AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute: typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
+  AuthenticatedTenantSettingsLlmModelsIndexLazyRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
+}
+
+const AuthenticatedTenantSettingsRouteLazyRouteChildren: AuthenticatedTenantSettingsRouteLazyRouteChildren =
+  {
+    AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute:
+      AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute,
+    AuthenticatedTenantSettingsLlmModelsIndexLazyRoute:
+      AuthenticatedTenantSettingsLlmModelsIndexLazyRoute,
+  }
+
+const AuthenticatedTenantSettingsRouteLazyRouteWithChildren =
+  AuthenticatedTenantSettingsRouteLazyRoute._addFileChildren(
+    AuthenticatedTenantSettingsRouteLazyRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAmaRoute: typeof AuthenticatedAmaRoute
   AuthenticatedReplyRecommendationRoute: typeof AuthenticatedReplyRecommendationRoute
+  AuthenticatedTenantSettingsRouteLazyRoute: typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedPromptBotIndexRoute: typeof AuthenticatedPromptBotIndexRoute
   AuthenticatedSubscriptionPlansIndexRoute: typeof AuthenticatedSubscriptionPlansIndexRoute
@@ -320,6 +406,8 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAmaRoute: AuthenticatedAmaRoute,
   AuthenticatedReplyRecommendationRoute: AuthenticatedReplyRecommendationRoute,
+  AuthenticatedTenantSettingsRouteLazyRoute:
+    AuthenticatedTenantSettingsRouteLazyRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedPromptBotIndexRoute: AuthenticatedPromptBotIndexRoute,
   AuthenticatedSubscriptionPlansIndexRoute:
@@ -353,6 +441,7 @@ export interface FileRoutesByFullPath {
   '/verify-otp': typeof authVerifyOtpRoute
   '/ama': typeof AuthenticatedAmaRoute
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
+  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/': typeof AuthenticatedIndexRoute
   '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
@@ -363,6 +452,8 @@ export interface FileRoutesByFullPath {
   '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/settings/documents': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
+  '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
   '/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
@@ -374,6 +465,7 @@ export interface FileRoutesByTo {
   '/verify-otp': typeof authVerifyOtpRoute
   '/ama': typeof AuthenticatedAmaRoute
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
+  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/': typeof AuthenticatedIndexRoute
   '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
@@ -384,6 +476,8 @@ export interface FileRoutesByTo {
   '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/settings/documents': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
+  '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
   '/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
@@ -397,6 +491,7 @@ export interface FileRoutesById {
   '/(auth)/verify-otp': typeof authVerifyOtpRoute
   '/_authenticated/ama': typeof AuthenticatedAmaRoute
   '/_authenticated/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
+  '/_authenticated/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
   '/_authenticated/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
@@ -407,6 +502,8 @@ export interface FileRoutesById {
   '/_authenticated/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
   '/_authenticated/settings/custom-fields/': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/_authenticated/settings/documents/': typeof AuthenticatedSettingsDocumentsIndexRoute
+  '/_authenticated/tenant-settings/classification-schemas/': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
+  '/_authenticated/tenant-settings/llm-models/': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
   '/_authenticated/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/_authenticated/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/_authenticated/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
@@ -421,6 +518,7 @@ export interface FileRouteTypes {
     | '/verify-otp'
     | '/ama'
     | '/reply-recommendation'
+    | '/tenant-settings'
     | '/'
     | '/prompt-bot'
     | '/subscription-plans'
@@ -431,6 +529,8 @@ export interface FileRouteTypes {
     | '/subscriptions/$tenantId/history'
     | '/settings/custom-fields'
     | '/settings/documents'
+    | '/tenant-settings/classification-schemas'
+    | '/tenant-settings/llm-models'
     | '/settings/documents/$documentFieldId/values'
     | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
@@ -441,6 +541,7 @@ export interface FileRouteTypes {
     | '/verify-otp'
     | '/ama'
     | '/reply-recommendation'
+    | '/tenant-settings'
     | '/'
     | '/prompt-bot'
     | '/subscription-plans'
@@ -451,6 +552,8 @@ export interface FileRouteTypes {
     | '/subscriptions/$tenantId/history'
     | '/settings/custom-fields'
     | '/settings/documents'
+    | '/tenant-settings/classification-schemas'
+    | '/tenant-settings/llm-models'
     | '/settings/documents/$documentFieldId/values'
     | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
@@ -462,6 +565,7 @@ export interface FileRouteTypes {
     | '/(auth)/verify-otp'
     | '/_authenticated/ama'
     | '/_authenticated/reply-recommendation'
+    | '/_authenticated/tenant-settings'
     | '/_authenticated/'
     | '/_authenticated/prompt-bot/'
     | '/_authenticated/subscription-plans/'
@@ -472,6 +576,8 @@ export interface FileRouteTypes {
     | '/_authenticated/subscriptions/$tenantId/history'
     | '/_authenticated/settings/custom-fields/'
     | '/_authenticated/settings/documents/'
+    | '/_authenticated/tenant-settings/classification-schemas/'
+    | '/_authenticated/tenant-settings/llm-models/'
     | '/_authenticated/settings/documents/$documentFieldId/values'
     | '/_authenticated/settings/documents/$documentId/mappings'
     | '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
@@ -513,6 +619,7 @@ export const routeTree = rootRoute
       "children": [
         "/_authenticated/ama",
         "/_authenticated/reply-recommendation",
+        "/_authenticated/tenant-settings",
         "/_authenticated/",
         "/_authenticated/prompt-bot/",
         "/_authenticated/subscription-plans/",
@@ -544,6 +651,14 @@ export const routeTree = rootRoute
     "/_authenticated/reply-recommendation": {
       "filePath": "_authenticated/reply-recommendation.tsx",
       "parent": "/_authenticated"
+    },
+    "/_authenticated/tenant-settings": {
+      "filePath": "_authenticated/tenant-settings/route.lazy.tsx",
+      "parent": "/_authenticated",
+      "children": [
+        "/_authenticated/tenant-settings/classification-schemas/",
+        "/_authenticated/tenant-settings/llm-models/"
+      ]
     },
     "/_authenticated/": {
       "filePath": "_authenticated/index.tsx",
@@ -584,6 +699,14 @@ export const routeTree = rootRoute
     "/_authenticated/settings/documents/": {
       "filePath": "_authenticated/settings/documents/index.tsx",
       "parent": "/_authenticated"
+    },
+    "/_authenticated/tenant-settings/classification-schemas/": {
+      "filePath": "_authenticated/tenant-settings/classification-schemas/index.lazy.tsx",
+      "parent": "/_authenticated/tenant-settings"
+    },
+    "/_authenticated/tenant-settings/llm-models/": {
+      "filePath": "_authenticated/tenant-settings/llm-models/index.lazy.tsx",
+      "parent": "/_authenticated/tenant-settings"
     },
     "/_authenticated/settings/documents/$documentFieldId/values": {
       "filePath": "_authenticated/settings/documents/$documentFieldId.values.tsx",
