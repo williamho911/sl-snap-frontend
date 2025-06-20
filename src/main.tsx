@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import ReactDOM from 'react-dom/client'
 import { AxiosError } from 'axios'
 import {
@@ -9,6 +9,7 @@ import {
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { handleServerError } from '@/utils/handle-server-error'
 import { toast } from '@/hooks/use-toast'
+import { UploadRecoveryService } from '@/services/upload-recovery'
 import { ThemeProvider } from './context/theme-context'
 import './index.css'
 // Generated Routes
@@ -90,6 +91,11 @@ declare module '@tanstack/react-router' {
 }
 
 function App() {
+  useEffect(() => {
+    // Initialize upload recovery service
+    UploadRecoveryService.initialize()
+  }, [])
+
   return <RouterProvider router={router} />
 }
 

@@ -1,5 +1,6 @@
 // import { createWithEqualityFn } from "zustand/traditional"; // causing problem with testing
 import { createTenantStore, TTenantStore } from '@/store/tenant'
+import { createUploadStore, TUploadStore } from '@/store/upload'
 import { createSelectors } from '@/store/utils.ts'
 import { StateCreator, create } from 'zustand'
 import {
@@ -12,13 +13,13 @@ import {
 import { createAuthStore, type TAuthStore } from './auth'
 import { logger } from './middlewares'
 
-// export type TStore = TAuthStore & TBearStore;
-export type TStore = TAuthStore & TTenantStore
+export type TStore = TAuthStore & TTenantStore & TUploadStore
 
 // NOTE: must keep unique keys for each store slice
 export const store: StateCreator<TStore> = (...args) => ({
   ...createAuthStore(...args),
   ...createTenantStore(...args),
+  ...createUploadStore(...args),
 })
 
 const isDebugMode = true

@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { PaginationState } from '@tanstack/react-table'
 import { useDocumentListQuery } from '@/api/document'
-import FileUpload from '@/components/file-upload.tsx'
+import FileUploadEnhanced from '@/components/file-upload-enhanced.tsx'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
 import { columns } from '@/features/app/settings/document/components/document-columns.tsx'
@@ -33,7 +33,7 @@ export default function DocumentSettings() {
         </div>
         <div className='min-h-screen bg-background text-foreground'>
           <div className='container py-10'>
-            <FileUpload />
+            <FileUploadEnhanced />
           </div>
           <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
             <DocumentTable
