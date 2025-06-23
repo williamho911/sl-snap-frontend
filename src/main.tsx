@@ -7,9 +7,9 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
+import { UploadRecoveryService } from '@/services/upload-recovery'
 import { handleServerError } from '@/utils/handle-server-error'
 import { toast } from '@/hooks/use-toast'
-import { UploadRecoveryService } from '@/services/upload-recovery'
 import { ThemeProvider } from './context/theme-context'
 import './index.css'
 // Generated Routes

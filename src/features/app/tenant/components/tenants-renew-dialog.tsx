@@ -11,9 +11,7 @@ import {
   useGetPlansQuery,
   useRenewSubscriptionMutation,
 } from '@/api/subscription'
-import {
-  GET_TENANT_LIST_QUERY_KEY,
-} from '@/api/tenant'
+import { GET_TENANT_LIST_QUERY_KEY } from '@/api/tenant'
 import { Button } from '@/components/ui/button.tsx'
 import { Calendar } from '@/components/ui/calendar.tsx'
 import {

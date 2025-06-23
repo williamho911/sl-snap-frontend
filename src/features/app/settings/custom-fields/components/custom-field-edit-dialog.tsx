@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
+import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  GET_PAGINATED_CUSTOM_FIELD_QUERY_KEY,
+  useCustomFieldUpdateMutation,
+} from '@/api/custom-field'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -20,11 +25,9 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Textarea } from '@/components/ui/textarea'
 import { TCustomFieldListSchema } from '@/features/app/settings/custom-fields/schemas/custom-field-list.schema'
-import { useQueryClient } from '@tanstack/react-query'
-import { GET_PAGINATED_CUSTOM_FIELD_QUERY_KEY, useCustomFieldUpdateMutation } from '@/api/custom-field'
 
 const formSchema = z.object({
   name: z.string().min(1, { message: 'Field name is required.' }),
@@ -39,7 +42,11 @@ interface Props {
   onOpenChange: (open: boolean) => void
 }
 
-export function CustomFieldEditDialog({ currentRow, open, onOpenChange }: Props) {
+export function CustomFieldEditDialog({
+  currentRow,
+  open,
+  onOpenChange,
+}: Props) {
   const form = useForm<CustomFieldEditForm>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -117,10 +124,7 @@ export function CustomFieldEditDialog({ currentRow, open, onOpenChange }: Props)
                   <FormItem className='space-y-1'>
                     <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <Textarea
-                        placeholder='Short description'
-                        {...field}
-                      />
+                      <Textarea placeholder='Short description' {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

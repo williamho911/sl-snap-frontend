@@ -4,7 +4,7 @@ import { CustomFieldEditDialog } from './custom-field-edit-dialog'
 
 export function CustomFieldsDialogs() {
   const { open, setOpen, currentRow, setCurrentRow } = useCustomField()
-  
+
   return (
     <>
       <CustomFieldAddDialog

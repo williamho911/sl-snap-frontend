@@ -47,18 +47,19 @@ const actionsColumn: ColumnDef<TCustomFieldListSchema> = {
   cell: DataTableRowActions,
 }
 
-export const useCustomFieldColumns = (): ColumnDef<TCustomFieldListSchema>[] => {
-  const { user } = useStore()
-  
-  const columns = [...baseColumns]
-  
-  // Only show actions column for superuser
-  if (user?.role === 'superuser') {
-    columns.push(actionsColumn)
+export const useCustomFieldColumns =
+  (): ColumnDef<TCustomFieldListSchema>[] => {
+    const { user } = useStore()
+
+    const columns = [...baseColumns]
+
+    // Only show actions column for superuser
+    if (user?.role === 'superuser') {
+      columns.push(actionsColumn)
+    }
+
+    return columns
   }
-  
-  return columns
-}
 
 // Keep the static export for backward compatibility
 export const columns: ColumnDef<TCustomFieldListSchema>[] = [

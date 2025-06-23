@@ -1,19 +1,23 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useStore } from '@/store/store'
 import { UploadManagerService } from '@/services/upload-manager'
-import { UploadTask, UploadStatus, UploadQueueStats } from '@/store/upload/types'
+import { useStore } from '@/store/store'
+import {
+  UploadTask,
+  UploadStatus,
+  UploadQueueStats,
+} from '@/store/upload/types'
 
 export const useUploadManager = () => {
   const uploadManagerRef = useRef<UploadManagerService | null>(null)
   const queryClient = useQueryClient()
-  
+
   // Store selectors
   const queue = useStore((state) => state.queue)
   const activeUploads = useStore((state) => state.activeUploads)
   const isProcessing = useStore((state) => state.isProcessing)
   const config = useStore((state) => state.config)
-  
+
   // Store actions
   const getUploadStats = useStore((state) => state.getUploadStats)
   const getTaskById = useStore((state) => state.getTaskById)
@@ -52,7 +56,6 @@ export const useUploadManager = () => {
     return uploadManagerRef.current.addFiles(files)
   }
 
-
   const retryUpload = (taskId: string) => {
     uploadManagerRef.current?.retryUpload(taskId)
   }
@@ -79,7 +82,7 @@ export const useUploadManager = () => {
   }
   const hasActiveUploads = activeUploads?.length > 0 || false
   const hasUploads = queue?.length > 0 || false
-  const activeUploadsCount = (stats.pending + stats.uploading) || 0
+  const activeUploadsCount = stats.pending + stats.uploading || 0
   const maxFiles = config?.maxFiles || 5
 
   return {
@@ -93,14 +96,14 @@ export const useUploadManager = () => {
     hasUploads,
     activeUploadsCount,
     maxFiles,
-    
+
     // Actions
     addFiles,
     retryUpload,
     removeFromQueue,
     clearCompleted,
     clearAll,
-    
+
     // Queries
     getTaskById,
     getTasksByStatus,

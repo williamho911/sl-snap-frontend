@@ -77,7 +77,11 @@ export const useSubscriptionHistoryQuery = (
   >
 ) => {
   return useQuery({
-    queryKey: [GET_PAGINATED_SUBSCRIPTION_QUERY_KEY, { pageIndex, pageSize }, tenantId],
+    queryKey: [
+      GET_PAGINATED_SUBSCRIPTION_QUERY_KEY,
+      { pageIndex, pageSize },
+      tenantId,
+    ],
     queryFn: () =>
       subscriptionService.getPaginatedSubscriptionHistory(tenantId, {
         pageIndex,

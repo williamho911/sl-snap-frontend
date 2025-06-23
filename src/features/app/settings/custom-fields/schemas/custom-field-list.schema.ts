@@ -1,4 +1,3 @@
-
 export type TCustomFieldListSchema = {
   id: string
   name: string

@@ -5,7 +5,10 @@ import {
   TApiServiceOptions,
 } from '@/api/apiService.ts'
 import { withAuthHooks } from '@/api/auth'
-import { TCustomFieldEditRequestPayload, TCustomFieldUpdateRequestPayload } from '@/api/custom-field/custom-field.types'
+import {
+  TCustomFieldEditRequestPayload,
+  TCustomFieldUpdateRequestPayload,
+} from '@/api/custom-field/custom-field.types'
 import { TCustomFieldListSchema } from '@/features/app/settings/custom-fields/schemas/custom-field-list.schema'
 
 const apiService = new ApiService()

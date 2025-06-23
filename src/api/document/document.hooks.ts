@@ -22,7 +22,10 @@ export const useCreateDocumentMutation = (
   options?: TCreateDocumentMutationOptions
 ) => {
   return useMutation({
-    mutationFn: async (payload: { file: File; fileId: string }): Promise<unknown> =>
+    mutationFn: async (payload: {
+      file: File
+      fileId: string
+    }): Promise<unknown> =>
       documentService.createDocument(payload.file, payload.fileId),
     ...options,
   })
@@ -32,7 +35,10 @@ export const useCreateDocumentFieldMappingsMutation = (
   options?: TCreateDocumentMutationOptions
 ) => {
   return useMutation({
-    mutationFn: async (payload: { documentId: string; fields: Record<string, unknown> }): Promise<unknown> =>
+    mutationFn: async (payload: {
+      documentId: string
+      fields: Record<string, unknown>
+    }): Promise<unknown> =>
       documentService.createDocumentFieldMappings(
         payload.documentId,
         payload.fields

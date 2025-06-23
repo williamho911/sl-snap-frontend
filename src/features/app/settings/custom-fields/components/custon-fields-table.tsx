@@ -32,7 +32,6 @@ declare module '@tanstack/react-table' {
   }
 }
 
-
 interface DataTableProps {
   columns: ColumnDef<TCustomFieldListSchema>[]
   data: TCustomFieldListSchema[]

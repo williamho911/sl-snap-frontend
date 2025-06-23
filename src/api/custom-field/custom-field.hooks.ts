@@ -6,7 +6,10 @@ import {
 } from '@tanstack/react-query'
 import { TApiServiceError } from '@/api/apiService.ts'
 import { customFieldService } from '@/api/custom-field/custom-field.service.ts'
-import { TCustomFieldEditRequestPayload, TCustomFieldUpdateRequestPayload } from '@/api/custom-field/custom-field.types.ts'
+import {
+  TCustomFieldEditRequestPayload,
+  TCustomFieldUpdateRequestPayload,
+} from '@/api/custom-field/custom-field.types.ts'
 import { TUpdateUserRequestPayload, userService } from '@/api/user'
 import { TUserUpdateMutationOptions } from '@/api/user/user.hook.ts'
 import { TCustomFieldListSchema } from '@/features/app/settings/custom-fields/schemas/custom-field-list.schema.ts'

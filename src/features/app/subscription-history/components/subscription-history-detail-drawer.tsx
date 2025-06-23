@@ -24,7 +24,7 @@ export function SubscriptionHistoryDetailDrawer({
     const today = new Date(value)
     return today.toDateString()
   }
-  
+
   return (
     <Sheet
       open={open}

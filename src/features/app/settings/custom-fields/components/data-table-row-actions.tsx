@@ -32,7 +32,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
-        <DropdownMenuItem
+          <DropdownMenuItem
             onClick={() => {
               setCurrentRow(row.original)
               setOpen('edit')

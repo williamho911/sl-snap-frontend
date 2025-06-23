@@ -52,11 +52,10 @@ export type TUserUpdateMutationOptions = UseMutationOptions<
   TApiServiceError
 >
 
-export const useUserInviteMutation = (
-  options?: TUserInviteMutationOptions
-) => {
+export const useUserInviteMutation = (options?: TUserInviteMutationOptions) => {
   return useMutation({
-    mutationFn: async (userInvite: TUserInviteRequestPayload) => await userService.userInvite(userInvite),
+    mutationFn: async (userInvite: TUserInviteRequestPayload) =>
+      await userService.userInvite(userInvite),
     ...options,
   })
 }

@@ -21,8 +21,8 @@ import { IconPlus } from '@tabler/icons-react'
 import { Check, ChevronDown, ChevronUp, ArrowLeftRight, X } from 'lucide-react'
 import { useCustomFieldListQuery } from '@/api/custom-field'
 import { useCreateDocumentFieldMappingsMutation } from '@/api/document'
-import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils.ts'
+import { toast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button.tsx'
 import {
   Command,
@@ -158,12 +158,12 @@ export function DocumentMappingTable({
 
   const triggerProcess = async () => {
     const selectedMappings = getValues()
-    
+
     // Get all mapped field values (excluding null/undefined)
     const mappedFields = Object.values(selectedMappings).filter(
       (value) => value && value !== null && value !== undefined
     )
-    
+
     // Check for duplicates
     const uniqueFields = new Set(mappedFields)
     if (mappedFields.length !== uniqueFields.size) {
@@ -172,13 +172,13 @@ export function DocumentMappingTable({
         (field, index) => mappedFields.indexOf(field) !== index
       )
       const duplicateField = duplicates[0]
-      
+
       // Find the field name from the custom field list
       const customField = dataItems?.items?.find(
         (item) => item.identifier === duplicateField
       )
       const fieldName = customField?.name || duplicateField
-      
+
       toast({
         title: 'Duplicate Field Assignment',
         description: `The field "${fieldName}" is already assigned to another column. Please select a different field.`,
@@ -186,7 +186,7 @@ export function DocumentMappingTable({
       })
       return
     }
-    
+
     const fields = columns.map((column, index) => {
       return {
         position: index,
@@ -194,7 +194,7 @@ export function DocumentMappingTable({
         mappedFieldName: selectedMappings[column] ?? null,
       }
     })
-    
+
     await mutateAsync({ documentId, fields })
   }
 
@@ -264,14 +264,20 @@ export function DocumentMappingTable({
                                   <div className='flex items-center justify-between w-full'>
                                     <span>
                                       {(() => {
-                                        if (columnId === 'mappedTo' && field.value === 'not_mapped') {
+                                        if (
+                                          columnId === 'mappedTo' &&
+                                          field.value === 'not_mapped'
+                                        ) {
                                           return 'Not mapped'
                                         }
                                         // Find the display name for the selected field
                                         const selectedField = options?.find(
-                                          (option) => option.identifier === field.value
+                                          (option) =>
+                                            option.identifier === field.value
                                         )
-                                        return selectedField?.name || field.value
+                                        return (
+                                          selectedField?.name || field.value
+                                        )
                                       })()}
                                     </span>
                                     <div className='flex items-center'>

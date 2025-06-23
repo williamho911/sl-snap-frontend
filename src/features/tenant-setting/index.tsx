@@ -1,16 +1,15 @@
-import { Header } from "@/components/layout/header";
-import { Main } from "@/components/layout/main";
-import { Separator } from "@radix-ui/react-separator";
-import { IconRobotFace, IconCategory } from "@tabler/icons-react";
-import { Outlet } from "@tanstack/react-router";
-import SidebarNav from "./components/sidebar-nav";
+import { Separator } from '@radix-ui/react-separator'
+import { Outlet } from '@tanstack/react-router'
+import { IconRobotFace, IconCategory } from '@tabler/icons-react'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import SidebarNav from './components/sidebar-nav'
 
 export default function TenantSettings() {
-
-    return (
-        <>
-        <Header></Header>
-        <Main fixed>
+  return (
+    <>
+      <Header></Header>
+      <Main fixed>
         <div className='space-y-0.5'>
           <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
             Tenant Settings
@@ -29,20 +28,19 @@ export default function TenantSettings() {
           </div>
         </div>
       </Main>
-        </>
-    )
+    </>
+  )
 }
 
 const tenantSettingSidebarNavItems = [
-    {
-      title: 'LLM Models',
-      icon: <IconRobotFace size={18} />,
-      href: '/tenant-settings/llm-models',
-    },
-    {
-      title: 'Classifiers',
-      icon: <IconCategory size={18} />,
-      href: '/tenant-settings/classification-schemas',
-    },
-  ]
-  
+  {
+    title: 'LLM Models',
+    icon: <IconRobotFace size={18} />,
+    href: '/tenant-settings/llm-models',
+  },
+  {
+    title: 'Classifiers',
+    icon: <IconCategory size={18} />,
+    href: '/tenant-settings/classification-schemas',
+  },
+]

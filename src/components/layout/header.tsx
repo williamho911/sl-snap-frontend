@@ -40,8 +40,8 @@ export const Header = ({
     >
       <SidebarTrigger variant='outline' className='scale-125 sm:scale-100' />
       {/*<Separator orientation='vertical' className='h-6' />*/}
-      <div className="flex-1">{children}</div>
-      <div className="flex items-center space-x-2">
+      <div className='flex-1'>{children}</div>
+      <div className='flex items-center space-x-2'>
         <UploadProgressIndicator />
       </div>
     </header>

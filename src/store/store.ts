@@ -1,4 +1,3 @@
-// import { createWithEqualityFn } from "zustand/traditional"; // causing problem with testing
 import { createTenantStore, TTenantStore } from '@/store/tenant'
 import { createUploadStore, TUploadStore } from '@/store/upload'
 import { createSelectors } from '@/store/utils.ts'
@@ -29,7 +28,7 @@ export const STORE_NAME = 'appStore'
 export const useStoreBase = create<TStore>()(
   logger(
     devtools(
-      // to subscribe with a selector, now useStore.subscribe accepts addtional signature
+      // to subscribe with a selector, now useStore.subscribe accepts additional signature
       // subscribe(selector, callback, options?: { equalityFn, fireImmediately }): Unsubscribe
       subscribeWithSelector(
         // READ-MORE: https://docs.pmnd.rs/zustand/integrations/persisting-store-data
@@ -43,14 +42,13 @@ export const useStoreBase = create<TStore>()(
           version: STORE_VERSION,
           // enables us to pick specific state's fields to be stored in the storage
           partialize: (state) => state,
-          migrate: (persistedState, prevVersion) => {
-            if (prevVersion !== STORE_VERSION) {
-              // handle breaking changes here
-              // persistedState.newField = persistedState.oldField
-              // delete persistedState.oldField
-
-              return persistedState
-            }
+          migrate: (persistedState, _prevVersion) => {
+            // Handle breaking changes here if needed
+            // if (prevVersion !== STORE_VERSION) {
+            //   persistedState.newField = persistedState.oldField
+            //   delete persistedState.oldField
+            // }
+            return persistedState
           },
         })
       ),
