@@ -55,7 +55,7 @@ export type TUploadStoreActions = {
 
 const defaultConfig: UploadConfig = {
   maxConcurrentUploads: 3,
-  maxRetries: 3,
+  maxRetries: 1,
   retryDelay: 2000,
   autoStart: true,
   allowedFileTypes: [

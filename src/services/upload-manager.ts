@@ -124,39 +124,63 @@ export class UploadManagerService {
       return // Task was cancelled or completed by another process
     }
 
-    // Use the existing document service
-    await documentService.createDocument(task.file, task.id)
+    let progressInterval: NodeJS.Timeout | null = null
 
-    // Simulate progress updates since we don't have real progress tracking yet
-    // This can be enhanced later with proper progress tracking
-    for (let progress = 0; progress <= 100; progress += 25) {
-      store.updateUploadProgress(
-        task.id,
-        Math.round((progress / 100) * task.size)
-      )
+    try {
+      // Start with initial progress
+      store.updateUploadProgress(task.id, 0)
 
-      if (progress < 100) {
-        await new Promise((resolve) => setTimeout(resolve, 200))
+      // Simulate progress during upload since we don't have real progress tracking yet
+      // This can be enhanced later with proper progress tracking
+      progressInterval = setInterval(() => {
+        const current = store.getTaskById(task.id)
+        if (current && current.status === 'uploading' && current.progress < 90) {
+          const newProgress = Math.min(current.progress + 10, 90)
+          store.updateUploadProgress(
+            task.id,
+            Math.round((newProgress / 100) * task.size)
+          )
+        }
+      }, 500)
+
+      // Make the actual API call
+      await documentService.createDocument(task.file, task.id)
+
+      // Clear the progress interval
+      if (progressInterval) {
+        clearInterval(progressInterval)
+        progressInterval = null
       }
-    }
 
-    // Double-check task status before marking as completed
-    const finalTask = store.getTaskById(task.id)
-    if (finalTask && finalTask.status === 'uploading') {
-      store.updateUploadStatus(task.id, 'completed')
+      // Complete the upload
+      store.updateUploadProgress(task.id, task.size) // 100% progress
+      
+      // Double-check task status before marking as completed
+      const finalTask = store.getTaskById(task.id)
+      if (finalTask && finalTask.status === 'uploading') {
+        store.updateUploadStatus(task.id, 'completed')
 
-      // Invalidate document queries to refresh the table
-      if (this.queryClient) {
-        this.queryClient.invalidateQueries({
-          queryKey: [GET_PAGINATED_DOCUMENT_QUERY_KEY],
+        // Invalidate document queries to refresh the table
+        if (this.queryClient) {
+          this.queryClient.invalidateQueries({
+            queryKey: [GET_PAGINATED_DOCUMENT_QUERY_KEY],
+          })
+        }
+
+        toast({
+          title: 'Upload Complete',
+          description: `${task.name} uploaded successfully`,
         })
       }
+    } catch (error) {
+      // Clean up progress interval if there's an error
+      if (progressInterval) {
+        clearInterval(progressInterval)
+      }
+      
+      // If there's any error during upload, re-throw it to be handled by startUpload
+      throw error
     }
-
-    toast({
-      title: 'Upload Complete',
-      description: `${task.name} uploaded successfully`,
-    })
   }
 
   private handleUploadError(taskId: string, error: unknown) {
@@ -168,20 +192,21 @@ export class UploadManagerService {
     const errorMessage =
       error instanceof Error ? error.message : 'Unknown error occurred'
 
+    // Immediately set status to error to show user the failure
+    store.updateUploadStatus(taskId, 'error', errorMessage)
+
     // Check if we should retry
     if (task.retryCount < task.maxRetries) {
+      toast({
+        title: 'Upload Failed',
+        description: `${task.name} failed. Retrying in ${store.config.retryDelay / 1000} seconds... (${task.retryCount + 1}/${task.maxRetries})`,
+        variant: 'destructive',
+      })
+
       setTimeout(() => {
         store.retryUpload(taskId)
       }, store.config.retryDelay)
-
-      toast({
-        title: 'Upload Failed',
-        description: `${task.name} failed. Retrying... (${task.retryCount + 1}/${task.maxRetries})`,
-        variant: 'destructive',
-      })
     } else {
-      store.updateUploadStatus(taskId, 'error', errorMessage)
-
       toast({
         title: 'Upload Failed',
         description: `${task.name} failed after ${task.maxRetries} attempts: ${errorMessage}`,
