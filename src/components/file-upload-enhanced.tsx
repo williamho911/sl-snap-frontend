@@ -15,7 +15,6 @@ import { useToast } from '@/hooks/use-toast'
 import { useUploadManager } from '@/hooks/use-upload-manager'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import TodoEnhanced from './todo'
 
 interface FileUploadProps {
   className?: string
@@ -309,8 +308,6 @@ export default function FileUploadEnhanced({
           </div>
         </div>
       )}
-      <hr/>
-      <TodoEnhanced />
     </div>
   )
 }
