@@ -1,0 +1,1 @@
+export { default as LLMModelCard } from './llm-model-card'

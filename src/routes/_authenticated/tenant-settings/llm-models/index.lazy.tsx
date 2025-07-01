@@ -1,11 +1,8 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
+import LLMModels from '@/features/tenant-setting/llm-models'
 
 export const Route = createLazyFileRoute(
   '/_authenticated/tenant-settings/llm-models/'
 )({
-  component: RouteComponent,
+  component: LLMModels,
 })
-
-function RouteComponent() {
-  return <div>Hello "/_authenticated/tenant-settings/llm-models/"!</div>
-}
