@@ -65,61 +65,80 @@ export class UploadManagerService {
       store.startProcessing()
     }
 
-    const pendingTasks = store.getTasksByStatus('pending')
-    const currentActiveUploads = store.activeUploads.length
+    // Process uploads for all tenants
+    const allTenantIds = Object.keys(store.tenantQueues)
     const maxConcurrent = store.config.maxConcurrentUploads
+    let totalActiveUploads = 0
 
-    // Start uploads up to the concurrent limit
-    const tasksToStart = pendingTasks.slice(
-      0,
-      maxConcurrent - currentActiveUploads
-    )
+    // Count total active uploads across all tenants
+    for (const tenantId of allTenantIds) {
+      totalActiveUploads += store.getTenantActiveUploads(tenantId).length
+    }
 
-    for (const task of tasksToStart) {
-      // Double-check that the task is still pending and not already being processed
-      const currentTask = store.getTaskById(task.id)
-      if (
-        currentTask &&
-        currentTask.status === 'pending' &&
-        !store.activeUploads.includes(task.id)
-      ) {
-        if (store.activeUploads.length < maxConcurrent) {
-          this.startUpload(task)
+    // Process each tenant's queue
+    for (const tenantId of allTenantIds) {
+      const pendingTasks = store.getTasksByStatus('pending', tenantId)
+      const tenantActiveUploads = store.getTenantActiveUploads(tenantId)
+      
+      // Calculate how many more uploads we can start for this tenant
+      const availableSlots = maxConcurrent - totalActiveUploads
+      if (availableSlots <= 0) break
+
+      const tasksToStart = pendingTasks.slice(0, availableSlots)
+
+      for (const task of tasksToStart) {
+        const currentTask = store.getTaskById(task.id, tenantId)
+        if (
+          currentTask &&
+          currentTask.status === 'pending' &&
+          !tenantActiveUploads.includes(task.id)
+        ) {
+          if (totalActiveUploads < maxConcurrent) {
+            this.startUpload(task, tenantId)
+            totalActiveUploads++
+          }
         }
       }
     }
 
     // Check if we should stop processing
-    const stats = store.getUploadStats()
-    if (stats.pending === 0 && stats.uploading === 0) {
+    let totalPending = 0
+    let totalUploading = 0
+    for (const tenantId of allTenantIds) {
+      const stats = store.getUploadStats(tenantId)
+      totalPending += stats.pending
+      totalUploading += stats.uploading
+    }
+
+    if (totalPending === 0 && totalUploading === 0) {
       store.stopProcessing()
     }
   }
 
-  private async startUpload(task: UploadTask) {
+  private async startUpload(task: UploadTask, tenantId: string) {
     const store = useStore.getState()
 
     // Check if task is still pending
-    const currentTask = store.getTaskById(task.id)
+    const currentTask = store.getTaskById(task.id, tenantId)
     if (!currentTask || currentTask.status !== 'pending') {
       return
     }
 
     // Update task status to uploading
-    store.startUpload(task.id)
+    store.startUpload(task.id, tenantId)
 
     try {
-      await this.uploadFile(task)
+      await this.uploadFile(task, tenantId)
     } catch (error) {
-      this.handleUploadError(task.id, error)
+      this.handleUploadError(task.id, tenantId, error)
     }
   }
 
-  private async uploadFile(task: UploadTask): Promise<void> {
+  private async uploadFile(task: UploadTask, tenantId: string): Promise<void> {
     const store = useStore.getState()
 
     // Double-check task status before starting upload
-    const currentTask = store.getTaskById(task.id)
+    const currentTask = store.getTaskById(task.id, tenantId)
     if (!currentTask || currentTask.status !== 'uploading') {
       return // Task was cancelled or completed by another process
     }
@@ -128,16 +147,17 @@ export class UploadManagerService {
 
     try {
       // Start with initial progress
-      store.updateUploadProgress(task.id, 0)
+      store.updateUploadProgress(task.id, tenantId, 0)
 
       // Simulate progress during upload since we don't have real progress tracking yet
       // This can be enhanced later with proper progress tracking
       progressInterval = setInterval(() => {
-        const current = store.getTaskById(task.id)
+        const current = store.getTaskById(task.id, tenantId)
         if (current && current.status === 'uploading' && current.progress < 90) {
           const newProgress = Math.min(current.progress + 10, 90)
           store.updateUploadProgress(
             task.id,
+            tenantId,
             Math.round((newProgress / 100) * task.size)
           )
         }
@@ -153,12 +173,12 @@ export class UploadManagerService {
       }
 
       // Complete the upload
-      store.updateUploadProgress(task.id, task.size) // 100% progress
+      store.updateUploadProgress(task.id, tenantId, task.size) // 100% progress
       
       // Double-check task status before marking as completed
-      const finalTask = store.getTaskById(task.id)
+      const finalTask = store.getTaskById(task.id, tenantId)
       if (finalTask && finalTask.status === 'uploading') {
-        store.updateUploadStatus(task.id, 'completed')
+        store.updateUploadStatus(task.id, tenantId, 'completed')
 
         // Invalidate document queries to refresh the table
         if (this.queryClient) {
@@ -183,9 +203,9 @@ export class UploadManagerService {
     }
   }
 
-  private handleUploadError(taskId: string, error: unknown) {
+  private handleUploadError(taskId: string, tenantId: string, error: unknown) {
     const store = useStore.getState()
-    const task = store.getTaskById(taskId)
+    const task = store.getTaskById(taskId, tenantId)
 
     if (!task) return
 
@@ -193,7 +213,7 @@ export class UploadManagerService {
       error instanceof Error ? error.message : 'Unknown error occurred'
 
     // Immediately set status to error to show user the failure
-    store.updateUploadStatus(taskId, 'error', errorMessage)
+    store.updateUploadStatus(taskId, tenantId, 'error', errorMessage)
 
     // Check if we should retry
     if (task.retryCount < task.maxRetries) {
@@ -204,7 +224,7 @@ export class UploadManagerService {
       })
 
       setTimeout(() => {
-        store.retryUpload(taskId)
+        store.retryUpload(taskId, tenantId)
       }, store.config.retryDelay)
     } else {
       toast({
@@ -216,14 +236,15 @@ export class UploadManagerService {
   }
 
   // Public methods for upload control
-  public addFiles(files: File[]): string[] {
+  public addFiles(files: File[], tenantId: string): string[] {
     const store = useStore.getState()
     try {
-      return store.addToQueue(files)
+      return store.addToQueue(files, tenantId)
     } catch (error) {
       // Enhance error message with current state info
       if (error instanceof Error && error.message.includes('Maximum')) {
-        const activeCount = store.queue.filter((task) =>
+        const tenantQueue = store.getTenantQueue(tenantId)
+        const activeCount = tenantQueue.filter((task) =>
           ['pending', 'uploading'].includes(task.status)
         ).length
         const maxFiles = store.config.maxFiles
@@ -235,56 +256,76 @@ export class UploadManagerService {
     }
   }
 
-  public retryUpload(taskId: string) {
+  public retryUpload(taskId: string, tenantId: string) {
     const store = useStore.getState()
-    store.retryUpload(taskId)
+    store.retryUpload(taskId, tenantId)
   }
 
-  public removeFromQueue(taskIds: string[]) {
+  public removeFromQueue(taskIds: string[], tenantId: string) {
     const store = useStore.getState()
-    store.removeFromQueue(taskIds)
+    store.removeFromQueue(taskIds, tenantId)
   }
 
-  public clearCompleted() {
+  public clearCompleted(tenantId: string) {
     const store = useStore.getState()
-    store.clearCompleted()
+    store.clearCompleted(tenantId)
   }
 
-  public clearAll() {
+  public clearAll(tenantId: string) {
     const store = useStore.getState()
-    store.clearQueue()
+    store.clearQueue(tenantId)
   }
 
   private cleanupOldTasks() {
     const store = useStore.getState()
-    store.cleanupOldTasks()
+    // Clean up old tasks for all tenants
+    const allTenantIds = Object.keys(store.tenantQueues)
+    for (const tenantId of allTenantIds) {
+      store.cleanupOldTasks(tenantId)
+    }
   }
 
   // Recovery method for app initialization
   public recoverUploads() {
     const store = useStore.getState()
+    const allTenantIds = Object.keys(store.tenantQueues)
 
-    // Only reset uploading tasks that are genuinely interrupted (older than 30 seconds)
-    const now = Date.now()
-    const interruptedTasks = store
-      .getTasksByStatus('uploading')
-      .filter((task) => {
-        // If task has a startedAt timestamp and it's been more than 30 seconds, consider it interrupted
-        return task.startedAt && now - task.startedAt > 30000
+    let hasInterruptedTasks = false
+    let hasPendingTasks = false
+
+    // Process each tenant's uploads
+    for (const tenantId of allTenantIds) {
+      // Only reset uploading tasks that are genuinely interrupted (older than 30 seconds)
+      const now = Date.now()
+      const interruptedTasks = store
+        .getTasksByStatus('uploading', tenantId)
+        .filter((task) => {
+          // If task has a startedAt timestamp and it's been more than 30 seconds, consider it interrupted
+          return task.startedAt && now - task.startedAt > 30000
+        })
+
+      interruptedTasks.forEach((task) => {
+        store.updateUploadStatus(task.id, tenantId, 'pending')
       })
 
-    interruptedTasks.forEach((task) => {
-      store.updateUploadStatus(task.id, 'pending')
-    })
+      if (interruptedTasks.length > 0) {
+        hasInterruptedTasks = true
+      }
+
+      // Check for pending tasks
+      const pendingTasks = store.getTasksByStatus('pending', tenantId)
+      if (pendingTasks.length > 0) {
+        hasPendingTasks = true
+      }
+    }
 
     // Clear active uploads list only if we found interrupted tasks
-    if (interruptedTasks.length > 0) {
+    if (hasInterruptedTasks) {
       store.stopProcessing()
     }
 
     // Restart processing if there are pending tasks
-    const pendingTasks = store.getTasksByStatus('pending')
-    if (pendingTasks.length > 0) {
+    if (hasPendingTasks) {
       store.startProcessing()
     }
   }

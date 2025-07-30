@@ -7,8 +7,8 @@ import {
 } from './types'
 
 export type TUploadStoreState = {
-  queue: UploadTask[]
-  activeUploads: string[] // IDs of currently uploading tasks
+  tenantQueues: Record<string, UploadTask[]> // keyed by tenant ID
+  tenantActiveUploads: Record<string, string[]> // keyed by tenant ID
   isProcessing: boolean
   config: UploadConfig
   lastCleanup: number
@@ -16,23 +16,25 @@ export type TUploadStoreState = {
 
 export type TUploadStoreActions = {
   // Queue management
-  addToQueue: (files: File[]) => string[]
-  removeFromQueue: (taskIds: string[]) => void
-  clearQueue: () => void
-  clearCompleted: () => void
+  addToQueue: (files: File[], tenantId: string) => string[]
+  removeFromQueue: (taskIds: string[], tenantId: string) => void
+  clearQueue: (tenantId: string) => void
+  clearCompleted: (tenantId: string) => void
 
   // Upload control
-  startUpload: (taskId: string) => void
-  retryUpload: (taskId: string) => void
+  startUpload: (taskId: string, tenantId: string) => void
+  retryUpload: (taskId: string, tenantId: string) => void
 
   // Status updates
   updateUploadProgress: (
     taskId: string,
+    tenantId: string,
     uploadedBytes: number,
     speed?: number
   ) => void
   updateUploadStatus: (
     taskId: string,
+    tenantId: string,
     status: UploadStatus,
     errorMessage?: string
   ) => void
@@ -45,12 +47,14 @@ export type TUploadStoreActions = {
   updateConfig: (config: Partial<UploadConfig>) => void
 
   // Utility functions
-  getUploadStats: () => UploadQueueStats
-  getTaskById: (taskId: string) => UploadTask | undefined
-  getTasksByStatus: (status: UploadStatus) => UploadTask[]
+  getUploadStats: (tenantId: string) => UploadQueueStats
+  getTaskById: (taskId: string, tenantId: string) => UploadTask | undefined
+  getTasksByStatus: (status: UploadStatus, tenantId: string) => UploadTask[]
+  getTenantQueue: (tenantId: string) => UploadTask[]
+  getTenantActiveUploads: (tenantId: string) => string[]
 
   // Cleanup
-  cleanupOldTasks: (maxAge?: number) => void
+  cleanupOldTasks: (tenantId: string, maxAge?: number) => void
 }
 
 const defaultConfig: UploadConfig = {
@@ -69,8 +73,8 @@ const defaultConfig: UploadConfig = {
 }
 
 const initialUploadStoreState: TUploadStoreState = {
-  queue: [],
-  activeUploads: [],
+  tenantQueues: {},
+  tenantActiveUploads: {},
   isProcessing: false,
   config: defaultConfig,
   lastCleanup: Date.now(),
@@ -130,15 +134,28 @@ const validateFile = (
   return { valid: true }
 }
 
+// Helper function to get tenant queue
+const getTenantQueue = (state: TUploadStoreState, tenantId: string): UploadTask[] => {
+  return state.tenantQueues[tenantId] || []
+}
+
+// Helper function to get tenant active uploads
+const getTenantActiveUploads = (state: TUploadStoreState, tenantId: string): string[] => {
+  return state.tenantActiveUploads[tenantId] || []
+}
+
 export const createUploadStore: StateCreator<TUploadStore> = (set, get) => ({
   ...initialUploadStoreState,
 
-  addToQueue: (files: File[]) => {
+  addToQueue: (files: File[], tenantId: string) => {
     const state = get()
     const newTaskIds: string[] = []
 
+    // Get tenant-specific queue
+    const tenantQueue = getTenantQueue(state, tenantId)
+
     // Check if adding files would exceed max files limit (only count active uploads)
-    const activeUploads = state.queue.filter((task) =>
+    const activeUploads = tenantQueue.filter((task) =>
       ['pending', 'uploading'].includes(task.status)
     )
     if (activeUploads.length + files.length > state.config.maxFiles) {
@@ -163,115 +180,152 @@ export const createUploadStore: StateCreator<TUploadStore> = (set, get) => ({
     }
 
     set((state) => ({
-      queue: [...state.queue, ...newTasks],
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: [...getTenantQueue(state, tenantId), ...newTasks],
+      },
     }))
 
     return newTaskIds
   },
 
-  removeFromQueue: (taskIds: string[]) => {
+  removeFromQueue: (taskIds: string[], tenantId: string) => {
     set((state) => ({
-      queue: state.queue.filter((task) => !taskIds.includes(task.id)),
-      activeUploads: state.activeUploads.filter((id) => !taskIds.includes(id)),
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: getTenantQueue(state, tenantId).filter((task) => !taskIds.includes(task.id)),
+      },
+      tenantActiveUploads: {
+        ...state.tenantActiveUploads,
+        [tenantId]: getTenantActiveUploads(state, tenantId).filter((id) => !taskIds.includes(id)),
+      },
     }))
   },
 
-  clearQueue: () => {
-    set(() => ({
-      queue: [],
-      activeUploads: [],
+  clearQueue: (tenantId: string) => {
+    set((state) => ({
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: [],
+      },
+      tenantActiveUploads: {
+        ...state.tenantActiveUploads,
+        [tenantId]: [],
+      },
       isProcessing: false,
     }))
   },
 
-  clearCompleted: () => {
+  clearCompleted: (tenantId: string) => {
     set((state) => ({
-      queue: state.queue.filter(
-        (task) => !['completed', 'error'].includes(task.status)
-      ),
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: getTenantQueue(state, tenantId).filter(
+          (task) => !['completed', 'error'].includes(task.status)
+        ),
+      },
     }))
   },
 
-  startUpload: (taskId: string) => {
+  startUpload: (taskId: string, tenantId: string) => {
     set((state) => ({
-      queue: state.queue.map((task) =>
-        task.id === taskId
-          ? {
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: getTenantQueue(state, tenantId).map((task) =>
+          task.id === taskId
+            ? {
+                ...task,
+                status: 'uploading' as UploadStatus,
+                startedAt: Date.now(),
+              }
+            : task
+        ),
+      },
+      tenantActiveUploads: {
+        ...state.tenantActiveUploads,
+        [tenantId]: getTenantActiveUploads(state, tenantId).includes(taskId)
+          ? getTenantActiveUploads(state, tenantId)
+          : [...getTenantActiveUploads(state, tenantId), taskId],
+      },
+    }))
+  },
+
+  retryUpload: (taskId: string, tenantId: string) => {
+    set((state) => ({
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: getTenantQueue(state, tenantId).map((task) =>
+          task.id === taskId
+            ? {
+                ...task,
+                status: 'pending' as UploadStatus,
+                progress: 0,
+                uploadedBytes: 0,
+                retryCount: task.retryCount + 1,
+                errorMessage: undefined,
+              }
+            : task
+        ),
+      },
+    }))
+  },
+
+  updateUploadProgress: (taskId: string, tenantId: string, uploadedBytes: number, speed = 0) => {
+    set((state) => ({
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: getTenantQueue(state, tenantId).map((task) => {
+          if (task.id === taskId) {
+            const progress = Math.round((uploadedBytes / task.size) * 100)
+            const estimatedTimeRemaining =
+              speed > 0 ? Math.round((task.size - uploadedBytes) / speed) : 0
+
+            return {
               ...task,
-              status: 'uploading' as UploadStatus,
-              startedAt: Date.now(),
+              progress,
+              uploadedBytes,
+              speed,
+              estimatedTimeRemaining,
             }
-          : task
-      ),
-      activeUploads: state.activeUploads.includes(taskId)
-        ? state.activeUploads
-        : [...state.activeUploads, taskId],
-    }))
-  },
-
-  retryUpload: (taskId: string) => {
-    set((state) => ({
-      queue: state.queue.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              status: 'pending' as UploadStatus,
-              progress: 0,
-              uploadedBytes: 0,
-              retryCount: task.retryCount + 1,
-              errorMessage: undefined,
-            }
-          : task
-      ),
-    }))
-  },
-
-  updateUploadProgress: (taskId: string, uploadedBytes: number, speed = 0) => {
-    set((state) => ({
-      queue: state.queue.map((task) => {
-        if (task.id === taskId) {
-          const progress = Math.round((uploadedBytes / task.size) * 100)
-          const estimatedTimeRemaining =
-            speed > 0 ? Math.round((task.size - uploadedBytes) / speed) : 0
-
-          return {
-            ...task,
-            progress,
-            uploadedBytes,
-            speed,
-            estimatedTimeRemaining,
           }
-        }
-        return task
-      }),
+          return task
+        }),
+      },
     }))
   },
 
   updateUploadStatus: (
     taskId: string,
+    tenantId: string,
     status: UploadStatus,
     errorMessage?: string
   ) => {
     set((state) => ({
-      queue: state.queue.map((task) => {
-        if (task.id === taskId) {
-          const updates: Partial<UploadTask> = { status }
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: getTenantQueue(state, tenantId).map((task) => {
+          if (task.id === taskId) {
+            const updates: Partial<UploadTask> = { status }
 
-          if (status === 'completed') {
-            updates.progress = 100
-            updates.uploadedBytes = task.size
-            updates.completedAt = Date.now()
-          } else if (status === 'error') {
-            updates.errorMessage = errorMessage
+            if (status === 'completed') {
+              updates.progress = 100
+              updates.uploadedBytes = task.size
+              updates.completedAt = Date.now()
+            } else if (status === 'error') {
+              updates.errorMessage = errorMessage
+            }
+
+            return { ...task, ...updates }
           }
-
-          return { ...task, ...updates }
-        }
-        return task
-      }),
-      activeUploads: ['completed', 'error'].includes(status)
-        ? state.activeUploads.filter((id) => id !== taskId)
-        : state.activeUploads,
+          return task
+        }),
+      },
+      tenantActiveUploads: {
+        ...state.tenantActiveUploads,
+        [tenantId]: ['completed', 'error'].includes(status)
+          ? getTenantActiveUploads(state, tenantId).filter((id) => id !== taskId)
+          : getTenantActiveUploads(state, tenantId),
+      },
     }))
   },
 
@@ -289,17 +343,18 @@ export const createUploadStore: StateCreator<TUploadStore> = (set, get) => ({
     }))
   },
 
-  getUploadStats: () => {
+  getUploadStats: (tenantId: string) => {
     const state = get()
+    const tenantQueue = getTenantQueue(state, tenantId)
     const stats: UploadQueueStats = {
-      total: state.queue.length,
+      total: tenantQueue.length,
       pending: 0,
       uploading: 0,
       completed: 0,
       failed: 0,
     }
 
-    state.queue.forEach((task) => {
+    tenantQueue.forEach((task) => {
       switch (task.status) {
         case 'pending':
           stats.pending++
@@ -319,25 +374,38 @@ export const createUploadStore: StateCreator<TUploadStore> = (set, get) => ({
     return stats
   },
 
-  getTaskById: (taskId: string) => {
+  getTaskById: (taskId: string, tenantId: string) => {
     const state = get()
-    return state.queue.find((task) => task.id === taskId)
+    return getTenantQueue(state, tenantId).find((task) => task.id === taskId)
   },
 
-  getTasksByStatus: (status: UploadStatus) => {
+  getTasksByStatus: (status: UploadStatus, tenantId: string) => {
     const state = get()
-    return state.queue.filter((task) => task.status === status)
+    return getTenantQueue(state, tenantId).filter((task) => task.status === status)
   },
 
-  cleanupOldTasks: (maxAge = 24 * 60 * 60 * 1000) => {
+  getTenantQueue: (tenantId: string) => {
+    const state = get()
+    return getTenantQueue(state, tenantId)
+  },
+
+  getTenantActiveUploads: (tenantId: string) => {
+    const state = get()
+    return getTenantActiveUploads(state, tenantId)
+  },
+
+  cleanupOldTasks: (tenantId: string, maxAge = 24 * 60 * 60 * 1000) => {
     // 24 hours default
     const now = Date.now()
 
     set((state) => ({
-      queue: state.queue.filter((task) => {
-        const age = now - task.createdAt
-        return age < maxAge || !['completed', 'error'].includes(task.status)
-      }),
+      tenantQueues: {
+        ...state.tenantQueues,
+        [tenantId]: getTenantQueue(state, tenantId).filter((task) => {
+          const age = now - task.createdAt
+          return age < maxAge || !['completed', 'error'].includes(task.status)
+        }),
+      },
       lastCleanup: now,
     }))
   },

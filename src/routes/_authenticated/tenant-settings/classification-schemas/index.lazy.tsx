@@ -1,4 +1,5 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
+import ClassificationSchemas from '@/features/app/tenant-settings/classification-schemas'
 
 export const Route = createLazyFileRoute(
   '/_authenticated/tenant-settings/classification-schemas/'
@@ -7,7 +8,5 @@ export const Route = createLazyFileRoute(
 })
 
 function RouteComponent() {
-  return (
-    <div>Hello "/_authenticated/tenant-settings/classification-schemas/"!</div>
-  )
+  return <ClassificationSchemas />
 }

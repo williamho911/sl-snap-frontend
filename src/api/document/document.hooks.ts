@@ -12,6 +12,7 @@ export const GET_PAGINATED_DOCUMENT_QUERY_KEY = 'paginated-documents'
 export const GET_DOCUMENT_MAPPINGS_QUERY_KEY = 'documents-mappings'
 export const GET_PAGINATED_DOCUMENT_FIELD_VALUE_QUERY_KEY =
   'paginated-document-field-values'
+export const GET_DOCUMENT_WITH_CLASSIFICATION_QUERY_KEY = 'document-with-classification'
 
 export type TCreateDocumentMutationOptions = UseMutationOptions<
   void,
@@ -98,6 +99,36 @@ export const useDocumentFieldValueListQuery = (
         pageIndex,
         pageSize,
       }),
+    ...options,
+  })
+}
+
+export const useUpdateDocumentClassificationSchemaMutation = (
+  options?: TCreateDocumentMutationOptions
+) => {
+  return useMutation({
+    mutationFn: async (payload: {
+      documentId: string
+      classificationSchemaId: string
+    }): Promise<unknown> =>
+      documentService.updateDocumentClassificationSchema(
+        payload.documentId,
+        payload.classificationSchemaId
+      ),
+    ...options,
+  })
+}
+
+export const useDocumentWithClassificationSchemaQuery = (
+  documentId: string,
+  options?: Omit<
+    UseQueryOptions<RecursivePartial<any>, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: [GET_DOCUMENT_WITH_CLASSIFICATION_QUERY_KEY, documentId],
+    queryFn: () => documentService.getDocumentWithClassificationSchema(documentId),
     ...options,
   })
 }

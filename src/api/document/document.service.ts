@@ -82,6 +82,30 @@ class DocumentService {
       )
     )
   }
+
+  updateDocumentClassificationSchema(
+    documentId: string,
+    classificationSchemaId: string,
+    options?: TApiServiceOptions
+  ) {
+    return handleAsync<TApiServiceError, any>(() =>
+      apiService.put<any>(
+        `${this.rootEndpoint}/${documentId}/classification-schema`,
+        { classificationSchemaId },
+        options
+      )
+    )
+  }
+
+  getDocumentWithClassificationSchema(
+    documentId: string,
+    options?: TApiServiceOptions
+  ) {
+    return apiService.get<any>(
+      `${this.rootEndpoint}/${documentId}/with-classification`,
+      options
+    )
+  }
 }
 
 export const documentService = new DocumentService()

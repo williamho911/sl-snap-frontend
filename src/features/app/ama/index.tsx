@@ -1,5 +1,6 @@
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
+import { ChatInterface } from './components/chat-interface'
 
 export default function AMA() {
   return (
@@ -14,11 +15,9 @@ export default function AMA() {
       </Header>
 
       {/* ===== Main ===== */}
-      <Main>
-        <div className='mb-2 flex items-center justify-between space-y-2'>
-          <h1 className='text-2xl font-bold tracking-tight text-primary-800'>
-            AMA
-          </h1>
+      <Main className="flex flex-col h-full">
+        <div className="flex-1 min-h-0">
+          <ChatInterface />
         </div>
       </Main>
     </>
