@@ -5,7 +5,8 @@ import {
   ChatRequest,
   AmaResponse,
   ModelsResponse,
-  ResponseFormatsResponse
+  ResponseFormatsResponse,
+  DatasetsResponse
 } from './ama.types'
 
 class AmaApiService extends ApiService {
@@ -31,6 +32,43 @@ class AmaApiService extends ApiService {
 
   async getResponseFormats(): Promise<ResponseFormatsResponse> {
     return this.get<ResponseFormatsResponse>('ama/response-formats')
+  }
+
+  async getAvailableDatasets(): Promise<DatasetsResponse> {
+    return this.get<DatasetsResponse>('ama/datasets')
+  }
+
+  async getThinking(request: ChatRequest): Promise<{ success: boolean; thinking?: string; error?: string; processingTime?: number; model?: string }> {
+    // Use the POC API directly for thinking-only requests
+    const response = await fetch('http://localhost:8502/api/thinking', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer cmrs2024',
+      },
+      body: JSON.stringify({
+        question: request.question,
+        history: request.history || [],
+        model: request.model,
+        context: {
+          ...request.context,
+          filters: {
+            dataset: '[Legacy] 2025-05-07 Data', // Default dataset for now
+            responseFormat: request.responseFormat,
+            timeRange: 'all-time',
+            sentiments: ['positive', 'neutral', 'negative']
+          }
+        },
+        tenantId: 'test-tenant',
+        userId: 'test-user',
+      }),
+    })
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+    }
+
+    return response.json()
   }
 }
 

@@ -5,11 +5,13 @@ import {
   ChatRequest,
   AmaResponse,
   ModelsResponse,
-  ResponseFormatsResponse
+  ResponseFormatsResponse,
+  DatasetsResponse
 } from './ama.types'
 
 export const AMA_MODELS_QUERY_KEY = 'ama-models'
 export const AMA_RESPONSE_FORMATS_QUERY_KEY = 'ama-response-formats'
+export const AMA_DATASETS_QUERY_KEY = 'ama-datasets'
 
 export const useAmaModelsQuery = () => {
   return useQuery<ModelsResponse>({
@@ -23,6 +25,14 @@ export const useAmaResponseFormatsQuery = () => {
   return useQuery<ResponseFormatsResponse>({
     queryKey: [AMA_RESPONSE_FORMATS_QUERY_KEY],
     queryFn: () => amaApiService.getResponseFormats(),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  })
+}
+
+export const useAmaDatasetsQuery = () => {
+  return useQuery<DatasetsResponse>({
+    queryKey: [AMA_DATASETS_QUERY_KEY],
+    queryFn: () => amaApiService.getAvailableDatasets(),
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
 }
@@ -43,6 +53,17 @@ export const useChatMutation = () => {
   
   return useMutation<AmaResponse, Error, ChatRequest>({
     mutationFn: (request: ChatRequest) => amaApiService.chat(request),
+    onSuccess: () => {
+      // Optionally invalidate related queries
+    },
+  })
+}
+
+export const useThinkingMutation = () => {
+  const queryClient = useQueryClient()
+  
+  return useMutation<{ success: boolean; thinking?: string; error?: string; processingTime?: number; model?: string }, Error, ChatRequest>({
+    mutationFn: (request: ChatRequest) => amaApiService.getThinking(request),
     onSuccess: () => {
       // Optionally invalidate related queries
     },

@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { motion } from "framer-motion"
-import { Ban, ChevronRight, Code2, Loader2, Terminal } from "lucide-react"
+import { Ban, ChevronRight, Code2, Loader2, BrainCircuit } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -281,44 +281,116 @@ function dataUrlToUint8Array(data: string) {
   return new Uint8Array(buf)
 }
 
-const ReasoningBlock = ({ part }: { part: ReasoningPart }) => {
-  const [isOpen, setIsOpen] = useState(false)
+// Helper function to parse thinking text and apply formatting
+const parseThinkingText = (text: string): string => {
+  // Replace **text** with slightly emphasized spans within the italic text
+  return text.replace(
+    /\*\*(.+?)\*\*/g,
+    '<span class="text-gray-700 dark:text-gray-300 font-medium">$1</span>'
+  )
+}
 
+// Simplified thinking section component with clean UI
+export const ThinkingSection = ({ 
+  content, 
+  isOpen, 
+  onToggle, 
+  isProcessing = false
+}: { 
+  content: string
+  isOpen: boolean
+  onToggle: (open: boolean) => void
+  isProcessing?: boolean
+}) => {
+  // Parse the content for formatting
+  const parsedContent = React.useMemo(() => parseThinkingText(content), [content])
+  
+  // Calculate basic metrics for display
+  const lines = content.split('\n').length
+  const words = content.split(' ').length
+  const estimatedReadingTime = Math.ceil(words / 200) // 200 words per minute
+  
   return (
-    <div className="mb-2 flex flex-col items-start sm:max-w-[70%]">
+    <div className="mb-2 flex flex-col items-start w-full max-w-4xl">
       <Collapsible
         open={isOpen}
-        onOpenChange={setIsOpen}
-        className="group w-full overflow-hidden rounded-lg border bg-muted/50"
+        onOpenChange={onToggle}
+        className="group w-full overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50/50 to-gray-100/30 dark:from-gray-900/30 dark:to-gray-800/20 hover:from-gray-100/60 hover:to-gray-200/40 dark:hover:from-gray-800/40 dark:hover:to-gray-700/30 transition-all duration-300"
       >
-        <div className="flex items-center p-2">
-          <CollapsibleTrigger asChild>
-            <button className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-              <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
-              <span>Thinking</span>
-            </button>
-          </CollapsibleTrigger>
-        </div>
+        <CollapsibleTrigger asChild>
+          <button className="w-full flex items-center justify-between px-3 py-2 text-left cursor-pointer hover:bg-gray-100/50 dark:hover:bg-gray-700/30 transition-colors">
+            <div className="flex items-center gap-2.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+              <ChevronRight className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
+              {isProcessing && (
+                <div className="relative">
+                  <div className="w-3 h-3 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
+                  <div className="absolute inset-0 w-3 h-3 border-2 border-transparent border-t-indigo-400/50 dark:border-t-indigo-300/50 rounded-full animate-ping"></div>
+                </div>
+              )}
+              {!isProcessing && <BrainCircuit className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+              <span className="font-medium">
+                {isProcessing ? 'AI thinking...' : 'View thinking process'}
+              </span>
+              {/* {!isOpen && (
+                <div className="flex items-center gap-2 ml-2">
+                  <span className="text-xs text-gray-500 dark:text-gray-500">
+                    {lines} lines • {words} words • ~{estimatedReadingTime}min read
+                  </span>
+                </div>
+              )} */}
+            </div>
+            
+            {/* Thinking quality indicator */}
+            {/* {!isProcessing && content.length > 0 && (
+              <div className="flex items-center gap-1">
+                {content.length > 2000 && <div className="w-2 h-2 bg-green-500 rounded-full" title="Detailed analysis" />}
+                {content.length > 1000 && content.length <= 2000 && <div className="w-2 h-2 bg-yellow-500 rounded-full" title="Moderate analysis" />}
+                {content.length <= 1000 && <div className="w-2 h-2 bg-blue-500 rounded-full" title="Quick analysis" />}
+              </div>
+            )} */}
+          </button>
+        </CollapsibleTrigger>
+        
         <CollapsibleContent forceMount>
           <motion.div
             initial={false}
             animate={isOpen ? "open" : "closed"}
             variants={{
-              open: { height: "auto", opacity: 1 },
-              closed: { height: 0, opacity: 0 },
+              open: { height: "auto", opacity: 1, scale: 1 },
+              closed: { height: 0, opacity: 0, scale: 0.98 },
             }}
-            transition={{ duration: 0.3, ease: [0.04, 0.62, 0.23, 0.98] }}
-            className="border-t"
+            transition={{ duration: 0.4, ease: [0.04, 0.62, 0.23, 0.98] }}
+            className="border-t border-gray-200 dark:border-gray-700"
           >
-            <div className="p-2">
-              <div className="whitespace-pre-wrap text-xs">
-                {part.reasoning}
-              </div>
+            <div className="p-3 bg-gradient-to-br from-gray-50 to-gray-100/50 dark:from-gray-900/50 dark:to-gray-800/30">
+              <div 
+                className="whitespace-pre-wrap text-xs font-mono italic text-gray-600 dark:text-gray-400 leading-tight max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600"
+                dangerouslySetInnerHTML={{ __html: parsedContent }}
+              />
             </div>
           </motion.div>
         </CollapsibleContent>
       </Collapsible>
     </div>
+  )
+}
+
+const ReasoningBlock = ({ part }: { part: ReasoningPart }) => {
+  const [isOpen, setIsOpen] = useState(false) // Collapsed by default like Gemini
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.3, ease: [0.04, 0.62, 0.23, 0.98] }}
+    >
+      <ThinkingSection
+        content={part.reasoning}
+        isOpen={isOpen}
+        onToggle={setIsOpen}
+        isProcessing={false}
+      />
+    </motion.div>
   )
 }
 

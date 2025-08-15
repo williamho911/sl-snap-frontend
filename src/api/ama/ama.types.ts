@@ -14,6 +14,7 @@ export interface AmaMessage {
   role: 'user' | 'assistant'
   content: string
   metadata?: Record<string, any>
+  thinking?: string
 }
 
 export interface AmaSource {
@@ -33,6 +34,7 @@ export interface AmaResponse {
   responseFormat?: string
   processingTime?: number
   sources?: AmaSource[]
+  thinking?: string
 }
 
 export interface AskQuestionRequest {
@@ -60,4 +62,8 @@ export interface ModelsResponse {
 
 export interface ResponseFormatsResponse {
   formats: string[]
+}
+
+export interface DatasetsResponse {
+  datasets: string[]
 }
