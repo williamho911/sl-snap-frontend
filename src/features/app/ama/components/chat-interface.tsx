@@ -1,18 +1,18 @@
-import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react'
-import { motion } from 'framer-motion'
-import { Settings, Bot, ChevronRight, Filter, X } from 'lucide-react'
+import React, { useState, useCallback, useMemo, useRef } from 'react'
+import { Bot, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ChatMessages, ChatForm } from '@/components/ui/chat'
 import { MessageInput } from '@/components/ui/message-input'
-import { ChatMessage, type Message, ThinkingSection } from '@/components/ui/chat-message'
-import { useChatMutation, useThinkingMutation, useAmaModelsQuery, useAmaDatasetsQuery } from '@/api/ama'
+import { type Message, ThinkingSection } from '@/components/ui/chat-message'
+import { useChatMutation, useThinkingMutation, useAmaModelsQuery, useAmaDatasetsQuery, useDatasetChartsQuery } from '@/api/ama'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
 import { useStreamingChat } from '@/api/ama/ama.streaming'
 import { ChatSettings } from './chat-settings'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MultiSelect } from '@/components/multi-select'
 import { DataTable } from './data-table'
+import { DatasetCharts } from '@/components/charts/dataset-charts'
 
 export interface ChatInterfaceProps {
   initialMessages?: AmaMessage[]
@@ -44,12 +44,11 @@ export function ChatInterface({
   const [messages, setMessages] = useState<Message[]>(convertToMessages(initialMessages))
   const [input, setInput] = useState('')
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false)
-  const [selectedDataset, setSelectedDataset] = useState('2025-06-25 Data (SC)')
+  const [selectedDataset, setSelectedDataset] = useState('2025-05-07 Data')
   const [selectedResponseFormat, setSelectedResponseFormat] = useState<AmaResponseFormat>(AmaResponseFormat.JSON)
   const [timeRange, setTimeRange] = useState('all-time')
   const [selectedSentiments, setSelectedSentiments] = useState<string[]>(['positive', 'neutral', 'negative'])
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(['service', 'features', 'pricing', 'support'])
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(['Customer Experience', 'service', 'features', 'pricing', 'support'])
   const [selectedProducts, setSelectedProducts] = useState<string[]>(['cards', 'loans', 'savings', 'investment'])
   const [useStreamingThinking, setUseStreamingThinking] = useState(true)
   const [streamingThinkingContent, setStreamingThinkingContent] = useState('')
@@ -65,6 +64,22 @@ export function ChatInterface({
   const thinkingMutation = useThinkingMutation()
   const { data: modelsData, isLoading: modelsLoading } = useAmaModelsQuery()
   const { data: datasetsData, isLoading: datasetsLoading } = useAmaDatasetsQuery()
+  
+  // Chart data query - only fetch when no messages
+  const shouldFetchCharts = messages.length === 0
+  const chartFilters = useMemo(() => ({
+    dataset: selectedDataset,
+    timeRange,
+    sentiments: selectedSentiments,
+    categories: selectedCategories,
+    products: selectedProducts
+  }), [selectedDataset, timeRange, selectedSentiments, selectedCategories, selectedProducts])
+  
+  const { data: chartsData, isLoading: chartsLoading, error: chartsError } = useDatasetChartsQuery(chartFilters, {
+    enabled: shouldFetchCharts
+  })
+
+
 
   // Memoized streaming callback functions
   // Use refs to capture final values from streaming (avoid React state timing issues)
@@ -72,31 +87,22 @@ export function ChatInterface({
   const capturedResponseRef = useRef('')
 
   const onThinkingCallback = useCallback((content: string) => {
-    console.log(`🧠 THINKING chunk received: ${content.length} chars`)
-    console.log(`🧠 THINKING preview: ${content.substring(0, 150)}...`)
     setStreamingThinkingContent(content)
     capturedThinkingRef.current = content // Capture in ref (immediate update)
-    console.log(`🧠 THINKING content set successfully`)
   }, [])
   
   const onResponseCallback = useCallback((content: string) => {
     // Real-time response content received from stream API
-    console.log(`📄 RESPONSE chunk received: ${content.length} chars`)
-    console.log(`📄 RESPONSE preview: ${content.substring(0, 150)}...`)
     capturedResponseRef.current = content // Capture in ref (immediate update)
-    console.log(`📄 RESPONSE content set successfully`)
   }, [])
   
   const onCompleteCallback = useCallback((processingTime: number) => {
-    console.log(`Streaming completed in ${processingTime}ms`)
-    
     // The streaming hook will provide the final content through its internal state
     // We'll handle the message creation in the useEffect that watches for completion
     // Don't clear streamingThinkingContent here - let the final message creation handle the transition
   }, [])
   
   const onErrorCallback = useCallback((error: string) => {
-    console.error('Streaming error:', error)
     const errorMessage: Message = {
       id: (Date.now() + 1).toString(),
       role: 'assistant',
@@ -125,6 +131,7 @@ export function ChatInterface({
   ], [])
 
   const categoryOptions = useMemo(() => [
+    { label: 'Customer Experience', value: 'Customer Experience' },
     { label: 'Service Quality', value: 'service' },
     { label: 'Product Features', value: 'features' },
     { label: 'Pricing', value: 'pricing' },
@@ -211,8 +218,6 @@ export function ChatInterface({
       // Use separate APIs approach: Thinking API + Chat API
       if (useStreamingThinking) {
         try {
-          console.log('🚀 Starting separate APIs: Thinking API + Chat API')
-          
           // Clear previous content
           capturedThinkingRef.current = ''
           capturedResponseRef.current = ''
@@ -225,7 +230,6 @@ export function ChatInterface({
           setIsRealTimeThinkingOpen(true)
           
           // Step 1: Start thinking API and show real-time thinking
-          console.log('🧠 Starting Thinking API...')
           const thinkingPromise = thinkingMutation.mutateAsync({
             question: currentInput,
             history: amaHistory,
@@ -244,7 +248,6 @@ export function ChatInterface({
           })
           
           // Step 2: Start chat API for response
-          console.log('💬 Starting Chat API...')  
           const chatPromise = chatMutation.mutateAsync({
             question: currentInput,
             history: amaHistory,
@@ -258,16 +261,9 @@ export function ChatInterface({
           // Wait for both to complete
           const [thinkingResponse, chatResponse] = await Promise.all([thinkingPromise, chatPromise])
           
-          console.log('✅ Both APIs completed')
-          console.log(`📊 Thinking response:`, thinkingResponse)
-          console.log(`📊 Chat response:`, chatResponse)
-          
           // Extract content from responses
           const finalThinkingContent = thinkingResponse.success ? thinkingResponse.thinking : ''
           const chatData = chatResponse.success ? chatResponse.data : null
-          
-          console.log(`📊 Final thinking content: ${finalThinkingContent?.length || 0} chars`)
-          console.log(`📊 Chat data available: ${!!chatData}`)
           
           // Parse the response content from chat API
           const parsedResponse = parseResponse(chatData)
@@ -282,9 +278,6 @@ export function ChatInterface({
               reasoning: finalThinkingContent
             }
             messageParts.push(reasoningPart)
-            console.log(`📋 ✅ Added thinking part: ${finalThinkingContent.length} chars`)
-          } else {
-            console.log(`❌ No thinking content from Thinking API`)
           }
           
           // Create main content with additional sections
@@ -303,7 +296,7 @@ export function ChatInterface({
             }
           }
           
-          // If there's table data, store it as JSON
+          // Only use actual table data from API response
           if (parsedResponse.tableData) {
             mainContent += '\n\n---SAMPLE_TABLE_DATA---\n' + JSON.stringify(parsedResponse.tableData)
           }
@@ -314,9 +307,6 @@ export function ChatInterface({
             text: mainContent
           })
           
-          console.log(`📋 ✅ Added response content: ${mainContent.length} chars`)
-          console.log(`📋 Total message parts: ${messageParts.length} (thinking + response)`)
-          
           // Create the final message with parts structure
           const finalMessage: Message = {
             id: (Date.now() + 1).toString(),
@@ -326,7 +316,6 @@ export function ChatInterface({
             createdAt: new Date(),
           }
           
-          console.log('✅ Adding final message with separate APIs content')
           setMessages(prev => [...prev, finalMessage])
           
           // Clear the real-time thinking display and processing state
@@ -334,9 +323,18 @@ export function ChatInterface({
           setIsSeparateApisProcessing(false)
             
         } catch (error) {
-          console.error('❌ Separate APIs approach failed:', error)
+          // Handle error gracefully in production
           setStreamingThinkingContent('')
           setIsSeparateApisProcessing(false)
+          
+          // Show error message to user
+          const errorMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            role: 'assistant',
+            content: 'I encountered an error while processing your request. Please try again.',
+            createdAt: new Date(),
+          }
+          setMessages(prev => [...prev, errorMessage])
         }
         return // Early return for separate APIs approach
       }
@@ -376,54 +374,10 @@ export function ChatInterface({
           }
         }
         
-        // If there's table data, store it as JSON in the message content
+        // Only use actual table data from API response, no sample generation
         if (parsedResponse.tableData) {
-          structuredContent = JSON.stringify(parsedResponse.tableData)
-        } else {
-          // Generate dynamic sample table data based on selected filters
-          const generateSampleData = () => {
-            const sentiments = selectedSentiments.length > 0 ? selectedSentiments : ['positive', 'negative', 'neutral']
-            const categories = selectedCategories.length > 0 ? selectedCategories : ['service', 'features', 'pricing', 'support']
-            const products = selectedProducts.length > 0 ? selectedProducts : ['cards', 'loans', 'savings', 'investment']
-            
-            const sampleTexts = [
-              "The mobile app keeps crashing when I try to transfer money",
-              "Excellent customer service, very helpful staff", 
-              "Interest rates are too high compared to competitors",
-              "The new credit card design is really nice",
-              "Website is slow and sometimes doesn't load",
-              "ATM network is extensive and convenient",
-              "Long wait times at the branch",
-              "Online banking interface is user-friendly",
-              "Hidden fees are frustrating",
-              "Great investment advisory services"
-            ]
-            
-            const sampleData = []
-            for (let i = 0; i < 8; i++) {
-              const sentiment = sentiments[i % sentiments.length]
-              const category = categories[i % categories.length] 
-              const product = products[i % products.length]
-              
-              sampleData.push({
-                uid: `${selectedDataset.slice(0,3)}_${String(i + 1).padStart(3, '0')}`,
-                text: sampleTexts[i % sampleTexts.length],
-                sentiment: sentiment.charAt(0).toUpperCase() + sentiment.slice(1),
-                category: category.charAt(0).toUpperCase() + category.slice(1),
-                product: product.charAt(0).toUpperCase() + product.slice(1),
-                date: new Date(Date.now() - i * 86400000).toISOString().split('T')[0],
-                score: Math.round((Math.random() * 4 + 1) * 100) / 100,
-                priority: ['High', 'Medium', 'Low'][i % 3]
-              })
-            }
-            
-            return sampleData
-          }
-          
-          const sampleData = generateSampleData()
-          
-          // Add sample data to the structured content
-          structuredContent += '\n\n---SAMPLE_TABLE_DATA---\n' + JSON.stringify(sampleData)
+          // Use the table data from the actual API response
+          structuredContent += '\n\n---SAMPLE_TABLE_DATA---\n' + JSON.stringify(parsedResponse.tableData)
         }
         
         const assistantMessage: Message = {
@@ -458,7 +412,29 @@ export function ChatInterface({
 
   // Helper function to extract table data from response
   const extractTableData = useCallback((dataRecord: Record<string, unknown>) => {
-    // Look for common table data fields
+    // Priority order for UID-structured data: findings, table_data, then regular data arrays
+    const uidFields = ['findings', 'table_data']
+    
+    for (const field of uidFields) {
+      const fieldValue = dataRecord[field]
+      if (Array.isArray(fieldValue) && fieldValue.length > 0) {
+        // Check if this is UID-structured data (answer/UIDs format)
+        const hasAnswerUIDStructure = fieldValue.some(item => 
+          typeof item === 'object' && item !== null && 'answer' in item && 'UIDs' in item
+        )
+        if (hasAnswerUIDStructure) {
+          return fieldValue
+        }
+        
+        // If not UID-structured but has objects, still return it as table data
+        const hasObjects = fieldValue.some(item => typeof item === 'object' && item !== null)
+        if (hasObjects) {
+          return fieldValue
+        }
+      }
+    }
+    
+    // Look for other common table data fields
     const tableFields = ['data', 'results', 'records', 'items', 'entries', 'rows']
     
     for (const field of tableFields) {
@@ -525,10 +501,7 @@ export function ChatInterface({
         insights.push(...dataInsights.filter((i): i is string => i !== null && typeof i === 'string'))
       }
       
-      if (dataRecord.findings) {
-        const findings = Array.isArray(dataRecord.findings) ? dataRecord.findings : [dataRecord.findings]
-        insights.push(...findings.filter((f): f is string => f !== null && typeof f === 'string'))
-      }
+      // Skip findings here - we'll handle it as tableData below
       
       if (dataRecord.recommendations) {
         const recommendations = Array.isArray(dataRecord.recommendations) ? dataRecord.recommendations : [dataRecord.recommendations]
@@ -700,23 +673,17 @@ export function ChatInterface({
 
   // Helper function to parse structured content (handles both text and JSON formats)
   const parseStructuredContent = useCallback((content: string) => {
-    console.log(`📝 Parsing structured content:`)
-    console.log(`- Full content length: ${content.length}`)
-    console.log(`- Content preview: ${content.substring(0, 200)}...`)
-    
-    const thinkingIndex = content.indexOf('\n\n---THINKING_CONTENT---\n')
-    const additionalDataIndex = content.indexOf('\n\n---ADDITIONAL_DATA---\n')
-    const sampleTableIndex = content.indexOf('\n\n---SAMPLE_TABLE_DATA---\n')
-    
-    console.log(`- Thinking marker found at: ${thinkingIndex}`)
-    console.log(`- Additional data marker found at: ${additionalDataIndex}`)
-    console.log(`- Sample table marker found at: ${sampleTableIndex}`)
+    // Look for markers with flexible line breaks
+    const thinkingIndex = content.indexOf('---THINKING_CONTENT---')
+    const additionalDataIndex = content.indexOf('---ADDITIONAL_DATA---')  
+    const sampleTableIndex = content.indexOf('---SAMPLE_TABLE_DATA---')
     
     let mainContent = content
     let thinkingContent: string | null = null
     let feedbackDetails: string[] = []
     let overallAnalysis: string[] = []
     let tableData = null
+    let insights: string[] = []
     
     // Handle thinking content first
     if (thinkingIndex !== -1) {
@@ -725,31 +692,20 @@ export function ChatInterface({
       )
       const endIndex = nextIndex === Infinity ? content.length : nextIndex
       
-      mainContent = content.slice(0, thinkingIndex)
-      thinkingContent = content.slice(thinkingIndex + '\n\n---THINKING_CONTENT---\n'.length, endIndex).trim()
-      
-      console.log(`🧠 Parsing thinking content:`)
-      console.log(`- Thinking index: ${thinkingIndex}`)
-      console.log(`- End index: ${endIndex}`)
-      console.log(`- Main content length after split: ${mainContent.length}`)
-      console.log(`- Thinking content length: ${thinkingContent?.length || 0}`)
-      console.log(`- Main content preview: ${mainContent.substring(0, 100)}...`)
-      console.log(`- Thinking preview: ${thinkingContent?.substring(0, 100)}...`)
-    } else {
-      console.log(`⚠️ No thinking content markers found in content`)
+      mainContent = content.slice(0, thinkingIndex).trim()
+      // Find the end of the marker line (accounting for varying line breaks)
+      const thinkingStartIndex = content.indexOf('\n', thinkingIndex) + 1 || thinkingIndex + '---THINKING_CONTENT---'.length
+      thinkingContent = content.slice(thinkingStartIndex, endIndex).trim()
     }
     
     // Check if mainContent is JSON format
     const trimmedMainContent = mainContent.trim()
     if (trimmedMainContent.startsWith('{') || trimmedMainContent.startsWith('[')) {
-      console.log(`🔍 Detected JSON format content, parsing...`)
       try {
         const jsonData = JSON.parse(trimmedMainContent)
-        console.log(`✅ Successfully parsed JSON:`, jsonData)
         
         // Parse the JSON response using existing parseResponse logic
         const parsed = parseResponse(jsonData)
-        console.log(`📊 Parsed JSON result:`, parsed)
         
         // Update mainContent with formatted explanation
         mainContent = parsed.explanation || 'Analysis completed successfully.'
@@ -761,40 +717,39 @@ export function ChatInterface({
         if (parsed.overallAnalysis && parsed.overallAnalysis.length > 0) {
           overallAnalysis = parsed.overallAnalysis
         }
+        if (parsed.insights && parsed.insights.length > 0) {
+          insights = parsed.insights
+        }
         if (parsed.tableData) {
           tableData = parsed.tableData
         }
         
-        console.log(`📋 Extracted from JSON:`)
-        console.log(`- Feedback details: ${feedbackDetails.length} items`)
-        console.log(`- Overall analysis: ${overallAnalysis.length} items`)
-        console.log(`- Table data: ${tableData ? 'Yes' : 'No'}`)
-        
       } catch (error) {
-        console.warn('❌ Failed to parse JSON content:', error)
-        console.log('Using content as plain text instead')
         // Keep mainContent as is for text formatting
       }
-    } else {
-      console.log(`📄 Detected text format content`)
     }
     
     // Handle sample table data
     if (sampleTableIndex !== -1) {
-      if (thinkingIndex === -1) {
-        mainContent = content.slice(0, sampleTableIndex)
-      }
-      const tableDataStr = content.slice(sampleTableIndex + '\n\n---SAMPLE_TABLE_DATA---\n'.length)
+      // Always slice main content to exclude table data section
+      mainContent = content.slice(0, sampleTableIndex).trim()
+      
+      // Find the start of the actual data (after the marker and any line breaks)
+      const tableStartIndex = content.indexOf('\n', sampleTableIndex) + 1 || sampleTableIndex + '---SAMPLE_TABLE_DATA---'.length
+      const tableDataStr = content.slice(tableStartIndex).trim()
       try {
         tableData = JSON.parse(tableDataStr)
       } catch (error) {
-        console.warn('Failed to parse sample table data:', error)
+        // Failed to parse table data
       }
     }
     
     // Handle additional data
     if (additionalDataIndex !== -1 && (sampleTableIndex === -1 || additionalDataIndex < sampleTableIndex)) {
-      mainContent = content.slice(0, additionalDataIndex)
+      // Only update main content if we haven't already handled sample table data
+      if (sampleTableIndex === -1) {
+        mainContent = content.slice(0, additionalDataIndex).trim()
+      }
       const endIndex = sampleTableIndex !== -1 ? sampleTableIndex : content.length
       const additionalData = content.slice(additionalDataIndex, endIndex)
       
@@ -809,7 +764,7 @@ export function ChatInterface({
           overallAnalysis = JSON.parse(analysisMatch[1])
         }
       } catch (error) {
-        console.warn('Failed to parse additional data:', error)
+        // Failed to parse additional data
       }
     }
     
@@ -818,7 +773,8 @@ export function ChatInterface({
       thinkingContent,
       feedbackDetails,
       overallAnalysis,
-      tableData
+      tableData,
+      insights
     }
   }, [parseResponse])
 
@@ -851,13 +807,14 @@ export function ChatInterface({
   }, [])
 
   // Custom assistant message component with professional styling
-  const AssistantMessageComponent = useCallback(({ message, thinkingContent, feedbackDetails, overallAnalysis, tableData, mainContent }: {
+  const AssistantMessageComponent = useCallback(({ message, thinkingContent, feedbackDetails, overallAnalysis, tableData, mainContent, insights }: {
     message: Message
     thinkingContent: string | null
     feedbackDetails: string[]
     overallAnalysis: string[]
     tableData: any
     mainContent: string
+    insights?: string[]
   }) => {
     // Local state for this message's thinking section
     const [isThinkingOpen, setIsThinkingOpen] = useState(false)
@@ -895,8 +852,34 @@ export function ChatInterface({
                 </div>
                 
                 {/* Additional Data Sections */}
-                {(feedbackDetails.length > 0 || overallAnalysis.length > 0 || tableData) && (
+                {(insights && insights.length > 0 || feedbackDetails.length > 0 || overallAnalysis.length > 0 || tableData) && (
                   <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700/50 space-y-4">
+                    
+                    {/* Key Insights */}
+                    {insights && insights.length > 0 && (
+                      <Collapsible defaultOpen={true}>
+                        <CollapsibleTrigger className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200 transition-colors py-2 group">
+                          <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
+                          <span>💡 Key Insights ({insights.length})</span>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <div className="mt-3 pl-6">
+                            <div className="bg-blue-50 dark:bg-blue-950/30 rounded-xl p-4 border border-blue-200 dark:border-blue-800/50">
+                              <div className="space-y-3">
+                                {insights.map((insight, index) => (
+                                  <div key={index} className="flex items-start gap-3">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0 mt-2" />
+                                    <div className="text-sm text-blue-900 dark:text-blue-100 leading-relaxed">
+                                      {insight}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
+                    )}
                     {/* Feedback Details */}
                     {feedbackDetails.length > 0 && (
                       <Collapsible>
@@ -962,6 +945,7 @@ export function ChatInterface({
                               <DataTable 
                                 data={tableData} 
                                 maxRows={20}
+                                enableUIDLookup={true}
                               />
                             </div>
                           </div>
@@ -982,13 +966,6 @@ export function ChatInterface({
   const [isRealTimeThinkingOpen, setIsRealTimeThinkingOpen] = useState(false)
 
 
-  // Debug effect to track streamingThinkingContent changes
-  useEffect(() => {
-    console.log(`📝 streamingThinkingContent changed: ${streamingThinkingContent.length} chars`)
-    if (streamingThinkingContent) {
-      console.log(`📝 Content preview: ${streamingThinkingContent.substring(0, 200)}...`)
-    }
-  }, [streamingThinkingContent])
 
   // Main message component selector
   const AmaMessageComponent = useCallback(({ message }: { message: Message }) => {
@@ -996,22 +973,14 @@ export function ChatInterface({
       return <UserMessageComponent message={message} />
     }
 
-    console.log(`🔍 AmaMessageComponent rendering message:`, message)
-    console.log(`🔍 Message has parts:`, !!message.parts)
-    console.log(`🔍 Parts array:`, message.parts)
-    
     // Check if message has parts array (new structured approach)
     if (message.parts && message.parts.length > 0) {
-      console.log(`🔍 Using parts-based rendering`)
-      
       // Extract thinking content from parts
       const thinkingPart = message.parts.find(part => part.type === 'reasoning')
       const textPart = message.parts.find(part => part.type === 'text')
       
       const thinkingContent = thinkingPart?.reasoning || ''
       const mainContent = textPart?.text || message.content || 'No content'
-      
-      console.log(`🔍 Extracted from parts - thinking: ${thinkingContent.length} chars, main: ${mainContent.length} chars`)
       
       return (
         <AssistantMessageComponent 
@@ -1021,13 +990,13 @@ export function ChatInterface({
           overallAnalysis={[]}
           tableData={null}
           mainContent={mainContent}
+          insights={[]}
         />
       )
     }
     
     // Fallback to content parsing for backwards compatibility
-    console.log(`🔍 Using content-based parsing (fallback)`)
-    const { mainContent, thinkingContent, feedbackDetails, overallAnalysis, tableData } = parseStructuredContent(message.content)
+    const { mainContent, thinkingContent, feedbackDetails, overallAnalysis, tableData, insights } = parseStructuredContent(message.content)
     
     return (
       <AssistantMessageComponent 
@@ -1037,73 +1006,234 @@ export function ChatInterface({
         overallAnalysis={overallAnalysis}
         tableData={tableData}
         mainContent={mainContent}
+        insights={insights}
       />
     )
   }, [parseStructuredContent, extractTableData])
 
   return (
-    <div className="relative flex flex-col h-full">
-      {/* Sticky Header within container */}
-      <div className="sticky top-0 z-20 bg-background border-b border-border/40">
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center">
-              <Bot className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            </div>
-            <h1 className="font-medium text-foreground">AMA</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Filter Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-              className="h-8 w-8 p-0"
-            >
-              <Filter className="h-4 w-4" />
-            </Button>
-            
-            {/* <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-              className="h-8 w-8 p-0"
-            >
-              <Settings className="h-4 w-4" />
-            </Button> */}
-            {/* <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearChat}
-              disabled={messages.length === 0}
-              className="h-8 w-8 p-0"
-            >
-              <Bot className="h-4 w-4" />
-            </Button> */}
-          </div>
+    <div className="relative flex h-full overflow-hidden">
+      {/* Left Sidebar - Always Visible Filters */}
+      <div className="w-80 bg-background border-r border-border flex flex-col h-full">
+        {/* Sidebar Header - Sticky */}
+        <div className="sticky top-0 z-10 bg-background flex items-center justify-between p-4 border-b border-border">
+          <h2 className="text-lg font-semibold text-foreground">Filters</h2>
         </div>
+        
+        {/* Sidebar Content - Scrollable */}
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="space-y-6">
+            {/* Model Selection */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-foreground">AI Model</label>
+              <Select
+                value={chatSettings.model}
+                onValueChange={(value) => setChatSettings(prev => ({ ...prev, model: value as AmaModelProvider }))}
+                disabled={modelsLoading || chatMutation.isPending}
+              >
+                <SelectTrigger className="w-full h-9">
+                  <SelectValue placeholder="Select AI model" />
+                </SelectTrigger>
+                <SelectContent>
+                  {modelsData?.data?.map((model: any) => (
+                    <SelectItem key={model.value} value={model.value}>
+                      <span className="text-sm">{model.label}</span>
+                    </SelectItem>
+                  )) || (
+                    // Fallback options if API data isn't available
+                    <>
+                      <SelectItem value={AmaModelProvider.GEMINI}>Gemini</SelectItem>
+                      <SelectItem value={AmaModelProvider.CLAUDE}>Claude</SelectItem>
+                      <SelectItem value={AmaModelProvider.GPT4}>GPT-4</SelectItem>
+                    </>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
 
-        {/* Settings Panel */}
-        <Collapsible open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-          <CollapsibleContent className="border-b border-border/40">
-            <div className="p-4 bg-muted/30">
-              <ChatSettings
-                settings={chatSettings}
-                onSettingsChange={setChatSettings}
+            {/* Dataset Selection */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-foreground">Dataset</label>
+              <Select
+                value={selectedDataset}
+                onValueChange={setSelectedDataset}
+                disabled={datasetsLoading || chatMutation.isPending}
+              >
+                <SelectTrigger className="w-full h-9">
+                  <SelectValue placeholder="Select dataset" />
+                </SelectTrigger>
+                <SelectContent>
+                  {datasetsData?.datasets?.map((dataset: string) => (
+                    <SelectItem key={dataset} value={dataset}>
+                      <span className="text-sm">{dataset}</span>
+                    </SelectItem>
+                  )) || (
+                    // Fallback options if API data isn't available
+                    <>
+                      <SelectItem value="2025-05-07 Data">2025-05-07 Data</SelectItem>
+                      <SelectItem value="2025-03-24 Data">2025-03-24 Data</SelectItem>
+                    </>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Response Format Selection */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-foreground">Response Format</label>
+              <Select
+                value={selectedResponseFormat}
+                onValueChange={(value) => setSelectedResponseFormat(value as AmaResponseFormat)}
+                disabled={chatMutation.isPending}
+              >
+                <SelectTrigger className="w-full h-9">
+                  <SelectValue placeholder="Select response format" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={AmaResponseFormat.JSON}>
+                    <span className="text-sm">JSON (Structured)</span>
+                  </SelectItem>
+                  <SelectItem value={AmaResponseFormat.TEXT}>
+                    <span className="text-sm">Text (Natural)</span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Time Range Filter */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-foreground">Time Range</label>
+              <Select value={timeRange} onValueChange={setTimeRange}>
+                <SelectTrigger className="w-full h-9">
+                  <SelectValue placeholder="Select time range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="30-days">Last 30 days</SelectItem>
+                  <SelectItem value="60-days">Last 60 days</SelectItem>
+                  <SelectItem value="90-days">Last 90 days</SelectItem>
+                  <SelectItem value="all-time">All time</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {/* Sentiment Filter */}
+            <div className="flex flex-col space-y-2 w-full">
+              <label className="text-sm font-medium text-foreground">Sentiment</label>
+              <MultiSelect
+                options={sentimentOptions}
+                onValueChange={setSelectedSentiments}
+                defaultValue={selectedSentiments}
+                placeholder="Select sentiments"
+                maxCount={3}
+                className="w-full block"
               />
             </div>
-          </CollapsibleContent>
-        </Collapsible>
+            
+            {/* Category Filter */}
+            <div className="flex flex-col space-y-2 w-full">
+              <label className="text-sm font-medium text-foreground">Category</label>
+              <MultiSelect
+                options={categoryOptions}
+                onValueChange={setSelectedCategories}
+                defaultValue={selectedCategories}
+                placeholder="Select categories"
+                maxCount={4}
+                className="w-full"
+              />
+            </div>
+            
+            {/* Products Filter */}
+            <div className="flex flex-col space-y-2 w-full">
+              <label className="text-sm font-medium text-foreground">Products</label>
+              <MultiSelect
+                options={productOptions}
+                onValueChange={setSelectedProducts}
+                defaultValue={selectedProducts}
+                placeholder="Select products"
+                maxCount={4}
+                className="w-full"
+              />
+            </div>
 
+            {/* Real-time Thinking Toggle */}
+            <div className="flex flex-col space-y-2 w-full pt-4 border-t border-border">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-foreground">Real-time Thinking</label>
+                <button
+                  onClick={() => setUseStreamingThinking(!useStreamingThinking)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    useStreamingThinking ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      useStreamingThinking ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Show AI's thinking process in real-time as it analyzes your question
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        {/* Sidebar Footer */}
+        <div className="p-4 border-t border-border bg-muted/30">
+          <div className="flex items-center justify-between gap-3">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="flex-1"
+              onClick={() => {
+                setSelectedDataset('2025-05-07 Data')
+                setSelectedResponseFormat(AmaResponseFormat.JSON)
+                setTimeRange('all-time')
+                setSelectedSentiments(['positive', 'neutral', 'negative'])
+                setSelectedCategories(['Customer Experience', 'service', 'features', 'pricing', 'support'])
+                setSelectedProducts(['cards', 'loans', 'savings', 'investment'])
+              }}
+            >
+              Reset All
+            </Button>
+          </div>
+        </div>
       </div>
 
-      {/* Chat Interface */}
-      <div className="flex-1 flex flex-col">
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col h-full min-h-0">
+        {/* Chat Header */}
+        <div className="sticky top-0 z-20 bg-background border-b border-border/40">
+          <div className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center">
+                <Bot className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              </div>
+              <h1 className="font-medium text-foreground">AMA</h1>
+            </div>
+          </div>
+
+          {/* Settings Panel */}
+          <Collapsible open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+            <CollapsibleContent className="border-b border-border/40">
+              <div className="p-4 bg-muted/30">
+                <ChatSettings
+                  settings={chatSettings}
+                  onSettingsChange={setChatSettings}
+                />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+        </div>
+
+        {/* Chat Interface */}
+        <div className="flex-1 flex flex-col min-h-0">
         {/* Messages Container */}
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-y-auto">
           {messages.length > 0 ? (
             <ChatMessages messages={messages}>
-              <div className="space-y-6 overflow-visible pb-32 pt-8 px-6 max-w-6xl mx-auto">
+              <div className="space-y-6 pb-32 pt-8 px-6 max-w-6xl mx-auto">
                 {messages.map((message, index) => (
                   <AmaMessageComponent key={message.id || index} message={message} />
                 ))}
@@ -1148,25 +1278,75 @@ export function ChatInterface({
                 )}
                 
                 {/* Regular loading state */}
-                {!useStreamingThinking && chatMutation.isPending && (
+                {!useStreamingThinking && (chatMutation.isPending) && (
                   <div className="flex justify-center py-2">
-                    <div className="animate-pulse text-muted-foreground">Thinking...</div>
+                    <div className="animate-pulse text-muted-foreground">
+                      {'Thinking...'}
+                    </div>
                   </div>
                 )}
               </div>
             </ChatMessages>
           ) : (
-            <div className="flex-1 flex items-center justify-center pb-24">
-              <div className="text-center">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center mb-4 mx-auto">
-                  <Bot className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+            <div className="flex-1 overflow-y-auto pb-24">
+              <div className="max-w-6xl mx-auto px-6 py-8">
+                {/* Welcome Section */}
+                <div className="text-center mb-8">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center mb-4 mx-auto">
+                    <Bot className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <h2 className="text-xl font-semibold text-foreground mb-2">
+                    Ask me anything
+                  </h2>
+                  <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
+                    I can help you analyze data, answer questions, and provide insights. What would you like to explore?
+                  </p>
                 </div>
-                <h2 className="text-xl font-semibold text-foreground mb-2">
-                  Ask me anything
-                </h2>
-                <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                  I can help you analyze data, answer questions, and provide insights. What would you like to explore?
-                </p>
+
+                {/* Dataset Charts */}
+                {chartsData && chartsData.success ? (
+                  <DatasetCharts
+                    sentimentData={chartsData.sentiment_distribution}
+                    categoryData={chartsData.top_categories}
+                    productData={chartsData.top_products}
+                    totalRows={chartsData.total_rows}
+                    loading={chartsLoading}
+                    error={chartsError?.message || chartsData.error}
+                  />
+                ) : chartsLoading ? (
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Dataset Overview</h2>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                          Loading dataset statistics...
+                        </p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="bg-white dark:bg-gray-900 rounded-xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm min-h-[400px] flex items-center justify-center">
+                          <div className="flex items-center gap-3">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                            <span className="text-gray-600 dark:text-gray-400">Loading chart...</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-6">
+                    <div className="flex items-center gap-3">
+                      <div className="text-yellow-600">⚠️</div>
+                      <div>
+                        <h3 className="font-medium text-yellow-900 dark:text-yellow-100">Charts Unavailable</h3>
+                        <p className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                          {chartsError?.message || chartsData?.error || 'Unable to load dataset charts at this time.'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1193,228 +1373,8 @@ export function ChatInterface({
             </ChatForm>
           </div>
         </div>
+        </div>
       </div>
-
-      {/* Right Overlay Filters Panel */}
-      {isFiltersOpen && (
-        <>
-          {/* Backdrop */}
-          <div 
-            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40"
-            onClick={() => setIsFiltersOpen(false)}
-          />
-          
-          {/* Filters Panel */}
-          <div className="fixed top-0 right-0 h-full w-80 bg-background border-l border-border shadow-xl z-50 flex flex-col">
-            {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">Filters</h2>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsFiltersOpen(false)}
-                className="h-8 w-8 p-0"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            
-            {/* Content */}
-            <div className="flex-1 overflow-y-auto p-4">
-              <div className="space-y-6">
-                {/* Model Selection */}
-                <div className="space-y-3">
-                  <label className="text-sm font-medium text-foreground">AI Model</label>
-                  <Select
-                    value={chatSettings.model}
-                    onValueChange={(value) => setChatSettings(prev => ({ ...prev, model: value as AmaModelProvider }))}
-                    disabled={modelsLoading || chatMutation.isPending}
-                  >
-                    <SelectTrigger className="w-full h-9">
-                      <SelectValue placeholder="Select AI model" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {modelsData?.data?.map((model: any) => (
-                        <SelectItem key={model.value} value={model.value}>
-                          <span className="text-sm">{model.label}</span>
-                        </SelectItem>
-                      )) || (
-                        // Fallback options if API data isn't available
-                        <>
-                          <SelectItem value={AmaModelProvider.GEMINI}>Gemini</SelectItem>
-                          <SelectItem value={AmaModelProvider.CLAUDE}>Claude</SelectItem>
-                          <SelectItem value={AmaModelProvider.GPT4}>GPT-4</SelectItem>
-                        </>
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Dataset Selection */}
-                <div className="space-y-3">
-                  <label className="text-sm font-medium text-foreground">Dataset</label>
-                  <Select
-                    value={selectedDataset}
-                    onValueChange={setSelectedDataset}
-                    disabled={datasetsLoading || chatMutation.isPending}
-                  >
-                    <SelectTrigger className="w-full h-9">
-                      <SelectValue placeholder="Select dataset" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {datasetsData?.datasets?.map((dataset: string) => (
-                        <SelectItem key={dataset} value={dataset}>
-                          <span className="text-sm">{dataset}</span>
-                        </SelectItem>
-                      )) || (
-                        // Fallback options if API data isn't available
-                        <>
-                          <SelectItem value="2025-06-25 Data (SC)">2025-06-25 Data (SC)</SelectItem>
-                          <SelectItem value="2025-06-25 Data (HSBC)">2025-06-25 Data (HSBC)</SelectItem>
-                          <SelectItem value="2025-06-25 Data (BOC)">2025-06-25 Data (BOC)</SelectItem>
-                          <SelectItem value="2025-06-25 Data (BAE)">2025-06-25 Data (BAE)</SelectItem>
-                          <SelectItem value="2025-06-25 Data (DBS)">2025-06-25 Data (DBS)</SelectItem>
-                          <SelectItem value="2025-06-25 Data (Citi)">2025-06-25 Data (Citi)</SelectItem>
-                        </>
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Response Format Selection */}
-                <div className="space-y-3">
-                  <label className="text-sm font-medium text-foreground">Response Format</label>
-                  <Select
-                    value={selectedResponseFormat}
-                    onValueChange={(value) => setSelectedResponseFormat(value as AmaResponseFormat)}
-                    disabled={chatMutation.isPending}
-                  >
-                    <SelectTrigger className="w-full h-9">
-                      <SelectValue placeholder="Select response format" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={AmaResponseFormat.JSON}>
-                        <span className="text-sm">JSON (Structured)</span>
-                      </SelectItem>
-                      <SelectItem value={AmaResponseFormat.TEXT}>
-                        <span className="text-sm">Text (Natural)</span>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Time Range Filter */}
-                <div className="space-y-3">
-                  <label className="text-sm font-medium text-foreground">Time Range</label>
-                  <Select value={timeRange} onValueChange={setTimeRange}>
-                    <SelectTrigger className="w-full h-9">
-                      <SelectValue placeholder="Select time range" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="30-days">Last 30 days</SelectItem>
-                      <SelectItem value="60-days">Last 60 days</SelectItem>
-                      <SelectItem value="90-days">Last 90 days</SelectItem>
-                      <SelectItem value="all-time">All time</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                
-                {/* Sentiment Filter */}
-                <div className="flex flex-col space-y-2 w-full">
-                  <label className="text-sm font-medium text-foreground">Sentiment</label>
-                  <MultiSelect
-                    options={sentimentOptions}
-                    onValueChange={setSelectedSentiments}
-                    defaultValue={selectedSentiments}
-                    placeholder="Select sentiments"
-                    maxCount={3}
-                    className="w-full block"
-                  />
-                </div>
-                
-                {/* Category Filter */}
-                <div className="flex flex-col space-y-2 w-full">
-                  <label className="text-sm font-medium text-foreground">Category</label>
-                  <MultiSelect
-                    options={categoryOptions}
-                    onValueChange={setSelectedCategories}
-                    defaultValue={selectedCategories}
-                    placeholder="Select categories"
-                    maxCount={4}
-                    className="w-full"
-                  />
-                </div>
-                
-                {/* Products Filter */}
-                <div className="flex flex-col space-y-2 w-full">
-                  <label className="text-sm font-medium text-foreground">Products</label>
-                  <MultiSelect
-                    options={productOptions}
-                    onValueChange={setSelectedProducts}
-                    defaultValue={selectedProducts}
-                    placeholder="Select products"
-                    maxCount={4}
-                    className="w-full"
-                  />
-                </div>
-
-                {/* Real-time Thinking Toggle */}
-                <div className="flex flex-col space-y-2 w-full pt-4 border-t border-border">
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium text-foreground">Real-time Thinking</label>
-                    <button
-                      onClick={() => setUseStreamingThinking(!useStreamingThinking)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        useStreamingThinking ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          useStreamingThinking ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Show AI's thinking process in real-time as it analyzes your question
-                  </p>
-                </div>
-              </div>
-            </div>
-            
-            {/* Footer */}
-            <div className="p-4 border-t border-border bg-muted/30">
-              <div className="flex items-center justify-between gap-3">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="flex-1"
-                  onClick={() => {
-                    setSelectedDataset('2025-06-25 Data (SC)')
-                    setSelectedResponseFormat(AmaResponseFormat.JSON)
-                    setTimeRange('all-time')
-                    setSelectedSentiments(['positive', 'neutral', 'negative'])
-                    setSelectedCategories(['service', 'features', 'pricing', 'support'])
-                    setSelectedProducts(['cards', 'loans', 'savings', 'investment'])
-                  }}
-                >
-                  Reset All
-                </Button>
-                <Button 
-                  size="sm" 
-                  className="flex-1"
-                  onClick={() => {
-                    // Apply filters logic here
-                    setIsFiltersOpen(false)
-                  }}
-                >
-                  Apply Filters
-                </Button>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
     </div>
   )
 }

@@ -6,7 +6,9 @@ import {
   AmaResponse,
   ModelsResponse,
   ResponseFormatsResponse,
-  DatasetsResponse
+  DatasetsResponse,
+  ChartFilters,
+  DatasetChartsResponse
 } from './ama.types'
 
 class AmaApiService extends ApiService {
@@ -22,53 +24,90 @@ class AmaApiService extends ApiService {
     return this.post<AmaResponse, AskQuestionRequest>('ama/ask', request)
   }
 
-  async chat(request: ChatRequest): Promise<AmaResponse> {
-    return this.post<AmaResponse, ChatRequest>('ama/chat', request)
-  }
+  // async chat(request: ChatRequest): Promise<AmaResponse> {
+  //   return this.post<AmaResponse, ChatRequest>('ama/chatting', request)
+  // }
 
   async getAvailableModels(): Promise<ModelsResponse> {
-    return this.get<ModelsResponse>('ama/models')
-  }
-
-  async getResponseFormats(): Promise<ResponseFormatsResponse> {
-    return this.get<ResponseFormatsResponse>('ama/response-formats')
-  }
-
-  async getAvailableDatasets(): Promise<DatasetsResponse> {
-    return this.get<DatasetsResponse>('ama/datasets')
-  }
-
-  async getThinking(request: ChatRequest): Promise<{ success: boolean; thinking?: string; error?: string; processingTime?: number; model?: string }> {
-    // Use the POC API directly for thinking-only requests
-    const response = await fetch('http://localhost:8502/api/thinking', {
-      method: 'POST',
+    const response = await fetch('http://localhost:8502/api/models', {
       headers: {
-        'Content-Type': 'application/json',
         'Authorization': 'Bearer cmrs2024',
       },
-      body: JSON.stringify({
-        question: request.question,
-        history: request.history || [],
-        model: request.model,
-        context: {
-          ...request.context,
-          filters: {
-            dataset: '[Legacy] 2025-05-07 Data', // Default dataset for now
-            responseFormat: request.responseFormat,
-            timeRange: 'all-time',
-            sentiments: ['positive', 'neutral', 'negative']
-          }
-        },
-        tenantId: 'test-tenant',
-        userId: 'test-user',
-      }),
     })
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`)
     }
 
-    return response.json()
+    const data = await response.json()
+    return { data: data.models || [] }
+  }
+
+  async getResponseFormats(): Promise<ResponseFormatsResponse> {
+    // Return static response formats since they're not dynamic
+    return {
+      data: [
+        { value: 'JSON', label: 'JSON (Structured)' },
+        { value: 'TEXT', label: 'Text (Natural)' }
+      ]
+    }
+  }
+
+  async getAvailableDatasets(): Promise<DatasetsResponse> {
+    const response = await fetch('http://localhost:8502/api/datasets', {
+      headers: {
+        'Authorization': 'Bearer cmrs2024',
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    return { datasets: data.datasets || [] }
+  }
+
+
+  async chat(request: ChatRequest): Promise<AmaResponse> {
+    return this.post<AmaResponse, ChatRequest>('ama/chat-streamlit-compatible', request)
+  }
+
+  async getThinking(request: ChatRequest): Promise<{ success: boolean; thinking?: string; error?: string; processingTime?: number; model?: string }> {
+    return this.post<{ success: boolean; thinking?: string; error?: string; processingTime?: number; model?: string }, ChatRequest>('ama/thinking', request)
+  }
+
+  async generateSummary(request: {
+    answersData: string;
+    originalQuery: string;
+    model: string;
+  }): Promise<{ success: boolean; header?: string; footer?: string; error?: string; processingTime?: number; model?: string }> {
+    // Use the backend API for enhanced summary generation
+    return this.post<{ success: boolean; header?: string; footer?: string; error?: string; processingTime?: number; model?: string }, any>('ama/generate-summary', request)
+  }
+
+  async generateStructuredText(request: {
+    header: string;
+    footer: string;
+    answersData: string;
+    model: string;
+  }): Promise<{ success: boolean; text?: string; error?: string; processingTime?: number; model?: string }> {
+    // Use the backend API for enhanced structured text generation
+    return this.post<{ success: boolean; text?: string; error?: string; processingTime?: number; model?: string }, any>('ama/generate-structured-text', request)
+  }
+
+  async getDatasetCharts(filters: ChartFilters): Promise<DatasetChartsResponse> {
+    // Use the backend API for dataset charts
+    return this.post<DatasetChartsResponse, { dataset: string; filters?: any }>('ama/dataset-charts', {
+      dataset: filters.dataset,
+      filters: {
+        dataset: filters.dataset,
+        timeRange: filters.timeRange || 'all-time',
+        sentiments: filters.sentiments || [],
+        categories: filters.categories || [],
+        products: filters.products || []
+      }
+    })
   }
 }
 
