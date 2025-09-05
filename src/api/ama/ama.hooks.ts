@@ -111,3 +111,125 @@ export const useDatasetChartsQuery = (filters: ChartFilters, options?: any) => {
     ...options,
   })
 }
+
+export const useUIDLookupQuery = (uids: string[], dataset: string, options?: any) => {
+  return useQuery({
+    queryKey: ['uid-lookup', uids, dataset],
+    queryFn: () => amaApiService.lookupUIDs(uids, dataset),
+    enabled: uids.length > 0,
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    retry: 1,
+    ...options,
+  })
+}
+
+// Streaming Thinking Hook
+export interface StreamingThinkingEvent {
+  type: 'thinking_title' | 'complete' | 'error'
+  content: string
+  processingTime?: number
+  thoughts?: number
+  answers?: number
+}
+
+export interface StreamingThinkingCallbacks {
+  onThinkingTitle?: (title: string) => void
+  onComplete?: (data: { processingTime?: number; thoughts?: number; answers?: number }) => void
+  onError?: (error: string) => void
+}
+
+export const useStreamingThinking = () => {
+  const startStreaming = (
+    request: ChatRequest,
+    callbacks: StreamingThinkingCallbacks
+  ) => {
+    let eventSource: EventSource | null = null
+
+    const cleanup = () => {
+      if (eventSource) {
+        eventSource.close()
+        eventSource = null
+      }
+    }
+
+    // Create a URL with the request data as query parameters for SSE
+    // Since SSE only supports GET requests, we need to use a different approach
+    // We'll use fetch with streaming instead
+    const startStream = async () => {
+      try {
+        const response = await fetch('/api/ama/thinking/stream', {
+          method: 'POST', // Backend expects POST but will proxy to SSE
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+          },
+          body: JSON.stringify(request),
+        })
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`)
+        }
+
+        const reader = response.body?.getReader()
+        if (!reader) {
+          throw new Error('Response body is not readable')
+        }
+
+        const processStream = async () => {
+          try {
+            while (true) {
+              const { done, value } = await reader.read()
+              if (done) break
+
+              const text = new TextDecoder().decode(value)
+              const lines = text.split('\n')
+
+              for (const line of lines) {
+                if (line.startsWith('data: ')) {
+                  try {
+                    const eventData = JSON.parse(line.substring(6)) as StreamingThinkingEvent
+                    
+                    switch (eventData.type) {
+                      case 'thinking_title':
+                        callbacks.onThinkingTitle?.(eventData.content)
+                        break
+                      case 'complete':
+                        callbacks.onComplete?.({
+                          processingTime: eventData.processingTime,
+                          thoughts: eventData.thoughts,
+                          answers: eventData.answers,
+                        })
+                        return // End streaming
+                      case 'error':
+                        callbacks.onError?.(eventData.content)
+                        return // End streaming
+                    }
+                  } catch (parseError) {
+                    console.error('Failed to parse SSE event:', parseError)
+                  }
+                }
+              }
+            }
+          } catch (error) {
+            console.error('Error processing stream:', error)
+            callbacks.onError?.(error instanceof Error ? error.message : 'Unknown streaming error')
+          } finally {
+            reader.releaseLock()
+          }
+        }
+
+        processStream()
+      } catch (error) {
+        console.error('Error starting thinking stream:', error)
+        callbacks.onError?.(error instanceof Error ? error.message : 'Unknown error')
+      }
+    }
+
+    startStream()
+
+    return cleanup
+  }
+
+  return { startStreaming }
+}

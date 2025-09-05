@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import { useState } from 'react'
 import {
   Table,
   TableBody,
@@ -8,8 +8,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
-import { ChevronRight, Eye, FileText } from 'lucide-react'
+import { ChevronRight, Eye, FileText, Loader2 } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { useUIDLookupQuery } from '@/api/ama/ama.hooks'
 
 interface UIDTableData {
   uid: string;
@@ -33,9 +34,10 @@ interface DataTableProps {
   title?: string
   maxRows?: number
   enableUIDLookup?: boolean
+  dataset?: string
 }
 
-export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false }: DataTableProps) {
+export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, dataset = '2025-05-07 Data' }: DataTableProps) {
   // Convert single object to array
   const tableData = Array.isArray(data) ? data : [data]
   
@@ -43,16 +45,75 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false }
     return null
   }
 
-  // UID Lookup Component
-  const UIDDataTable = ({ uids }: { uids: string[] }) => {
+  // UID Lookup Component with real data fetching
+  const UIDDataTable = ({ uids, dataset }: { uids: string[], dataset: string }) => {
+    const { data: uidData, isLoading, error } = useUIDLookupQuery(uids, dataset)
+    
+    if (isLoading) {
+      return (
+        <div className="text-center py-6 text-gray-500 dark:text-gray-400">
+          <Loader2 className="h-6 w-6 mx-auto mb-3 animate-spin" />
+          <p className="text-sm">Loading data for {uids.length} UID{uids.length !== 1 ? 's' : ''}...</p>
+        </div>
+      )
+    }
+    
+    if (error) {
+      return (
+        <div className="text-center py-6 text-red-500 dark:text-red-400">
+          <FileText className="h-8 w-8 mx-auto mb-3 opacity-50" />
+          <p className="text-sm font-medium mb-2">Error Loading Data</p>
+          <p className="text-xs text-red-400 dark:text-red-500 max-w-md mx-auto">
+            Failed to load data for UIDs: {uids.join(', ')}
+          </p>
+        </div>
+      )
+    }
+    
+    if (!uidData?.success || !uidData?.data || uidData.data.length === 0) {
+      return (
+        <div className="text-center py-6 text-gray-500 dark:text-gray-400">
+          <FileText className="h-8 w-8 mx-auto mb-3 opacity-50" />
+          <p className="text-sm font-medium mb-2">No Data Found</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 max-w-md mx-auto">
+            No data found for UIDs: {uids.join(', ')}
+          </p>
+        </div>
+      )
+    }
+    
+    // Render the actual data in a table
+    const rowData = uidData.data
+    const columns = Object.keys(rowData[0] || {})
+    
     return (
-      <div className="text-center py-6 text-gray-500 dark:text-gray-400">
-        <FileText className="h-8 w-8 mx-auto mb-3 opacity-50" />
-        <p className="text-sm font-medium mb-2">UID Lookup Not Available</p>
-        <p className="text-xs text-gray-400 dark:text-gray-500 max-w-md mx-auto">
-          Referenced UIDs: {uids.join(', ')}<br />
-          <span className="italic">Backend UID lookup service has been disabled</span>
-        </p>
+      <div className="border rounded-lg overflow-hidden">
+        <div className="max-h-64 overflow-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {columns.map((column) => (
+                  <TableHead key={column} className="font-medium text-xs">
+                    {column.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rowData.map((row: any, index: number) => (
+                <TableRow key={index}>
+                  {columns.map((column) => (
+                    <TableCell key={column} className="font-mono text-xs max-w-xs">
+                      <div className="truncate" title={String(row[column] || '')}>
+                        {String(row[column] || '')}
+                      </div>
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </div>
     )
   }
@@ -93,7 +154,7 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false }
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="mt-3">
-              <UIDDataTable uids={validUIDs} />
+              <UIDDataTable uids={validUIDs} dataset={dataset} />
             </div>
           </CollapsibleContent>
         </Collapsible>

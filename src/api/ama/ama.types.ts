@@ -1,8 +1,6 @@
 export enum AmaModelProvider {
-  GEMINI = 'gemini-2.5-pro',
+  GEMINI25PRO = 'gemini-2.5-pro',
   OPENAI = 'o3-mini',
-  GROQ_LLAMA = 'meta-llama/llama-4-scout-17b-16e-instruct',
-  GROQ_DEEPSEEK = 'deepseek-r1-distill-qwen-32b'
 }
 
 export enum AmaResponseFormat {

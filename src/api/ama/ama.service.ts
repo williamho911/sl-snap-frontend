@@ -97,8 +97,9 @@ class AmaApiService extends ApiService {
   }
 
   async getDatasetCharts(filters: ChartFilters): Promise<DatasetChartsResponse> {
-    // Use the backend API for dataset charts
-    return this.post<DatasetChartsResponse, { dataset: string; filters?: any }>('ama/dataset-charts', {
+    console.log('🔍 Frontend: Sending chart request with filters:', filters)
+    
+    const requestBody = {
       dataset: filters.dataset,
       filters: {
         dataset: filters.dataset,
@@ -107,7 +108,31 @@ class AmaApiService extends ApiService {
         categories: filters.categories || [],
         products: filters.products || []
       }
-    })
+    }
+    
+    console.log('📤 Frontend: Request body:', requestBody)
+    
+    // Use the backend API for dataset charts
+    const response = await this.post<DatasetChartsResponse, { dataset: string; filters?: any }>('ama/dataset-charts', requestBody)
+    
+    console.log('📥 Frontend: Response received:', response)
+    
+    return response
+  }
+
+  async lookupUIDs(uids: string[], dataset: string): Promise<any> {
+    console.log('🔍 Frontend: Looking up UIDs:', uids, 'in dataset:', dataset)
+    
+    const requestBody = {
+      uids: uids,
+      dataset: dataset
+    }
+    
+    const response = await this.post<any, { uids: string[]; dataset: string }>('ama/lookup-uids', requestBody)
+    
+    console.log('📥 Frontend: UID lookup response:', response)
+    
+    return response
   }
 }
 

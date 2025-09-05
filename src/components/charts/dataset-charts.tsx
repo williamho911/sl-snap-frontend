@@ -40,6 +40,14 @@ const ChartCard: React.FC<ChartCardProps> = ({ title, type, chartData, loading, 
     }
   }, [chartData, type])
 
+  // Calculate legend height based on number of items for pie charts
+  const legendHeight = useMemo(() => {
+    if (type !== 'pie') return 40
+    const itemCount = data.length
+    // Base height + extra space for each item beyond 5
+    return Math.max(40, 30 + Math.ceil(itemCount / 3) * 12)
+  }, [type, data.length])
+
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload
@@ -96,7 +104,7 @@ const ChartCard: React.FC<ChartCardProps> = ({ title, type, chartData, loading, 
   }
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-lg p-3 sm:p-4 border border-gray-200 dark:border-gray-700 shadow-sm min-h-[280px] sm:min-h-[320px] flex flex-col">
+    <div className="bg-white dark:bg-gray-900 rounded-lg p-3 sm:p-4 border border-gray-200 dark:border-gray-700 shadow-sm min-h-[300px] sm:min-h-[340px] flex flex-col">
       <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2 sm:mb-3 text-center">{title}</h3>
       <div className="flex-1">
         <ResponsiveContainer width="100%" height="100%">
@@ -138,9 +146,9 @@ const ChartCard: React.FC<ChartCardProps> = ({ title, type, chartData, loading, 
               <Pie
                 data={data}
                 cx="50%"
-                cy="45%"
-                outerRadius={70}
-                innerRadius={25}
+                cy={data.length > 6 ? "40%" : "45%"}
+                outerRadius={data.length > 6 ? 65 : 70}
+                innerRadius={data.length > 6 ? 20 : 25}
                 paddingAngle={1}
                 dataKey="value"
                 strokeWidth={0}
@@ -152,15 +160,19 @@ const ChartCard: React.FC<ChartCardProps> = ({ title, type, chartData, loading, 
               <Tooltip content={<CustomTooltip />} />
               <Legend 
                 verticalAlign="bottom" 
-                height={40}
-                wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }}
-                formatter={(value) => value.length > 20 ? value.substring(0, 17) + '...' : value}
+                height={legendHeight}
+                wrapperStyle={{ 
+                  fontSize: '9px', 
+                  paddingTop: '8px',
+                  lineHeight: '1.2'
+                }}
+                formatter={(value) => value.length > 18 ? value.substring(0, 15) + '...' : value}
               />
             </PieChart>
           )}
         </ResponsiveContainer>
       </div>
-      <div className="mt-2 text-center">
+      <div className={`text-center ${type === 'pie' && data.length > 6 ? 'mt-1' : 'mt-2'}`}>
         <span className="text-xs text-gray-600 dark:text-gray-400">
           Total: {chartData.total.toLocaleString()} items
         </span>

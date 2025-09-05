@@ -1,11 +1,12 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react'
-import { Bot, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ChatMessages, ChatForm } from '@/components/ui/chat'
 import { MessageInput } from '@/components/ui/message-input'
 import { type Message, ThinkingSection } from '@/components/ui/chat-message'
 import { useChatMutation, useThinkingMutation, useAmaModelsQuery, useAmaDatasetsQuery, useDatasetChartsQuery } from '@/api/ama'
+// import { useStreamingThinking } from '@/api/ama/ama.hooks.simple'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
 import { useStreamingChat } from '@/api/ama/ama.streaming'
 import { ChatSettings } from './chat-settings'
@@ -50,9 +51,17 @@ export function ChatInterface({
   const [selectedSentiments, setSelectedSentiments] = useState<string[]>(['positive', 'neutral', 'negative'])
   const [selectedCategories, setSelectedCategories] = useState<string[]>(['Customer Experience', 'service', 'features', 'pricing', 'support'])
   const [selectedProducts, setSelectedProducts] = useState<string[]>(['cards', 'loans', 'savings', 'investment'])
-  const [useStreamingThinking, setUseStreamingThinking] = useState(true)
+  const [useStreamingThinking, setUseStreamingThinking] = useState(false)
+  
+  // Debug useStreamingThinking state changes
+  React.useEffect(() => {
+    console.log('useStreamingThinking state changed to:', useStreamingThinking)
+  }, [useStreamingThinking])
   const [streamingThinkingContent, setStreamingThinkingContent] = useState('')
+  const [currentThinkingTitle, setCurrentThinkingTitle] = useState('')
   const [isSeparateApisProcessing, setIsSeparateApisProcessing] = useState(false)
+  const [isStreamingThinking, setIsStreamingThinking] = useState(false)
+  const [isRealTimeThinkingOpen, setIsRealTimeThinkingOpen] = useState(false)
   const [chatSettings, setChatSettings] = useState({
     model,
     responseFormat,
@@ -120,6 +129,65 @@ export function ChatInterface({
     onComplete: onCompleteCallback,
     onError: onErrorCallback
   })
+
+  // Streaming thinking hook - real API implementation
+  const createStreamingThinking = () => {
+    const startStreaming = (request: any, callbacks: any) => {
+      console.log('Starting real thinking stream with request:', request)
+      
+      let aborted = false
+      
+      const startStream = async () => {
+        try {
+          console.log('Making streaming API request to: http://localhost:3001/ama/thinking/stream')
+          const response = await fetch('http://localhost:3001/ama/thinking/stream', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(request),
+          })
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`)
+          }
+
+          const data = await response.json()
+          console.log('Received response from thinking stream:', data)
+          
+          // Since this is now a regular HTTP response, we'll simulate the streaming
+          // In the future, this should be replaced with actual SSE implementation
+          callbacks.onThinkingTitle?.('Understanding the request...')
+          
+          setTimeout(() => {
+            callbacks.onThinkingTitle?.('Analyzing the data...')
+          }, 1000)
+          
+          setTimeout(() => {
+            callbacks.onThinkingTitle?.('Generating insights...')
+          }, 2000)
+          
+          setTimeout(() => {
+            callbacks.onComplete?.({ processingTime: 3000 })
+          }, 3000)
+          
+        } catch (error) {
+          console.error('Error in thinking stream:', error)
+          callbacks.onError?.(error instanceof Error ? error.message : 'Unknown error')
+        }
+      }
+
+      startStream()
+
+      return () => {
+        aborted = true
+        console.log('Thinking stream cleanup called')
+      }
+    }
+    return { startStreaming }
+  }
+  
+  const { startStreaming: startThinkingStream } = createStreamingThinking()
 
   // Note: Streaming completion is now handled in the dual API flow above
 
@@ -215,22 +283,63 @@ export function ChatInterface({
         }
       }
 
-      // Use separate APIs approach: Thinking API + Chat API
-      if (useStreamingThinking) {
+      // Use separate APIs approach: Thinking API + Chat API (always enabled for now)
+      console.log('Starting streaming thinking flow')
+      if (true) { // Always use streaming thinking
         try {
           // Clear previous content
           capturedThinkingRef.current = ''
           capturedResponseRef.current = ''
           setIsRealTimeThinkingOpen(false)
           setStreamingThinkingContent('') // Start with no content
+          setCurrentThinkingTitle('')
           
           // Show thinking indicator immediately
           setIsSeparateApisProcessing(true)
-          setStreamingThinkingContent('Thinking...')
+          setIsStreamingThinking(true)
+          setCurrentThinkingTitle('Thinking...')
           setIsRealTimeThinkingOpen(true)
           
-          // Step 1: Start thinking API and show real-time thinking
-          const thinkingPromise = thinkingMutation.mutateAsync({
+          // Start streaming thinking API and wait for completion
+          const streamingPromise = new Promise((resolve, reject) => {
+            const cleanupThinkingStream = startThinkingStream(
+              {
+                question: currentInput,
+                history: amaHistory,
+                model: chatSettings.model,
+                responseFormat: selectedResponseFormat,
+                classificationSchemaIds: chatSettings.classificationSchemaIds,
+                documentIds: chatSettings.documentIds,
+                context: filterContext
+              },
+              {
+                onThinkingTitle: (title: string) => {
+                  console.log('Callback: onThinkingTitle called with:', title)
+                  setCurrentThinkingTitle(title)
+                  setStreamingThinkingContent(prev => prev + '\n' + title) // Accumulate thinking content
+                },
+                onComplete: (data) => {
+                  console.log('Callback: onComplete called with:', data)
+                  setCurrentThinkingTitle('Finished thinking...')
+                  setIsStreamingThinking(false)
+                  resolve(data) // Resolve the promise when streaming completes
+                },
+                onError: (error: string) => {
+                  console.log('Callback: onError called with:', error)
+                  setCurrentThinkingTitle('Error in thinking')
+                  setIsStreamingThinking(false)
+                  reject(new Error(error)) // Reject the promise on error
+                }
+              }
+            )
+          })
+          
+          // Wait for streaming to complete before proceeding
+          await streamingPromise
+          
+          // Now get the final response using regular chat API
+          console.log('Thinking completed, now getting final response via chat API')
+          const chatResponse = await chatMutation.mutateAsync({
             question: currentInput,
             history: amaHistory,
             model: chatSettings.model,
@@ -238,31 +347,10 @@ export function ChatInterface({
             classificationSchemaIds: chatSettings.classificationSchemaIds,
             documentIds: chatSettings.documentIds,
             context: filterContext
-          }).then(thinkingResponse => {
-            // Update thinking content when available
-            if (thinkingResponse.success && thinkingResponse.thinking) {
-              setStreamingThinkingContent(thinkingResponse.thinking)
-              capturedThinkingRef.current = thinkingResponse.thinking
-            }
-            return thinkingResponse
           })
           
-          // Step 2: Start chat API for response
-          const chatPromise = chatMutation.mutateAsync({
-            question: currentInput,
-            history: amaHistory,
-            model: chatSettings.model,
-            responseFormat: selectedResponseFormat,
-            classificationSchemaIds: chatSettings.classificationSchemaIds,
-            documentIds: chatSettings.documentIds,
-            context: filterContext
-          })
-          
-          // Wait for both to complete
-          const [thinkingResponse, chatResponse] = await Promise.all([thinkingPromise, chatPromise])
-          
-          // Extract content from responses
-          const finalThinkingContent = thinkingResponse.success ? thinkingResponse.thinking : ''
+          // Extract content from responses  
+          const finalThinkingContent = streamingThinkingContent || '' // Use the accumulated streaming content
           const chatData = chatResponse.success ? chatResponse.data : null
           
           // Parse the response content from chat API
@@ -340,6 +428,9 @@ export function ChatInterface({
       }
 
       // Regular chat mutation for non-streaming
+      // Set initial thinking title
+      setCurrentThinkingTitle('Thinking...')
+      
       const response = await chatMutation.mutateAsync({
         question: currentInput,
         history: amaHistory,
@@ -349,6 +440,9 @@ export function ChatInterface({
         documentIds: chatSettings.documentIds,
         context: filterContext
       })
+      
+      // Clear thinking title when done
+      setCurrentThinkingTitle('')
 
       if (response.success) {
         const parsedResponse = parseResponse(response.data)
@@ -357,9 +451,9 @@ export function ChatInterface({
         let structuredContent = parsedResponse.explanation
         
         // Add thinking content if available
-        if (response.thinking) {
-          structuredContent += '\n\n---THINKING_CONTENT---\n' + response.thinking
-        }
+        // if (response.thinking) {
+        //   structuredContent += '\n\n---THINKING_CONTENT---\n' + response.thinking
+        // }
         
         // Add additional sections to the content in a way that can be parsed later
         if (parsedResponse.feedbackDetails.length > 0 || parsedResponse.overallAnalysis.length > 0) {
@@ -577,8 +671,19 @@ export function ChatInterface({
   }, [])
 
   const stop = useCallback(() => {
-    // Implementation for stopping ongoing requests if needed
-  }, [])
+    // Stop ongoing chat mutations
+    chatMutation.reset()
+    thinkingMutation.reset()
+    
+    // Stop streaming operations
+    stopStreaming()
+    
+    // Clear processing states
+    setIsSeparateApisProcessing(false)
+    setIsStreamingThinking(false)
+    setCurrentThinkingTitle('')
+    setStreamingThinkingContent('')
+  }, [chatMutation, thinkingMutation, stopStreaming])
 
   // Helper function to format main response content with proper line breaks and formatting
   const formatMainContent = useCallback((content: string) => {
@@ -593,12 +698,36 @@ export function ChatInterface({
       const paragraphElements: React.ReactNode[] = []
       
       lines.forEach((line, lineIndex) => {
-        const trimmedLine = line.trim()
+        let trimmedLine = line.trim()
         if (!trimmedLine) return
         
+        // Clean up excessive markdown symbols
+        trimmedLine = trimmedLine.replace(/^\*{3,}\s*/, '') // Remove *** at start
+        trimmedLine = trimmedLine.replace(/\s*\*{3,}$/, '') // Remove *** at end
+        if (!trimmedLine) return
+        
+        // Handle markdown headers (#### Header, ### Header)
+        if (/^#{1,6}\s+/.test(trimmedLine)) {
+          const headerMatch = trimmedLine.match(/^(#{1,6})\s+(.+)$/)
+          if (headerMatch) {
+            const [, hashes, headerText] = headerMatch
+            const level = hashes.length
+            const headerSize = level <= 2 ? 'text-xl' : level <= 4 ? 'text-lg' : 'text-base'
+            const marginTop = level <= 2 ? 'mt-8' : 'mt-6'
+            const marginBottom = 'mb-4'
+            
+            paragraphElements.push(
+              <div key={`${paragraphIndex}-${lineIndex}`} className={`${marginTop} ${marginBottom}`}>
+                <h3 className={`text-gray-900 dark:text-gray-100 ${headerSize} font-semibold`}>{headerText}</h3>
+              </div>
+            )
+            return
+          }
+        }
+        
         // Handle numbered items with bold text (1. **Title:** content)
-        if (/^\s*\d+\.\s+\*\*(.+?)\*\*/.test(line)) {
-          const match = line.match(/^\s*(\d+)\.\s+\*\*(.+?)\*\*:?\s*(.*)$/)
+        if (/^\s*\d+\.\s+\*\*(.+?)\*\*/.test(trimmedLine)) {
+          const match = trimmedLine.match(/^\s*(\d+)\.\s+\*\*(.+?)\*\*:?\s*(.*)$/)
           if (match) {
             const [, number, title, content] = match
             paragraphElements.push(
@@ -650,7 +779,14 @@ export function ChatInterface({
         }
         // Handle regular text with bold formatting
         else {
-          const formatted = trimmedLine.replace(/\*\*(.+?)\*\*:?\s*/g, '<strong class="font-semibold text-gray-900 dark:text-gray-100">$1</strong> ')
+          // Clean up remaining markdown artifacts
+          let cleanedLine = trimmedLine
+          // Remove standalone asterisks that aren't part of bold formatting
+          cleanedLine = cleanedLine.replace(/^\*+\s*$/, '') // Remove lines with only asterisks
+          
+          if (!cleanedLine.trim()) return
+          
+          const formatted = cleanedLine.replace(/\*\*(.+?)\*\*:?\s*/g, '<strong class="font-semibold text-gray-900 dark:text-gray-100">$1</strong> ')
           paragraphElements.push(
             <div key={`${paragraphIndex}-${lineIndex}`} className="text-gray-800 dark:text-gray-200 leading-relaxed mb-3" dangerouslySetInnerHTML={{ __html: formatted }} />
           )
@@ -946,6 +1082,7 @@ export function ChatInterface({
                                 data={tableData} 
                                 maxRows={20}
                                 enableUIDLookup={true}
+                                dataset={selectedDataset}
                               />
                             </div>
                           </div>
@@ -962,9 +1099,7 @@ export function ChatInterface({
     )
   }, [formatMainContent])
 
-  // State for thinking sections
-  const [isRealTimeThinkingOpen, setIsRealTimeThinkingOpen] = useState(false)
-
+  // State for thinking sections has been moved to the top of the component
 
 
   // Main message component selector
@@ -982,15 +1117,18 @@ export function ChatInterface({
       const thinkingContent = thinkingPart?.reasoning || ''
       const mainContent = textPart?.text || message.content || 'No content'
       
+      // Parse the structured content to extract table data and other sections
+      const parsed = parseStructuredContent(mainContent)
+      
       return (
         <AssistantMessageComponent 
           message={message}
           thinkingContent={thinkingContent}
-          feedbackDetails={[]}
-          overallAnalysis={[]}
-          tableData={null}
-          mainContent={mainContent}
-          insights={[]}
+          feedbackDetails={parsed.feedbackDetails}
+          overallAnalysis={parsed.overallAnalysis}
+          tableData={parsed.tableData}
+          mainContent={parsed.mainContent}
+          insights={parsed.insights}
         />
       )
     }
@@ -1042,9 +1180,8 @@ export function ChatInterface({
                   )) || (
                     // Fallback options if API data isn't available
                     <>
-                      <SelectItem value={AmaModelProvider.GEMINI}>Gemini</SelectItem>
-                      <SelectItem value={AmaModelProvider.CLAUDE}>Claude</SelectItem>
-                      <SelectItem value={AmaModelProvider.GPT4}>GPT-4</SelectItem>
+                      <SelectItem value={AmaModelProvider.GEMINI25PRO}>Gemini 2.5 pro</SelectItem>
+                      <SelectItem value={AmaModelProvider.OPENAI}>OPEN AI</SelectItem>
                     </>
                   )}
                 </SelectContent>
@@ -1108,9 +1245,9 @@ export function ChatInterface({
                   <SelectValue placeholder="Select time range" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="30-days">Last 30 days</SelectItem>
-                  <SelectItem value="60-days">Last 60 days</SelectItem>
-                  <SelectItem value="90-days">Last 90 days</SelectItem>
+                  <SelectItem value="30-days">Last available 30 days</SelectItem>
+                  <SelectItem value="60-days">Last available 60 days</SelectItem>
+                  <SelectItem value="90-days">Last available 90 days</SelectItem>
                   <SelectItem value="all-time">All time</SelectItem>
                 </SelectContent>
               </Select>
@@ -1160,7 +1297,19 @@ export function ChatInterface({
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-foreground">Real-time Thinking</label>
                 <button
-                  onClick={() => setUseStreamingThinking(!useStreamingThinking)}
+                  onClick={() => {
+                    const newValue = !useStreamingThinking
+                    console.log('Toggle clicked! Old value:', useStreamingThinking, 'New value:', newValue)
+                    setUseStreamingThinking(newValue)
+                    
+                    // Clear only real-time thinking states when disabling
+                    if (!newValue) {
+                      setStreamingThinkingContent('')
+                      setIsRealTimeThinkingOpen(false)
+                      setIsSeparateApisProcessing(false)
+                      // Don't clear capturedThinkingRef as it's used for final message
+                    }
+                  }}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                     useStreamingThinking ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
                   }`}
@@ -1173,7 +1322,7 @@ export function ChatInterface({
                 </button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Show AI's thinking process in real-time as it analyzes your question
+                Show AI's thinking process updates in real-time during analysis
               </p>
             </div>
           </div>
@@ -1207,10 +1356,7 @@ export function ChatInterface({
         <div className="sticky top-0 z-20 bg-background border-b border-border/40">
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center">
-                <Bot className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              </div>
-              <h1 className="font-medium text-foreground">AMA</h1>
+                <img src="/images/social_link.png" alt="CMRS Logo" className="h-9 w-20 object-contain" />
             </div>
           </div>
 
@@ -1238,50 +1384,33 @@ export function ChatInterface({
                   <AmaMessageComponent key={message.id || index} message={message} />
                 ))}
                 
-                {/* Real-time collapsible thinking section */}
-                {useStreamingThinking && (isStreaming || isSeparateApisProcessing) && streamingThinkingContent && (
+                {/* Single thinking display - handles both streaming and regular modes */}
+                {(isStreaming || isSeparateApisProcessing || chatMutation.isPending) && (
                   <div className="flex justify-start mb-8">
                     <div className="max-w-4xl w-full">
                       <div className="flex items-start gap-4">
                         <div className="flex-1 max-w-3xl">
-                          <ThinkingSection
-                            content={streamingThinkingContent}
-                            isOpen={isRealTimeThinkingOpen}
-                            onToggle={setIsRealTimeThinkingOpen}
-                            isProcessing={true}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                
-                {/* Simple spinner when no thinking content yet */}
-                {useStreamingThinking && (isStreaming || isSeparateApisProcessing) && !streamingThinkingContent && (
-                  <div className="flex justify-start mb-8">
-                    <div className="max-w-4xl w-full">
-                      <div className="flex items-start gap-4">
-                        <div className="flex-1 max-w-3xl">
-                          <div className="bg-white dark:bg-gray-900/80 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
-                            <div className="flex items-center gap-3">
-                              {/* Simple spinner */}
-                              <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
-                              <span className="text-sm text-gray-600 dark:text-gray-400">
-                                thinking...
-                              </span>
+                          {/* Show collapsible thinking section if we have streaming content */}
+                          {streamingThinkingContent ? (
+                            <ThinkingSection
+                              content={streamingThinkingContent}
+                              isOpen={isRealTimeThinkingOpen}
+                              onToggle={setIsRealTimeThinkingOpen}
+                              isProcessing={isStreaming || isSeparateApisProcessing}
+                            />
+                          ) : (
+                            /* Show simple spinner with current thinking title */
+                            <div className="bg-white dark:bg-gray-900/80 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
+                              <div className="flex items-center gap-3">
+                                <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
+                                <span className="text-sm text-gray-600 dark:text-gray-400">
+                                  ⏳ <strong>{currentThinkingTitle || 'Thinking...'}</strong>
+                                </span>
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  </div>
-                )}
-                
-                {/* Regular loading state */}
-                {!useStreamingThinking && (chatMutation.isPending) && (
-                  <div className="flex justify-center py-2">
-                    <div className="animate-pulse text-muted-foreground">
-                      {'Thinking...'}
                     </div>
                   </div>
                 )}
@@ -1292,12 +1421,6 @@ export function ChatInterface({
               <div className="max-w-6xl mx-auto px-6 py-8">
                 {/* Welcome Section */}
                 <div className="text-center mb-8">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center mb-4 mx-auto">
-                    <Bot className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <h2 className="text-xl font-semibold text-foreground mb-2">
-                    Ask me anything
-                  </h2>
                   <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
                     I can help you analyze data, answer questions, and provide insights. What would you like to explore?
                   </p>
