@@ -15,13 +15,14 @@ export const AMA_MODELS_QUERY_KEY = 'ama-models'
 export const AMA_RESPONSE_FORMATS_QUERY_KEY = 'ama-response-formats'
 export const AMA_DATASETS_QUERY_KEY = 'ama-datasets'
 
-export const useAmaModelsQuery = () => {
-  return useQuery<ModelsResponse>({
-    queryKey: [AMA_MODELS_QUERY_KEY],
-    queryFn: () => amaApiService.getAvailableModels(),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  })
-}
+// Commented out - using hardcoded model options from AmaModelProvider enum instead
+// export const useAmaModelsQuery = () => {
+//   return useQuery<ModelsResponse>({
+//     queryKey: [AMA_MODELS_QUERY_KEY],
+//     queryFn: () => amaApiService.getAvailableModels(),
+//     staleTime: 5 * 60 * 1000, // 5 minutes
+//   })
+// }
 
 export const useAmaResponseFormatsQuery = () => {
   return useQuery<ResponseFormatsResponse>({
@@ -119,6 +120,17 @@ export const useUIDLookupQuery = (uids: string[], dataset: string, options?: any
     enabled: uids.length > 0,
     staleTime: 2 * 60 * 1000, // 2 minutes
     retry: 1,
+    ...options,
+  })
+}
+
+export const useDatasetFiltersQuery = (datasetName: string, options?: any) => {
+  return useQuery<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[] }>({
+    queryKey: ['dataset-filters', datasetName],
+    queryFn: () => amaApiService.getDatasetFilters(datasetName),
+    enabled: !!datasetName,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 2,
     ...options,
   })
 }

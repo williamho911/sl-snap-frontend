@@ -37,7 +37,7 @@ interface DataTableProps {
   dataset?: string
 }
 
-export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, dataset = '2025-05-07 Data' }: DataTableProps) {
+export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, dataset = '2025-06-16 SC Data' }: DataTableProps) {
   // Convert single object to array
   const tableData = Array.isArray(data) ? data : [data]
   
@@ -104,8 +104,8 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
                 <TableRow key={index}>
                   {columns.map((column) => (
                     <TableCell key={column} className="font-mono text-xs max-w-xs">
-                      <div className="truncate" title={String(row[column] || '')}>
-                        {String(row[column] || '')}
+                      <div className="truncate" title={String(row[column] || '').replace(/::/g, ':')}>
+                        {String(row[column] || '').replace(/::/g, ':')}
                       </div>
                     </TableCell>
                   ))}
@@ -136,11 +136,11 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
               <span className="text-gray-500 dark:text-gray-400">Supporting Data for:</span>
             </p>
             <p className="text-gray-800 dark:text-gray-200 text-sm leading-relaxed italic">
-              "{item.answer}"
+              "{item.answer.replace(/::/g, ':')}"
             </p>
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
-            {validUIDs.length} UID{validUIDs.length !== 1 ? 's' : ''}
+            {validUIDs.length} row{validUIDs.length !== 1 ? 's' : ''}
           </div>
         </div>
         

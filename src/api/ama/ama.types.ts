@@ -1,6 +1,9 @@
 export enum AmaModelProvider {
   GEMINI25PRO = 'gemini-2.5-pro',
-  OPENAI = 'o3-mini',
+  GEMINI25FLASH = 'gemini-2.5-flash',
+  GPT5 = 'gpt-5',
+  GPT5MINI = 'gpt-5-mini',
+  GPT5NANO = 'gpt-5-nano'
 }
 
 export enum AmaResponseFormat {
@@ -83,9 +86,10 @@ export interface DatasetChartsResponse {
 }
 
 export interface ChartFilters {
-  dataset: string
+  dataset?: string
   timeRange?: string
   sentiments?: string[]
   categories?: string[]
   products?: string[]
+  brands?: string[]
 }

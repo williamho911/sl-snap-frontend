@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useAmaModelsQuery, useAmaResponseFormatsQuery } from '@/api/ama'
+import { useAmaResponseFormatsQuery } from '@/api/ama'
 import { useClassificationSchemaTreeQuery } from '@/api/classification-schema'
 import { AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
 
@@ -19,7 +19,18 @@ interface ChatSettingsProps {
 }
 
 export function ChatSettings({ settings, onSettingsChange }: ChatSettingsProps) {
-  const { data: modelsData, isLoading: modelsLoading } = useAmaModelsQuery()
+  // Use hardcoded model options instead of API call
+  const modelsData = {
+    data: [
+      { value: AmaModelProvider.GEMINI25PRO, label: 'Gemini 2.5 Pro' },
+      { value: AmaModelProvider.GEMINI25FLASH, label: 'Gemini 2.5 Flash' },
+      { value: AmaModelProvider.GPT5, label: 'GPT-5' },
+      { value: AmaModelProvider.GPT5MINI, label: 'GPT-5 Mini' },
+      { value: AmaModelProvider.GPT5NANO, label: 'GPT-5 Nano' }
+    ]
+  }
+  const modelsLoading = false
+  
   const { data: formatsData, isLoading: formatsLoading } = useAmaResponseFormatsQuery()
   const { data: classificationData, isLoading: classificationLoading } = useClassificationSchemaTreeQuery()
 

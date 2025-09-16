@@ -10,10 +10,13 @@ interface MarkdownRendererProps {
 }
 
 export function MarkdownRenderer({ children }: MarkdownRendererProps) {
+  // Apply :: cleanup right before rendering
+  const cleanedContent = children.replace(/::/g, ':');
+  
   return (
     <div className="space-y-3">
       <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
-        {children}
+        {cleanedContent}
       </Markdown>
     </div>
   )

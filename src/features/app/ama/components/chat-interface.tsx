@@ -5,7 +5,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChatMessages, ChatForm } from '@/components/ui/chat'
 import { MessageInput } from '@/components/ui/message-input'
 import { type Message, ThinkingSection } from '@/components/ui/chat-message'
-import { useChatMutation, useThinkingMutation, useAmaModelsQuery, useAmaDatasetsQuery, useDatasetChartsQuery } from '@/api/ama'
+import SmartChatMessage from '@/components/ui/SmartChatMessage'
+import { useChatMutation, useThinkingMutation, useDatasetChartsQuery, useDatasetFiltersQuery } from '@/api/ama'
 // import { useStreamingThinking } from '@/api/ama/ama.hooks.simple'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
 import { useStreamingChat } from '@/api/ama/ama.streaming'
@@ -26,7 +27,7 @@ export interface ChatInterfaceProps {
 
 export function ChatInterface({
   initialMessages = [],
-  model = AmaModelProvider.GEMINI,
+  model = AmaModelProvider.GEMINI25PRO,
   responseFormat = AmaResponseFormat.JSON,
   classificationSchemaIds = [],
   documentIds = [],
@@ -45,20 +46,23 @@ export function ChatInterface({
   const [messages, setMessages] = useState<Message[]>(convertToMessages(initialMessages))
   const [input, setInput] = useState('')
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [selectedDataset, setSelectedDataset] = useState('2025-05-07 Data')
+  const [selectedDataset, setSelectedDataset] = useState('2025-05-07 Data') // Fixed dataset, brands are now the primary filter
   const [selectedResponseFormat, setSelectedResponseFormat] = useState<AmaResponseFormat>(AmaResponseFormat.JSON)
   const [timeRange, setTimeRange] = useState('all-time')
   const [selectedSentiments, setSelectedSentiments] = useState<string[]>(['positive', 'neutral', 'negative'])
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(['Customer Experience', 'service', 'features', 'pricing', 'support'])
-  const [selectedProducts, setSelectedProducts] = useState<string[]>(['cards', 'loans', 'savings', 'investment'])
-  const [useStreamingThinking, setUseStreamingThinking] = useState(false)
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
+  const [selectedProducts, setSelectedProducts] = useState<string[]>([])
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([])
+  const [brandsInitialized, setBrandsInitialized] = useState(false)
+  const [filtersInitialized, setFiltersInitialized] = useState(false)
+  const [useStreamingThinking, setUseStreamingThinking] = useState(true) // Enable by default to avoid timeouts
   
-  // Debug useStreamingThinking state changes
-  React.useEffect(() => {
-    console.log('useStreamingThinking state changed to:', useStreamingThinking)
-  }, [useStreamingThinking])
+  // Ref to track dataset changes
+  const previousDatasetRef = React.useRef<string>()
   const [streamingThinkingContent, setStreamingThinkingContent] = useState('')
   const [currentThinkingTitle, setCurrentThinkingTitle] = useState('')
+  const [pendingThinkingTitles, setPendingThinkingTitles] = useState<string[]>([])
+  const [isProcessingTitleQueue, setIsProcessingTitleQueue] = useState(false)
   const [isSeparateApisProcessing, setIsSeparateApisProcessing] = useState(false)
   const [isStreamingThinking, setIsStreamingThinking] = useState(false)
   const [isRealTimeThinkingOpen, setIsRealTimeThinkingOpen] = useState(false)
@@ -71,21 +75,164 @@ export function ChatInterface({
 
   const chatMutation = useChatMutation()
   const thinkingMutation = useThinkingMutation()
-  const { data: modelsData, isLoading: modelsLoading } = useAmaModelsQuery()
-  const { data: datasetsData, isLoading: datasetsLoading } = useAmaDatasetsQuery()
+  
+  // Use hardcoded model options instead of API call
+  const modelsData = {
+    data: [
+      { value: AmaModelProvider.GEMINI25PRO, label: 'Gemini 2.5 Pro' },
+      { value: AmaModelProvider.GEMINI25FLASH, label: 'Gemini 2.5 Flash' },
+      { value: AmaModelProvider.GPT5, label: 'GPT-5' },
+      { value: AmaModelProvider.GPT5MINI, label: 'GPT-5 Mini' },
+      { value: AmaModelProvider.GPT5NANO, label: 'GPT-5 Nano' }
+    ]
+  }
+  const modelsLoading = false
+  
+  // Removed datasetsQuery since we now use a fixed dataset with brand filtering
+  
+  // Dataset filters query - fetch filter options for selected dataset
+  const { data: datasetFilters, isLoading: filtersLoading } = useDatasetFiltersQuery(selectedDataset)
+  
+  // Monitor filters loading state
+  React.useEffect(() => {
+    console.log('🔄 Filters loading state changed:', { filtersLoading, hasData: !!datasetFilters })
+  }, [filtersLoading, datasetFilters])
+  
+  // Monitor when brands are actually set and ready for UI
+  React.useEffect(() => {
+    console.log('🏷️ Brand state changed:', { 
+      selectedBrands, 
+      brandsInitialized,
+      hasDatasetFilters: !!datasetFilters?.brands
+    })
+  }, [selectedBrands, brandsInitialized, datasetFilters])
+  
+  // Debug useStreamingThinking state changes
+  React.useEffect(() => {
+    console.log('useStreamingThinking state changed to:', useStreamingThinking)
+  }, [useStreamingThinking])
+
+  // Reset filters when dataset changes or when new filter options are loaded
+  React.useEffect(() => {
+    console.log('useEffect triggered - datasetFilters:', !!datasetFilters, 'filtersLoading:', filtersLoading)
+    
+    if (datasetFilters && !filtersLoading && !filtersInitialized) {
+      console.log('✅ Filters API completed successfully. Setting brand defaults...', datasetFilters)
+      
+      // Check if dataset changed or if this is the first load (not yet initialized)
+      const isNewDataset = previousDatasetRef.current !== selectedDataset
+      const isFirstLoad = !filtersInitialized
+      
+      if (isNewDataset || isFirstLoad) {
+        console.log('Updating filters - isNewDataset:', isNewDataset, 'isFirstLoad:', isFirstLoad)
+        
+        // Update categories - preserve existing selections if they exist in new dataset
+        if (datasetFilters.categories) {
+          setSelectedCategories(prev => {
+            if (isFirstLoad) {
+              // First load: select no categories by default (user can choose what they need)
+              return []
+            } else {
+              // Dataset change: preserve valid selections
+              const validCategories = prev.filter(cat => 
+                datasetFilters.categories.includes(cat)
+              )
+              // If no valid categories remain, select all available
+              return validCategories.length > 0 ? validCategories : datasetFilters.categories
+            }
+          })
+        }
+        
+        // Update products - preserve existing selections if they exist in new dataset
+        if (datasetFilters.products) {
+          setSelectedProducts(prev => {
+            if (isFirstLoad) {
+              // First load: select no products by default (user can choose what they need)
+              return []
+            } else {
+              // Dataset change: preserve valid selections
+              const validProducts = prev.filter(prod => 
+                datasetFilters.products.includes(prod)
+              )
+              // If no valid products remain, select all available
+              return validProducts.length > 0 ? validProducts : datasetFilters.products
+            }
+          })
+        }
+        
+        // Update brands - preserve existing selections if they exist in new dataset
+        if (datasetFilters.brands) {
+          console.log('📋 Available brands from API:', datasetFilters.brands)
+          setSelectedBrands(prev => {
+            let newBrands: string[]
+            if (isFirstLoad) {
+              // First load: default to DBS brand if available, otherwise first brand
+              const defaultBrand = datasetFilters.brands.find(brand => brand === 'DBS') || datasetFilters.brands[0]
+              newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
+              console.log('🎯 Setting default brand for first load:', newBrands)
+            } else {
+              // Dataset change: preserve valid selections
+              const validBrands = prev.filter(brand => 
+                datasetFilters.brands.includes(brand)
+              )
+              // If no valid brands remain, default to DBS or first available brand
+              if (validBrands.length === 0) {
+                const defaultBrand = datasetFilters.brands.find(brand => brand === 'DBS') || datasetFilters.brands[0]
+                newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
+                console.log('🔄 Setting default brand for dataset change:', newBrands)
+              } else {
+                newBrands = validBrands
+                console.log('✨ Preserving valid brands:', newBrands)
+              }
+            }
+            
+            // Set the initialized flag after brands are set
+            console.log('🚀 Brands set, initializing UI in next tick...')
+            setTimeout(() => {
+              setBrandsInitialized(true)
+              console.log('✅ Brands initialized flag set to true')
+            }, 0)
+            return newBrands
+          })
+        }
+        
+        // Update the previous dataset reference
+        previousDatasetRef.current = selectedDataset
+        
+        // Mark filters as initialized to prevent multiple runs
+        setFiltersInitialized(true)
+      }
+    }
+  }, [datasetFilters, filtersLoading, selectedDataset, selectedCategories.length, selectedProducts.length, selectedBrands.length, filtersInitialized])
   
   // Chart data query - only fetch when no messages
   const shouldFetchCharts = messages.length === 0
-  const chartFilters = useMemo(() => ({
-    dataset: selectedDataset,
-    timeRange,
-    sentiments: selectedSentiments,
-    categories: selectedCategories,
-    products: selectedProducts
-  }), [selectedDataset, timeRange, selectedSentiments, selectedCategories, selectedProducts])
+  const chartFilters = useMemo(() => {
+    const filters: any = {
+      timeRange,
+      sentiments: selectedSentiments,
+    }
+    
+    // Only include categories if they are available in the dataset AND some are selected
+    if (datasetFilters?.categories && datasetFilters.categories.length > 0 && selectedCategories.length > 0) {
+      filters.categories = selectedCategories
+    }
+    
+    // Only include products if they are available in the dataset AND some are selected
+    if (datasetFilters?.products && datasetFilters.products.length > 0 && selectedProducts.length > 0) {
+      filters.products = selectedProducts
+    }
+    
+    // Only include brands if they are available in the dataset AND some are selected
+    if (datasetFilters?.brands && datasetFilters.brands.length > 0 && selectedBrands.length > 0) {
+      filters.brands = selectedBrands
+    }
+    
+    return filters
+  }, [timeRange, selectedSentiments, selectedCategories, selectedProducts, selectedBrands, datasetFilters])
   
   const { data: chartsData, isLoading: chartsLoading, error: chartsError } = useDatasetChartsQuery(chartFilters, {
-    enabled: shouldFetchCharts
+    enabled: shouldFetchCharts && !filtersLoading && datasetFilters !== null && brandsInitialized
   })
 
 
@@ -130,20 +277,22 @@ export function ChatInterface({
     onError: onErrorCallback
   })
 
-  // Streaming thinking hook - real API implementation
+  // Streaming thinking hook - real SSE implementation
   const createStreamingThinking = () => {
     const startStreaming = (request: any, callbacks: any) => {
       console.log('Starting real thinking stream with request:', request)
       
       let aborted = false
+      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
       
       const startStream = async () => {
         try {
-          console.log('Making streaming API request to: http://localhost:3001/ama/thinking/stream')
+          console.log('Making SSE streaming API request via NestJS backend: http://localhost:3001/ama/thinking/stream')
           const response = await fetch('http://localhost:3001/ama/thinking/stream', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              'Accept': 'text/plain',
             },
             body: JSON.stringify(request),
           })
@@ -152,24 +301,76 @@ export function ChatInterface({
             throw new Error(`HTTP error! status: ${response.status}`)
           }
 
-          const data = await response.json()
-          console.log('Received response from thinking stream:', data)
+          if (!response.body) {
+            throw new Error('No response body for streaming')
+          }
+
+          reader = response.body.getReader()
+          const decoder = new TextDecoder()
           
-          // Since this is now a regular HTTP response, we'll simulate the streaming
-          // In the future, this should be replaced with actual SSE implementation
-          callbacks.onThinkingTitle?.('Understanding the request...')
+          const processStream = async () => {
+            try {
+              while (true) {
+                const { done, value } = await reader!.read()
+                
+                if (done || aborted) {
+                  console.log('Stream completed or aborted')
+                  break
+                }
+                
+                const text = decoder.decode(value, { stream: true })
+                console.log('Raw SSE chunk received:', text)
+                const lines = text.split('\n')
+                
+                for (const line of lines) {
+                  if (line.trim()) {
+                    console.log('Processing line:', line)
+                  }
+                  
+                  if (line.startsWith('data: ')) {
+                    try {
+                      const jsonStr = line.substring(6)
+                      console.log('Parsing JSON:', jsonStr)
+                      const data = JSON.parse(jsonStr)
+                      console.log('Received SSE event:', data)
+                      
+                      switch (data.type) {
+                        case 'thinking_title':
+                          console.log('SSE: Thinking title event:', data.content)
+                          callbacks.onThinkingTitle?.(data.content)
+                          break
+                        case 'complete':
+                          console.log('SSE: Complete event received, calling onComplete callback')
+                          callbacks.onComplete?.(data)
+                          return
+                        case 'error':
+                          console.log('SSE: Error event received:', data.content)
+                          callbacks.onError?.(data.content)
+                          return
+                        default:
+                          console.log('Unknown SSE event type:', data.type)
+                      }
+                    } catch (e) {
+                      console.error('Failed to parse SSE data:', line, e)
+                    }
+                  }
+                }
+              }
+            } catch (error) {
+              if (!aborted) {
+                console.error('Error reading stream:', error)
+                callbacks.onError?.(error instanceof Error ? error.message : 'Stream reading error')
+              }
+            }
+          }
           
-          setTimeout(() => {
-            callbacks.onThinkingTitle?.('Analyzing the data...')
-          }, 1000)
+          await processStream()
           
-          setTimeout(() => {
-            callbacks.onThinkingTitle?.('Generating insights...')
-          }, 2000)
-          
-          setTimeout(() => {
-            callbacks.onComplete?.({ processingTime: 3000 })
-          }, 3000)
+          // Fallback: If stream ends without explicit complete event, trigger completion
+          console.log('Stream processing completed, triggering fallback complete event')
+          if (!aborted) {
+            callbacks.onComplete?.({ processingTime: 0, fallback: true })
+          }
           
         } catch (error) {
           console.error('Error in thinking stream:', error)
@@ -181,6 +382,9 @@ export function ChatInterface({
 
       return () => {
         aborted = true
+        if (reader) {
+          reader.cancel()
+        }
         console.log('Thinking stream cleanup called')
       }
     }
@@ -188,6 +392,29 @@ export function ChatInterface({
   }
   
   const { startStreaming: startThinkingStream } = createStreamingThinking()
+
+  // Process thinking title queue with delays
+  const processThinkingTitleQueue = useCallback(async (titles: string[]) => {
+    if (isProcessingTitleQueue || titles.length === 0) return
+    
+    setIsProcessingTitleQueue(true)
+    
+    for (const title of titles) {
+      setCurrentThinkingTitle(title)
+      // Wait 1.5 seconds before showing the next title
+      await new Promise(resolve => setTimeout(resolve, 1500))
+    }
+    
+    setIsProcessingTitleQueue(false)
+    setPendingThinkingTitles([]) // Clear the queue
+  }, [isProcessingTitleQueue])
+
+  // Effect to process pending titles
+  React.useEffect(() => {
+    if (pendingThinkingTitles.length > 0 && !isProcessingTitleQueue) {
+      processThinkingTitleQueue([...pendingThinkingTitles])
+    }
+  }, [pendingThinkingTitles, isProcessingTitleQueue, processThinkingTitleQueue])
 
   // Note: Streaming completion is now handled in the dual API flow above
 
@@ -198,20 +425,49 @@ export function ChatInterface({
     { label: 'Negative', value: 'negative' },
   ], [])
 
-  const categoryOptions = useMemo(() => [
-    { label: 'Customer Experience', value: 'Customer Experience' },
-    { label: 'Service Quality', value: 'service' },
-    { label: 'Product Features', value: 'features' },
-    { label: 'Pricing', value: 'pricing' },
-    { label: 'Customer Support', value: 'support' },
-  ], [])
+  const categoryOptions = useMemo(() => {
+    if (datasetFilters?.categories) {
+      return datasetFilters.categories.map(category => ({ 
+        label: category, 
+        value: category 
+      }))
+    }
+    // Fallback to hardcoded options
+    return [
+      { label: 'Customer Experience', value: 'Customer Experience' },
+      { label: 'Service Quality', value: 'service' },
+      { label: 'Product Features', value: 'features' },
+      { label: 'Pricing', value: 'pricing' },
+      { label: 'Customer Support', value: 'support' },
+    ]
+  }, [datasetFilters?.categories])
 
-  const productOptions = useMemo(() => [
-    { label: 'Credit Cards', value: 'cards' },
-    { label: 'Loans', value: 'loans' },
-    { label: 'Savings Accounts', value: 'savings' },
-    { label: 'Investment Products', value: 'investment' },
-  ], [])
+  const productOptions = useMemo(() => {
+    if (datasetFilters?.products) {
+      return datasetFilters.products.map(product => ({ 
+        label: product, 
+        value: product 
+      }))
+    }
+    // Fallback to hardcoded options
+    return [
+      { label: 'Credit Cards', value: 'cards' },
+      { label: 'Loans', value: 'loans' },
+      { label: 'Savings Accounts', value: 'savings' },
+      { label: 'Investment Products', value: 'investment' },
+    ]
+  }, [datasetFilters?.products])
+
+  const brandOptions = useMemo(() => {
+    if (datasetFilters?.brands) {
+      return datasetFilters.brands.map(brand => ({ 
+        label: brand, 
+        value: brand 
+      }))
+    }
+    // Fallback to empty array if no brands available
+    return []
+  }, [datasetFilters?.brands])
 
   // Helper function to extract bullet list data
   const extractBulletList = useCallback((data: unknown): string[] => {
@@ -270,17 +526,32 @@ export function ChatInterface({
         content: msg.content
       }))
 
-      // Include filter values in context
+      // Include filter values in context - only include filters that have available options
+      const filters: any = {
+        dataset: selectedDataset,
+        responseFormat: selectedResponseFormat,
+        timeRange,
+        sentiments: selectedSentiments,
+      }
+      
+      // Only include categories if they are available in the dataset AND some are selected
+      if (datasetFilters?.categories && datasetFilters.categories.length > 0 && selectedCategories.length > 0) {
+        filters.categories = selectedCategories
+      }
+      
+      // Only include products if they are available in the dataset AND some are selected
+      if (datasetFilters?.products && datasetFilters.products.length > 0 && selectedProducts.length > 0) {
+        filters.products = selectedProducts
+      }
+      
+      // Only include brands if they are available in the dataset AND some are selected
+      if (datasetFilters?.brands && datasetFilters.brands.length > 0 && selectedBrands.length > 0) {
+        filters.brands = selectedBrands
+      }
+
       const filterContext = {
         ...context,
-        filters: {
-          dataset: selectedDataset,
-          responseFormat: selectedResponseFormat,
-          timeRange,
-          sentiments: selectedSentiments,
-          categories: selectedCategories,
-          products: selectedProducts
-        }
+        filters
       }
 
       // Use separate APIs approach: Thinking API + Chat API (always enabled for now)
@@ -293,15 +564,19 @@ export function ChatInterface({
           setIsRealTimeThinkingOpen(false)
           setStreamingThinkingContent('') // Start with no content
           setCurrentThinkingTitle('')
+          setPendingThinkingTitles([]) // Clear any pending titles
+          setIsProcessingTitleQueue(false) // Reset queue processing
           
           // Show thinking indicator immediately
           setIsSeparateApisProcessing(true)
           setIsStreamingThinking(true)
-          setCurrentThinkingTitle('Thinking...')
+          setCurrentThinkingTitle('thinking...')
           setIsRealTimeThinkingOpen(true)
           
-          // Start streaming thinking API and wait for completion
-          const streamingPromise = new Promise((resolve, reject) => {
+          // Start thinking stream first and wait for completion
+          console.log('🚀 Starting thinking stream first')
+          
+          await new Promise((resolve, reject) => {
             const cleanupThinkingStream = startThinkingStream(
               {
                 question: currentInput,
@@ -315,8 +590,8 @@ export function ChatInterface({
               {
                 onThinkingTitle: (title: string) => {
                   console.log('Callback: onThinkingTitle called with:', title)
-                  setCurrentThinkingTitle(title)
-                  setStreamingThinkingContent(prev => prev + '\n' + title) // Accumulate thinking content
+                  // Add title to queue for delayed display
+                  setPendingThinkingTitles(prev => [...prev, title])
                 },
                 onComplete: (data) => {
                   console.log('Callback: onComplete called with:', data)
@@ -334,11 +609,8 @@ export function ChatInterface({
             )
           })
           
-          // Wait for streaming to complete before proceeding
-          await streamingPromise
-          
-          // Now get the final response using regular chat API
-          console.log('Thinking completed, now getting final response via chat API')
+          // Only after thinking stream completes, make the chat API call
+          console.log('🔄 Thinking stream completed, now making sequential chat API call to: chat-streamlit-compatible')
           const chatResponse = await chatMutation.mutateAsync({
             question: currentInput,
             history: amaHistory,
@@ -348,8 +620,9 @@ export function ChatInterface({
             documentIds: chatSettings.documentIds,
             context: filterContext
           })
+          console.log('✅ Chat API completed! Response:', chatResponse)
           
-          // Extract content from responses  
+          // Extract content from sequential API responses  
           const finalThinkingContent = streamingThinkingContent || '' // Use the accumulated streaming content
           const chatData = chatResponse.success ? chatResponse.data : null
           
@@ -402,7 +675,10 @@ export function ChatInterface({
             content: mainContent || finalThinkingContent || 'No content available',
             parts: messageParts,
             createdAt: new Date(),
-          }
+            // Store original response for GPT-5 Nano detection
+            originalResponse: chatData,
+            thinking: finalThinkingContent
+          } as Message & { originalResponse: any; thinking: string }
           
           setMessages(prev => [...prev, finalMessage])
           
@@ -429,7 +705,7 @@ export function ChatInterface({
 
       // Regular chat mutation for non-streaming
       // Set initial thinking title
-      setCurrentThinkingTitle('Thinking...')
+      setCurrentThinkingTitle('thinking...')
       
       const response = await chatMutation.mutateAsync({
         question: currentInput,
@@ -479,7 +755,10 @@ export function ChatInterface({
           role: 'assistant',
           content: structuredContent,
           createdAt: new Date(),
-        }
+          // Store original response for GPT-5 Nano detection
+          originalResponse: response.data,
+          thinking: undefined
+        } as Message & { originalResponse: any; thinking?: string }
         
         setMessages(prev => [...prev, assistantMessage])
       } else {
@@ -689,6 +968,19 @@ export function ChatInterface({
   const formatMainContent = useCallback((content: string) => {
     if (!content) return null
 
+    // EMERGENCY :: cleanup - remove all :: patterns at the start
+    content = content.replace(/::+/g, ':')
+                    .replace(/\s*::\s*/g, ': ')
+                    .replace(/([a-zA-Z])\s*::\s*/g, '$1: ')
+                    .replace(/([a-zA-Z])\s*::\s*([a-zA-Z])/g, '$1: $2')
+                    .replace(/^::\s*/g, '')
+                    .replace(/\s*::$/g, '')
+                    .replace(/Benefit Reduction::/g, 'Benefit Reduction:')
+                    .replace(/Inconsistent Benefit Application::/g, 'Inconsistent Benefit Application:')
+                    .replace(/Unfavorable Rates::/g, 'Unfavorable Rates:')
+                    .replace(/Specific Violation::/g, 'Specific Violation:')
+                    .replace(/Systemic Implication::/g, 'Systemic Implication:')
+
     // Split content into paragraphs and process each one
     const paragraphs = content.split(/\n\s*\n/)
     const formattedElements: React.ReactNode[] = []
@@ -701,9 +993,23 @@ export function ChatInterface({
         let trimmedLine = line.trim()
         if (!trimmedLine) return
         
-        // Clean up excessive markdown symbols
+        // Clean up excessive markdown symbols and formatting artifacts
         trimmedLine = trimmedLine.replace(/^\*{3,}\s*/, '') // Remove *** at start
         trimmedLine = trimmedLine.replace(/\s*\*{3,}$/, '') // Remove *** at end
+        trimmedLine = trimmedLine.replace(/^\-{2,}\s*/, '') // Remove -- at start
+        trimmedLine = trimmedLine.replace(/\s*\-{2,}$/, '') // Remove -- at end
+        // Comprehensive :: cleanup - remove all :: patterns
+        trimmedLine = trimmedLine.replace(/^::\s*/, '') // Remove :: at start
+        trimmedLine = trimmedLine.replace(/\s*::$/, '') // Remove :: at end
+        trimmedLine = trimmedLine.replace(/::$/g, ':') // Replace trailing :: with single :
+        trimmedLine = trimmedLine.replace(/\s*::\s*/g, ': ') // Replace :: in middle with single :
+        trimmedLine = trimmedLine.replace(/::+/g, ':') // Replace multiple :: with single :
+        trimmedLine = trimmedLine.replace(/^\s*[\-=]{3,}\s*$/, '') // Remove lines with only dashes or equals
+        trimmedLine = trimmedLine.replace(/\\\s*$/, '') // Remove trailing backslashes
+        // More aggressive cleanup - remove ALL ** that are not part of proper bold formatting
+        if (!(/^\s*\*\*(.+?)\*\*\s*:?\s*$/.test(trimmedLine))) { // If not a standalone heading
+          trimmedLine = trimmedLine.replace(/\*\*/g, '') // Remove all ** patterns
+        }
         if (!trimmedLine) return
         
         // Handle markdown headers (#### Header, ### Header)
@@ -743,22 +1049,23 @@ export function ChatInterface({
             )
           }
         }
-        // Handle standalone bold text as subheadings (**text:** or **text**)
-        else if (/^\s*\*\*(.+?)\*\*:?\s*$/.test(trimmedLine)) {
-          const match = trimmedLine.match(/^\s*\*\*(.+?)\*\*:?\s*$/)
+        // Handle standalone bold text as subheadings (**text:** or **text** or **1.0 text**)
+        else if (/^\s*\*\*(.+?)\*\*\s*:?\s*$/.test(trimmedLine)) {
+          const match = trimmedLine.match(/^\s*\*\*(.+?)\*\*\s*:?\s*$/)
           if (match) {
             paragraphElements.push(
               <div key={`${paragraphIndex}-${lineIndex}`} className="mb-3 mt-5">
                 <h3 className="text-gray-900 dark:text-gray-100 text-lg font-semibold">{match[1]}</h3>
               </div>
             )
+            return // Important: return here to avoid processing as regular text
           }
         }
         // Handle bullet points with asterisks (* **text:** content)
         else if (/^\s*\*\s+/.test(line)) {
           const bulletContent = line.replace(/^\s*\*\s+/, '').trim()
           // Check for bold text within bullet points
-          const formatted = bulletContent.replace(/\*\*(.+?)\*\*:?\s*/g, '<strong class="font-semibold text-gray-900 dark:text-gray-100">$1:</strong> ')
+          const formatted = bulletContent.replace(/\*\*(.+?)\*\*:?\s*/g, '<strong class="font-semibold text-gray-900 dark:text-gray-100">$1:</strong> ').replace(/::/g, ':')
           paragraphElements.push(
             <div key={`${paragraphIndex}-${lineIndex}`} className="flex items-start gap-3 mb-3 ml-6">
               <div className="w-1.5 h-1.5 bg-gray-600 dark:bg-gray-400 rounded-full flex-shrink-0 mt-2.5"></div>
@@ -783,10 +1090,26 @@ export function ChatInterface({
           let cleanedLine = trimmedLine
           // Remove standalone asterisks that aren't part of bold formatting
           cleanedLine = cleanedLine.replace(/^\*+\s*$/, '') // Remove lines with only asterisks
+          // Comprehensive :: cleanup - remove all :: patterns
+          cleanedLine = cleanedLine.replace(/\s*::\s*/g, ': ') // Replace :: with single :
+          cleanedLine = cleanedLine.replace(/::$/g, ':') // Replace trailing :: with single :
+          cleanedLine = cleanedLine.replace(/^::\s*/g, '') // Remove :: at start
+          cleanedLine = cleanedLine.replace(/\s*::$/g, '') // Remove :: at end
+          cleanedLine = cleanedLine.replace(/::+/g, ':') // Replace multiple :: with single :
+          // Clean up excessive dashes in content
+          cleanedLine = cleanedLine.replace(/\s*--\s*/g, ' — ') // Replace -- with em dash
+          // Remove trailing backslashes
+          cleanedLine = cleanedLine.replace(/\\\s*$/, '')
+          // Clean up extra asterisks around bold text but preserve the bold formatting
+          cleanedLine = cleanedLine.replace(/\*{3,}([^*]+)\*{3,}/g, '**$1**')
+          // More aggressive cleanup - if this isn't meant to be a bold section, remove all **
+          if (!cleanedLine.match(/\*\*[^*]+\*\*/)) { // If no proper bold text found
+            cleanedLine = cleanedLine.replace(/\*\*/g, '') // Remove all ** patterns
+          }
           
           if (!cleanedLine.trim()) return
           
-          const formatted = cleanedLine.replace(/\*\*(.+?)\*\*:?\s*/g, '<strong class="font-semibold text-gray-900 dark:text-gray-100">$1</strong> ')
+          const formatted = cleanedLine.replace(/\*\*(.+?)\*\*:?\s*/g, '<strong class="font-semibold text-gray-900 dark:text-gray-100">$1</strong> ').replace(/::/g, ':')
           paragraphElements.push(
             <div key={`${paragraphIndex}-${lineIndex}`} className="text-gray-800 dark:text-gray-200 leading-relaxed mb-3" dangerouslySetInnerHTML={{ __html: formatted }} />
           )
@@ -922,7 +1245,7 @@ export function ChatInterface({
           <div className="flex items-start justify-end gap-4">
             <div className="flex-1 max-w-3xl">
               <div className="bg-gray-50 dark:bg-gray-900/50 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
-                <div className="flex items-center gap-3 mb-4">
+                {/* <div className="flex items-center gap-3 mb-4">
                   <div className="w-1.5 h-1.5 bg-gray-600 dark:bg-gray-400 rounded-full"></div>
                   <span className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider">
                     Query
@@ -930,7 +1253,7 @@ export function ChatInterface({
                   <span className="text-xs text-gray-500 dark:text-gray-500">
                     {message.createdAt.toLocaleTimeString()}
                   </span>
-                </div>
+                </div> */}
                 <div className="text-gray-900 dark:text-gray-100 leading-relaxed font-medium text-base">
                   {message.content}
                 </div>
@@ -960,7 +1283,7 @@ export function ChatInterface({
           <div className="flex items-start gap-4">
             <div className="flex-1 max-w-3xl space-y-4">
               <div className="bg-white dark:bg-gray-900/80 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
-                <div className="flex items-center gap-3 mb-4">
+                {/* <div className="flex items-center gap-3 mb-4">
                   <div className="w-1.5 h-1.5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></div>
                   <span className="text-xs font-medium text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
                     Analysis
@@ -968,7 +1291,7 @@ export function ChatInterface({
                   <span className="text-xs text-gray-500 dark:text-gray-500">
                     {message.createdAt.toLocaleTimeString()}
                   </span>
-                </div>
+                </div> */}
                 
                 {/* Thinking Process Section - Using unified ThinkingSection */}
                 {thinkingContent && (
@@ -984,7 +1307,7 @@ export function ChatInterface({
                 
                 {/* Main Response Content */}
                 <div className="max-w-none">
-                  {formatMainContent(mainContent)}
+                  {formatMainContent(mainContent.replace(/::/g, ':'))}
                 </div>
                 
                 {/* Additional Data Sections */}
@@ -1006,7 +1329,7 @@ export function ChatInterface({
                                   <div key={index} className="flex items-start gap-3">
                                     <div className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0 mt-2" />
                                     <div className="text-sm text-blue-900 dark:text-blue-100 leading-relaxed">
-                                      {insight}
+                                      {formatMainContent(insight)}
                                     </div>
                                   </div>
                                 ))}
@@ -1031,7 +1354,7 @@ export function ChatInterface({
                                   <div key={index} className="flex items-start gap-3">
                                     <div className="w-1.5 h-1.5 rounded-full bg-gray-500 flex-shrink-0 mt-2" />
                                     <div className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">
-                                      {detail}
+                                      {formatMainContent(detail)}
                                     </div>
                                   </div>
                                 ))}
@@ -1057,7 +1380,7 @@ export function ChatInterface({
                                   <div key={index} className="flex items-start gap-3">
                                     <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 flex-shrink-0 mt-2" />
                                     <div className="text-sm text-indigo-900 dark:text-indigo-100 leading-relaxed">
-                                      {analysis}
+                                      {formatMainContent(analysis)}
                                     </div>
                                   </div>
                                 ))}
@@ -1073,7 +1396,7 @@ export function ChatInterface({
                       <Collapsible defaultOpen={false}>
                         <CollapsibleTrigger className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200 transition-colors py-2 group">
                           <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
-                          <span>📊 Data Table ({Array.isArray(tableData) ? tableData.length : 1} rows)</span>
+                          <span>Related data ({Array.isArray(tableData) ? tableData.length : 1} rows)</span>
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                           <div className="mt-3">
@@ -1106,6 +1429,24 @@ export function ChatInterface({
   const AmaMessageComponent = useCallback(({ message }: { message: Message }) => {
     if (message.role === 'user') {
       return <UserMessageComponent message={message} />
+    }
+
+    // Check if this is a GPT-5 Nano response that should use SmartChatMessage
+    const extendedMessage = message as Message & { originalResponse?: any; thinking?: string }
+    
+    if (extendedMessage.originalResponse && chatSettings.model === 'gpt-5-nano') {
+      console.log('🧠 Using SmartChatMessage for GPT-5 Nano response:', extendedMessage.originalResponse)
+      
+      // Convert to SmartChatMessage format
+      const smartMessage = {
+        success: true,
+        data: extendedMessage.originalResponse,
+        model: chatSettings.model,
+        processingTime: 0,
+        thinking: extendedMessage.thinking
+      }
+      
+      return <SmartChatMessage message={smartMessage} />
     }
 
     // Check if message has parts array (new structured approach)
@@ -1147,7 +1488,7 @@ export function ChatInterface({
         insights={insights}
       />
     )
-  }, [parseStructuredContent, extractTableData])
+  }, [parseStructuredContent, extractTableData, chatSettings.model])
 
   return (
     <div className="relative flex h-full overflow-hidden">
@@ -1173,50 +1514,19 @@ export function ChatInterface({
                   <SelectValue placeholder="Select AI model" />
                 </SelectTrigger>
                 <SelectContent>
-                  {modelsData?.data?.map((model: any) => (
+                  {modelsData.data.map((model: any) => (
                     <SelectItem key={model.value} value={model.value}>
                       <span className="text-sm">{model.label}</span>
                     </SelectItem>
-                  )) || (
-                    // Fallback options if API data isn't available
-                    <>
-                      <SelectItem value={AmaModelProvider.GEMINI25PRO}>Gemini 2.5 pro</SelectItem>
-                      <SelectItem value={AmaModelProvider.OPENAI}>OPEN AI</SelectItem>
-                    </>
-                  )}
+                  ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {/* Dataset Selection */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-foreground">Dataset</label>
-              <Select
-                value={selectedDataset}
-                onValueChange={setSelectedDataset}
-                disabled={datasetsLoading || chatMutation.isPending}
-              >
-                <SelectTrigger className="w-full h-9">
-                  <SelectValue placeholder="Select dataset" />
-                </SelectTrigger>
-                <SelectContent>
-                  {datasetsData?.datasets?.map((dataset: string) => (
-                    <SelectItem key={dataset} value={dataset}>
-                      <span className="text-sm">{dataset}</span>
-                    </SelectItem>
-                  )) || (
-                    // Fallback options if API data isn't available
-                    <>
-                      <SelectItem value="2025-05-07 Data">2025-05-07 Data</SelectItem>
-                      <SelectItem value="2025-03-24 Data">2025-03-24 Data</SelectItem>
-                    </>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Dataset is now fixed to "2025-05-07 Data", brands are the primary filter */}
 
             {/* Response Format Selection */}
-            <div className="space-y-3">
+            {/* <div className="space-y-3">
               <label className="text-sm font-medium text-foreground">Response Format</label>
               <Select
                 value={selectedResponseFormat}
@@ -1235,7 +1545,7 @@ export function ChatInterface({
                   </SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </div> */}
 
             {/* Time Range Filter */}
             <div className="space-y-3">
@@ -1253,47 +1563,79 @@ export function ChatInterface({
               </Select>
             </div>
             
-            {/* Sentiment Filter */}
-            <div className="flex flex-col space-y-2 w-full">
-              <label className="text-sm font-medium text-foreground">Sentiment</label>
-              <MultiSelect
-                options={sentimentOptions}
-                onValueChange={setSelectedSentiments}
-                defaultValue={selectedSentiments}
-                placeholder="Select sentiments"
-                maxCount={3}
-                className="w-full block"
-              />
-            </div>
+            {/* Brand Filter - Primary filter, shown first */}
+            {datasetFilters?.brands && datasetFilters.brands.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">Brands (Primary Filter)</label>
+                {brandsInitialized ? (
+                  <>
+                    {console.log('🎨 Rendering MultiSelect with:', { selectedBrands, brandOptionsCount: brandOptions.length, brandsInitialized })}
+                    <MultiSelect
+                      key={`brands-${selectedBrands.join(',')}-${brandsInitialized}`}
+                      options={brandOptions}
+                      onValueChange={setSelectedBrands}
+                      defaultValue={selectedBrands}
+                      placeholder="Select brands"
+                      maxCount={4}
+                      className="w-full"
+                    />
+                  </>
+                ) : (
+                  <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                    <span className="text-sm text-muted-foreground">Loading brands...</span>
+                  </div>
+                )}
+              </div>
+            )}
             
-            {/* Category Filter */}
-            <div className="flex flex-col space-y-2 w-full">
-              <label className="text-sm font-medium text-foreground">Category</label>
-              <MultiSelect
-                options={categoryOptions}
-                onValueChange={setSelectedCategories}
-                defaultValue={selectedCategories}
-                placeholder="Select categories"
-                maxCount={4}
-                className="w-full"
-              />
-            </div>
+            {/* Sentiment Filter - Only show if sentiments are available */}
+            {datasetFilters?.sentiments && datasetFilters.sentiments.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">Sentiment</label>
+                <MultiSelect
+                  options={sentimentOptions}
+                  onValueChange={setSelectedSentiments}
+                  defaultValue={selectedSentiments}
+                  placeholder="Select sentiments"
+                  maxCount={3}
+                  className="w-full block"
+                />
+              </div>
+            )}
             
-            {/* Products Filter */}
-            <div className="flex flex-col space-y-2 w-full">
-              <label className="text-sm font-medium text-foreground">Products</label>
-              <MultiSelect
-                options={productOptions}
-                onValueChange={setSelectedProducts}
-                defaultValue={selectedProducts}
-                placeholder="Select products"
-                maxCount={4}
-                className="w-full"
-              />
-            </div>
+            {/* Category Filter - Only show if categories are available */}
+            {datasetFilters?.categories && datasetFilters.categories.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">Category</label>
+                <MultiSelect
+                  options={categoryOptions}
+                  onValueChange={setSelectedCategories}
+                  defaultValue={selectedCategories}
+                  placeholder="Select categories"
+                  maxCount={4}
+                  className="w-full"
+                />
+              </div>
+            )}
+            
+            {/* Products Filter - Only show if products are available */}
+            {datasetFilters?.products && datasetFilters.products.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">Products</label>
+                <MultiSelect
+                  options={productOptions}
+                  onValueChange={setSelectedProducts}
+                  defaultValue={selectedProducts}
+                  placeholder="Select products"
+                  maxCount={4}
+                  className="w-full"
+                />
+              </div>
+            )}
+            
 
             {/* Real-time Thinking Toggle */}
-            <div className="flex flex-col space-y-2 w-full pt-4 border-t border-border">
+            {/* <div className="flex flex-col space-y-2 w-full pt-4 border-t border-border">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-foreground">Real-time Thinking</label>
                 <button
@@ -1324,7 +1666,7 @@ export function ChatInterface({
               <p className="text-xs text-muted-foreground">
                 Show AI's thinking process updates in real-time during analysis
               </p>
-            </div>
+            </div> */}
           </div>
         </div>
         
@@ -1336,12 +1678,19 @@ export function ChatInterface({
               size="sm" 
               className="flex-1"
               onClick={() => {
-                setSelectedDataset('2025-05-07 Data')
+                // Dataset is now fixed, reset other filters to defaults
                 setSelectedResponseFormat(AmaResponseFormat.JSON)
                 setTimeRange('all-time')
                 setSelectedSentiments(['positive', 'neutral', 'negative'])
-                setSelectedCategories(['Customer Experience', 'service', 'features', 'pricing', 'support'])
-                setSelectedProducts(['cards', 'loans', 'savings', 'investment'])
+                setSelectedCategories([])
+                setSelectedProducts([])
+                setSelectedBrands(() => {
+                  if (datasetFilters?.brands) {
+                    const defaultBrand = datasetFilters.brands.find(brand => brand === 'DBS') || datasetFilters.brands[0]
+                    return defaultBrand ? [defaultBrand] : datasetFilters.brands
+                  }
+                  return []
+                })
               }}
             >
               Reset All
@@ -1354,7 +1703,7 @@ export function ChatInterface({
       <div className="flex-1 flex flex-col h-full min-h-0">
         {/* Chat Header */}
         <div className="sticky top-0 z-20 bg-background border-b border-border/40">
-          <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center justify-between px-4 py-3 pl-8">
             <div className="flex items-center gap-2">
                 <img src="/images/social_link.png" alt="CMRS Logo" className="h-9 w-20 object-contain" />
             </div>
@@ -1390,25 +1739,15 @@ export function ChatInterface({
                     <div className="max-w-4xl w-full">
                       <div className="flex items-start gap-4">
                         <div className="flex-1 max-w-3xl">
-                          {/* Show collapsible thinking section if we have streaming content */}
-                          {streamingThinkingContent ? (
-                            <ThinkingSection
-                              content={streamingThinkingContent}
-                              isOpen={isRealTimeThinkingOpen}
-                              onToggle={setIsRealTimeThinkingOpen}
-                              isProcessing={isStreaming || isSeparateApisProcessing}
-                            />
-                          ) : (
-                            /* Show simple spinner with current thinking title */
-                            <div className="bg-white dark:bg-gray-900/80 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
-                              <div className="flex items-center gap-3">
-                                <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
-                                <span className="text-sm text-gray-600 dark:text-gray-400">
-                                  ⏳ <strong>{currentThinkingTitle || 'Thinking...'}</strong>
-                                </span>
-                              </div>
+                          {/* Always show simple thinking status line instead of collapsible section */}
+                          <div className="bg-white dark:bg-gray-900/80 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
+                            <div className="flex items-center gap-3">
+                              <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
+                              <span className="text-sm text-gray-600 dark:text-gray-400">
+                                <strong>{currentThinkingTitle || 'thinking...'}</strong>
+                              </span>
                             </div>
-                          )}
+                          </div>
                         </div>
                       </div>
                     </div>

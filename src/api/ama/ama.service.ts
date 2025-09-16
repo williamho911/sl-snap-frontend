@@ -70,7 +70,7 @@ class AmaApiService extends ApiService {
 
 
   async chat(request: ChatRequest): Promise<AmaResponse> {
-    return this.post<AmaResponse, ChatRequest>('ama/chat-streamlit-compatible', request)
+    return this.post<AmaResponse, ChatRequest>('ama/chat-streamlit-compatible', request)  // Back to original endpoint
   }
 
   async getThinking(request: ChatRequest): Promise<{ success: boolean; thinking?: string; error?: string; processingTime?: number; model?: string }> {
@@ -100,20 +100,19 @@ class AmaApiService extends ApiService {
     console.log('🔍 Frontend: Sending chart request with filters:', filters)
     
     const requestBody = {
-      dataset: filters.dataset,
       filters: {
-        dataset: filters.dataset,
         timeRange: filters.timeRange || 'all-time',
         sentiments: filters.sentiments || [],
         categories: filters.categories || [],
-        products: filters.products || []
+        products: filters.products || [],
+        brands: filters.brands || []
       }
     }
     
     console.log('📤 Frontend: Request body:', requestBody)
     
     // Use the backend API for dataset charts
-    const response = await this.post<DatasetChartsResponse, { dataset: string; filters?: any }>('ama/dataset-charts', requestBody)
+    const response = await this.post<DatasetChartsResponse, { filters?: any }>('ama/dataset-charts', requestBody)
     
     console.log('📥 Frontend: Response received:', response)
     
@@ -131,6 +130,16 @@ class AmaApiService extends ApiService {
     const response = await this.post<any, { uids: string[]; dataset: string }>('ama/lookup-uids', requestBody)
     
     console.log('📥 Frontend: UID lookup response:', response)
+    
+    return response
+  }
+
+  async getDatasetFilters(datasetName: string): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[] }> {
+    console.log('🔍 Frontend: Getting filter options for dataset:', datasetName)
+    
+    const response = await this.get<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[] }>(`ama/datasets/${encodeURIComponent(datasetName)}/filters`)
+    
+    console.log('📥 Frontend: Dataset filters response:', response)
     
     return response
   }

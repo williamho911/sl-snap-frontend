@@ -283,11 +283,19 @@ function dataUrlToUint8Array(data: string) {
 
 // Helper function to parse thinking text and apply formatting
 const parseThinkingText = (text: string): string => {
-  // Replace **text** with slightly emphasized spans within the italic text
-  return text.replace(
-    /\*\*(.+?)\*\*/g,
-    '<span class="text-gray-700 dark:text-gray-300 font-medium">$1</span>'
-  )
+  // Clean up :: patterns and replace **text** with emphasized spans
+  return text
+    // Remove all :: patterns first
+    .replace(/\s*::\s*/g, ': ')
+    .replace(/::$/g, ':')
+    .replace(/^::\s*/g, '')
+    .replace(/\s*::$/g, '')
+    .replace(/::+/g, ':')
+    // Then apply bold formatting
+    .replace(
+      /\*\*(.+?)\*\*/g,
+      '<span class="text-gray-700 dark:text-gray-300 font-medium">$1</span>'
+    )
 }
 
 // Simplified thinking section component with clean UI
