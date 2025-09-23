@@ -307,6 +307,13 @@ export const ChatForm = forwardRef<HTMLFormElement, ChatFormProps>(
     const [files, setFiles] = useState<File[] | null>(null)
 
     const onSubmit = (event: React.FormEvent) => {
+      event.preventDefault()
+      
+      // Prevent submission when pending/processing
+      if (isPending) {
+        return
+      }
+      
       if (!files) {
         handleSubmit(event)
         return
@@ -318,7 +325,11 @@ export const ChatForm = forwardRef<HTMLFormElement, ChatFormProps>(
     }
 
     return (
-      <form ref={ref} onSubmit={onSubmit} className={className}>
+      <form 
+        ref={ref} 
+        onSubmit={onSubmit} 
+        className={cn(className, isPending && "pointer-events-none opacity-75")}
+      >
         {children({ files, setFiles })}
       </form>
     )

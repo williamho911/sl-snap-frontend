@@ -29,22 +29,23 @@ export const Header = ({
   }, [])
 
   return (
-    <header
-      className={cn(
-        'flex items-center gap-3 sm:gap-4 bg-background p-4 h-16',
-        fixed && 'header-fixed peer/header w-[inherit] fixed z-50 rounded-md',
-        offset > 10 && fixed ? 'shadow' : 'shadow-none',
-        className
-      )}
-      {...props}
-    >
-      <SidebarTrigger variant='outline' className='scale-125 sm:scale-100' />
-      {/*<Separator orientation='vertical' className='h-6' />*/}
-      <div className='flex-1'>{children}</div>
-      <div className='flex items-center space-x-2'>
-        <UploadProgressIndicator />
-      </div>
-    </header>
+    <></>
+    // <header
+    //   className={cn(
+    //     'flex items-center gap-3 sm:gap-4 bg-background p-4 h-16',
+    //     fixed && 'header-fixed peer/header w-[inherit] fixed z-50 rounded-md',
+    //     offset > 10 && fixed ? 'shadow' : 'shadow-none',
+    //     className
+    //   )}
+    //   {...props}
+    // >
+    //   <SidebarTrigger variant='outline' className='scale-125 sm:scale-100' />
+    //   {/*<Separator orientation='vertical' className='h-6' />*/}
+    //   <div className='flex-1'>{children}</div>
+    //   <div className='flex items-center space-x-2'>
+    //     <UploadProgressIndicator />
+    //   </div>
+    // </header>
   )
 }
 

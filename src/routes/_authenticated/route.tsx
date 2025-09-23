@@ -49,11 +49,11 @@ function RouteComponent() {
             'group-data-[scroll-locked=1]/body:has-[main.fixed-main]:h-svh'
           )}
         >
-          {hasAtLeast30DaysLeft && (
+          {/* {hasAtLeast30DaysLeft && (
             <div className='mt-2 flex items-center justify-between space-y-2 flex-wrap'>
               <WarningButton message={expirationMessage} />
             </div>
-          )}
+          )} */}
           <Outlet />
         </div>
       </SidebarProvider>

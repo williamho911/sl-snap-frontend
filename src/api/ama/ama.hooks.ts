@@ -4,6 +4,7 @@ import {
   AskQuestionRequest,
   ChatRequest,
   AmaResponse,
+  EnhancedChatResponse,
   ModelsResponse,
   ResponseFormatsResponse,
   DatasetsResponse,
@@ -56,6 +57,17 @@ export const useChatMutation = () => {
   
   return useMutation<AmaResponse, Error, ChatRequest>({
     mutationFn: (request: ChatRequest) => amaApiService.chat(request),
+    onSuccess: () => {
+      // Optionally invalidate related queries
+    },
+  })
+}
+
+export const useEnhancedChatMutation = () => {
+  const queryClient = useQueryClient()
+  
+  return useMutation<EnhancedChatResponse, Error, ChatRequest>({
+    mutationFn: (request: ChatRequest) => amaApiService.chatEnhanced(request),
     onSuccess: () => {
       // Optionally invalidate related queries
     },
@@ -133,6 +145,256 @@ export const useDatasetFiltersQuery = (datasetName: string, options?: any) => {
     retry: 2,
     ...options,
   })
+}
+
+// NEW STREAMLIT-STYLE HOOKS
+export const useStreamlitStyleChatMutation = () => {
+  const queryClient = useQueryClient()
+  
+  return useMutation<any, Error, ChatRequest>({
+    mutationFn: (request: ChatRequest) => amaApiService.chatStreamlitStyle(request),
+    onSuccess: () => {
+      // Optionally invalidate related queries
+      queryClient.invalidateQueries({ queryKey: [AMA_DATASETS_QUERY_KEY] })
+    },
+  })
+}
+
+export interface StreamlitStyleStreamingEvent {
+  type: 'thinking_start' | 'segment_progress' | 'analysis_complete' | 'answer_start' | 'answer_complete' | 'error'
+  message: string
+  progress?: number
+  total?: number
+  data?: any
+}
+
+export interface StreamlitStyleStreamingCallbacks {
+  onThinkingStart?: (message?: string) => void
+  onThinkingUpdate?: (message: string) => void
+  onThinkingComplete?: () => void
+  onSegmentProgress?: (progress: number, total: number, message: string) => void
+  onAnalysisComplete?: (message: string) => void
+  onAnswerStart?: () => void
+  onAnswerChunk?: (content: string) => void
+  onAnswerComplete?: (data: any) => void
+  onError?: (error: Error) => void
+}
+
+export const useStreamlitStyleStreaming = () => {
+  // Helper method to parse potentially malformed JSON in SSE events
+  const parseStreamlitSSEEvent = (jsonStr: string): any => {
+    try {
+      // Try normal parsing first
+      return JSON.parse(jsonStr)
+    } catch (error) {
+      console.log('🔧 Initial JSON parse failed, attempting recovery...', error)
+      
+      // Try to fix common issues with large payloads
+      try {
+        // Remove any trailing commas before closing brackets/braces
+        let cleaned = jsonStr.replace(/,(\s*[}\]])/g, '$1')
+        
+        // Fix unescaped quotes in string values (basic attempt)
+        // This is a simplified approach - for production, you might need more sophisticated parsing
+        cleaned = cleaned.replace(/("(?:[^"\\]|\\.)*")|"/g, (match, capture) => {
+          return capture || '\\"'
+        })
+        
+        return JSON.parse(cleaned)
+      } catch (secondError) {
+        console.log('🔧 JSON recovery failed, attempting partial parse...', secondError)
+        
+        // Try to extract just the type and basic info for recovery
+        try {
+          const typeMatch = jsonStr.match(/"type":\s*"([^"]*)"/)
+          const messageMatch = jsonStr.match(/"message":\s*"([^"]*)"/)
+          
+          if (typeMatch) {
+            const recoveredEvent: any = {
+              type: typeMatch[1],
+              message: messageMatch?.[1] || 'Data processing event',
+              _recovered: true
+            }
+            
+            // Try to extract progress info for segment_progress events
+            if (typeMatch[1] === 'segment_progress') {
+              const progressMatch = jsonStr.match(/"progress":\s*(\d+)/)
+              const totalMatch = jsonStr.match(/"total":\s*(\d+)/)
+              
+              if (progressMatch && totalMatch) {
+                recoveredEvent.progress = parseInt(progressMatch[1], 10)
+                recoveredEvent.total = parseInt(totalMatch[1], 10)
+              }
+            }
+            
+            // For answer_complete events, try to recover data
+            if (typeMatch[1] === 'answer_complete') {
+              // Look for main_text in the malformed JSON
+              const mainTextMatch = jsonStr.match(/"main_text":\s*"([^"]*(?:\\.[^"]*)*)"/)
+              if (mainTextMatch) {
+                recoveredEvent.data = {
+                  main_text: mainTextMatch[1].replace(/\\"/g, '"'),
+                  _recovered: true
+                }
+              }
+            }
+            
+            console.log('🔧 Recovered partial event:', recoveredEvent)
+            return recoveredEvent
+          }
+        } catch (recoveryError) {
+          console.error('🔧 Event recovery failed:', recoveryError)
+        }
+        
+        // Last resort: return generic error event
+        return {
+          type: 'error',
+          message: 'Failed to parse server event',
+          _parseError: true
+        }
+      }
+    }
+  }
+
+  const startStreaming = (request: ChatRequest, callbacks: StreamlitStyleStreamingCallbacks) => {
+    let cleanup = () => {}
+
+    const startStream = async () => {
+      try {
+        const response = await amaApiService.chatStreamlitStyleStream(request)
+
+        if (!response.body) {
+          callbacks.onError?.('No response body available')
+          return
+        }
+
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        
+        cleanup = () => {
+          reader.cancel()
+          reader.releaseLock()
+        }
+
+        const processStream = async () => {
+          let buffer = '' // Buffer for incomplete JSON
+
+          try {
+            while (true) {
+              const { done, value } = await reader.read()
+              if (done) break
+
+              // Decode the chunk and add to buffer
+              const chunk = decoder.decode(value, { stream: true })
+              buffer += chunk
+
+              // Process complete lines from buffer
+              const lines = buffer.split('\n')
+              // Keep the last line in buffer if it might be incomplete
+              buffer = lines.pop() || ''
+
+              for (const line of lines) {
+                if (line.trim() === '') continue
+                if (!line.startsWith('data: ')) continue
+
+                const jsonStr = line.slice(6) // Remove "data: " prefix
+                if (jsonStr.trim() === '') continue
+
+                try {
+                  const eventData = parseStreamlitSSEEvent(jsonStr)
+                  console.log('📡 SSE Event:', eventData.type, eventData)
+
+                  switch (eventData.type) {
+                    case 'thinking_start':
+                      callbacks.onThinkingStart?.(eventData.message || 'Starting analysis...')
+                      break
+
+                    case 'segment_progress':
+                      callbacks.onSegmentProgress?.(
+                        eventData.progress || 0,
+                        eventData.total || 0,
+                        eventData.message || `Processing segment ${eventData.progress}/${eventData.total}`
+                      )
+                      break
+
+                    case 'thinking_update':
+                      callbacks.onThinkingUpdate?.(eventData.message || 'Processing...')
+                      break
+
+                    case 'thinking_complete':
+                      callbacks.onThinkingComplete?.()
+                      break
+
+                    case 'analysis_complete':
+                      callbacks.onAnalysisComplete?.(eventData.message || 'Analysis complete')
+                      break
+
+                    case 'answer_start':
+                      callbacks.onAnswerStart?.()
+                      break
+
+                    case 'answer_chunk':
+                      callbacks.onAnswerChunk?.(eventData.content || '')
+                      break
+
+                    case 'answer_complete':
+                      console.log('🏁 Answer complete, processing final result...')
+                      if (eventData.data) {
+                        callbacks.onAnswerComplete?.(eventData.data)
+                      }
+                      return // End streaming
+
+                    case 'error':
+                      callbacks.onError?.(new Error(eventData.message || 'Unknown error'))
+                      return // End streaming
+
+                    default:
+                      console.log('❓ Unknown SSE event type:', eventData.type)
+                  }
+                } catch (error) {
+                  console.error('Failed to parse Streamlit-style SSE event:', error)
+                  console.error('Raw line (first 200 chars):', line.substring(0, 200))
+                  // Continue processing other events instead of breaking
+                }
+              }
+            }
+
+            // Process any remaining data in buffer
+            if (buffer.trim() && buffer.startsWith('data: ')) {
+              const jsonStr = buffer.slice(6)
+              if (jsonStr.trim()) {
+                try {
+                  const eventData = parseStreamlitSSEEvent(jsonStr)
+                  console.log('📡 Final SSE Event:', eventData.type, eventData)
+                  
+                  if (eventData.type === 'answer_complete' && eventData.data) {
+                    callbacks.onAnswerComplete?.(eventData.data)
+                  }
+                } catch (error) {
+                  console.error('Failed to parse final SSE event:', error)
+                }
+              }
+            }
+          } catch (error) {
+            console.error('Error processing Streamlit-style stream:', error)
+            callbacks.onError?.(error instanceof Error ? error : new Error('Unknown streaming error'))
+          } finally {
+            reader.releaseLock()
+          }
+        }
+
+        processStream()
+      } catch (error) {
+        console.error('Error starting Streamlit-style stream:', error)
+        callbacks.onError?.(error instanceof Error ? error.message : 'Unknown error')
+      }
+    }
+
+    startStream()
+    return cleanup
+  }
+
+  return { startStreaming }
 }
 
 // Streaming Thinking Hook

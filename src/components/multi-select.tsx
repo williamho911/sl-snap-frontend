@@ -160,7 +160,9 @@ export const MultiSelect = React.forwardRef<
     }
 
     const handleTogglePopover = () => {
-      setIsPopoverOpen((prev) => !prev)
+      if (!props.disabled) {
+        setIsPopoverOpen((prev) => !prev)
+      }
     }
 
     const clearExtraOptions = () => {
@@ -181,8 +183,12 @@ export const MultiSelect = React.forwardRef<
 
     return (
       <Popover
-        open={isPopoverOpen}
-        onOpenChange={setIsPopoverOpen}
+        open={isPopoverOpen && !props.disabled}
+        onOpenChange={(open) => {
+          if (!props.disabled) {
+            setIsPopoverOpen(open)
+          }
+        }}
         modal={modalPopover}
       >
         <PopoverTrigger asChild={asChild}>
@@ -211,10 +217,12 @@ export const MultiSelect = React.forwardRef<
                         )}
                         {option?.label}
                         <XCircle
-                          className='ml-2 h-4 w-4 cursor-pointer'
+                          className={cn('ml-2 h-4 w-4', props.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}
                           onClick={(event) => {
-                            event.stopPropagation()
-                            toggleOption(value)
+                            if (!props.disabled) {
+                              event.stopPropagation()
+                              toggleOption(value)
+                            }
                           }}
                         />
                       </Badge>
@@ -229,10 +237,12 @@ export const MultiSelect = React.forwardRef<
                     >
                       {`+ ${selectedValues.length - maxCount} more`}
                       <XCircle
-                        className='ml-2 h-4 w-4 cursor-pointer'
+                        className={cn('ml-2 h-4 w-4', props.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}
                         onClick={(event) => {
-                          event.stopPropagation()
-                          clearExtraOptions()
+                          if (!props.disabled) {
+                            event.stopPropagation()
+                            clearExtraOptions()
+                          }
                         }}
                       />
                     </Badge>
@@ -240,10 +250,12 @@ export const MultiSelect = React.forwardRef<
                 </div>
                 <div className='flex items-center justify-between'>
                   <XIcon
-                    className='h-4 mx-2 cursor-pointer text-muted-foreground'
+                    className={cn('h-4 mx-2 text-muted-foreground', props.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}
                     onClick={(event) => {
-                      event.stopPropagation()
-                      handleClear()
+                      if (!props.disabled) {
+                        event.stopPropagation()
+                        handleClear()
+                      }
                     }}
                   />
                   <Separator

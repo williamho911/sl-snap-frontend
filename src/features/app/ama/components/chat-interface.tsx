@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useRef } from 'react'
+import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -6,15 +6,18 @@ import { ChatMessages, ChatForm } from '@/components/ui/chat'
 import { MessageInput } from '@/components/ui/message-input'
 import { type Message, ThinkingSection } from '@/components/ui/chat-message'
 import SmartChatMessage from '@/components/ui/SmartChatMessage'
-import { useChatMutation, useThinkingMutation, useDatasetChartsQuery, useDatasetFiltersQuery } from '@/api/ama'
+import { useChatMutation, useEnhancedChatMutation, useThinkingMutation, useDatasetChartsQuery, useDatasetFiltersQuery, useStreamlitStyleChatMutation, useStreamlitStyleStreaming } from '@/api/ama'
 // import { useStreamingThinking } from '@/api/ama/ama.hooks.simple'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
 import { useStreamingChat } from '@/api/ama/ama.streaming'
 import { ChatSettings } from './chat-settings'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MultiSelect } from '@/components/multi-select'
+import { CustomSelect } from '@/components/ui/custom-select'
 import { DataTable } from './data-table'
 import { DatasetCharts } from '@/components/charts/dataset-charts'
+import { usePersistentFilters, type FilterState } from '@/hooks/use-persistent-state'
+import TypingText from '@/components/ui/typing-text'
 
 export interface ChatInterfaceProps {
   initialMessages?: AmaMessage[]
@@ -46,19 +49,70 @@ export function ChatInterface({
   const [messages, setMessages] = useState<Message[]>(convertToMessages(initialMessages))
   const [input, setInput] = useState('')
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [selectedDataset, setSelectedDataset] = useState('2025-05-07 Data') // Fixed dataset, brands are now the primary filter
+  
+  // Use persistent state for filters to maintain state across tab switches
+  const [persistentFilters, setPersistentFilters] = usePersistentFilters({
+    selectedDataset: '2025-05-07 Data',
+    selectedSentiments: ['positive', 'neutral', 'negative'],
+    selectedCategories: [],
+    selectedProducts: [],
+    selectedBrands: [],
+    timeRange: 'all-time',
+    selectedAnswerStyle: 'Standard',
+    selectedWorkerOption: 'Default x10'
+  })
+  
+  // Extract individual filter values for backward compatibility
+  const selectedDataset = persistentFilters.selectedDataset
+  const selectedSentiments = persistentFilters.selectedSentiments
+  const selectedCategories = persistentFilters.selectedCategories
+  const selectedProducts = persistentFilters.selectedProducts
+  const selectedBrands = persistentFilters.selectedBrands
+  const timeRange = persistentFilters.timeRange
+  const selectedAnswerStyle = persistentFilters.selectedAnswerStyle
+  const selectedWorkerOption = persistentFilters.selectedWorkerOption
+  
+  // Helper functions to update individual filter values
+  const setSelectedSentiments = useCallback((value: string[]) => {
+    setPersistentFilters(prev => ({ ...prev, selectedSentiments: value }))
+  }, [setPersistentFilters])
+  
+  const setSelectedCategories = useCallback((value: string[]) => {
+    setPersistentFilters(prev => ({ ...prev, selectedCategories: value }))
+  }, [setPersistentFilters])
+  
+  const setSelectedProducts = useCallback((value: string[]) => {
+    setPersistentFilters(prev => ({ ...prev, selectedProducts: value }))
+  }, [setPersistentFilters])
+  
+  const setSelectedBrands = useCallback((value: string[]) => {
+    setPersistentFilters(prev => ({ ...prev, selectedBrands: value }))
+  }, [setPersistentFilters])
+  
+  const setTimeRange = useCallback((value: string) => {
+    setPersistentFilters(prev => ({ ...prev, timeRange: value }))
+  }, [setPersistentFilters])
+  
+  const setSelectedAnswerStyle = useCallback((value: string) => {
+    setPersistentFilters(prev => ({ ...prev, selectedAnswerStyle: value }))
+  }, [setPersistentFilters])
+  
+  const setSelectedWorkerOption = useCallback((value: string) => {
+    setPersistentFilters(prev => ({ ...prev, selectedWorkerOption: value }))
+  }, [setPersistentFilters])
+  
   const [selectedResponseFormat, setSelectedResponseFormat] = useState<AmaResponseFormat>(AmaResponseFormat.JSON)
-  const [timeRange, setTimeRange] = useState('all-time')
-  const [selectedSentiments, setSelectedSentiments] = useState<string[]>(['positive', 'neutral', 'negative'])
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
-  const [selectedProducts, setSelectedProducts] = useState<string[]>([])
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([])
   const [brandsInitialized, setBrandsInitialized] = useState(false)
   const [filtersInitialized, setFiltersInitialized] = useState(false)
   const [useStreamingThinking, setUseStreamingThinking] = useState(true) // Enable by default to avoid timeouts
+  const [useStreamlitStyleAPI, setUseStreamlitStyleAPI] = useState(true) // NEW: Toggle for Streamlit-style API
+  
   
   // Ref to track dataset changes
-  const previousDatasetRef = React.useRef<string>()
+  const previousDatasetRef = React.useRef<string>('')
+  
+  // Messages container ref
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
   const [streamingThinkingContent, setStreamingThinkingContent] = useState('')
   const [currentThinkingTitle, setCurrentThinkingTitle] = useState('')
   const [pendingThinkingTitles, setPendingThinkingTitles] = useState<string[]>([])
@@ -66,6 +120,35 @@ export function ChatInterface({
   const [isSeparateApisProcessing, setIsSeparateApisProcessing] = useState(false)
   const [isStreamingThinking, setIsStreamingThinking] = useState(false)
   const [isRealTimeThinkingOpen, setIsRealTimeThinkingOpen] = useState(false)
+  
+  // NEW: State for real-time answer streaming
+  const [streamingAnswerContent, setStreamingAnswerContent] = useState('')
+  const [isStreamingAnswer, setIsStreamingAnswer] = useState(false)
+  const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null)
+  
+  // Helper function to detect API overload/rate limit errors
+  const isAPIOverloadError = useCallback((message: string) => {
+    if (!message) return false
+    const errorMessage = message.toLowerCase()
+    return (errorMessage.includes('error generating response') || 
+            errorMessage.includes('error')) &&
+           (errorMessage.includes('503 unavailable') || 
+            errorMessage.includes('model is overloaded') ||
+            errorMessage.includes('429 resource_exhausted') ||
+            errorMessage.includes('overloaded') ||
+            errorMessage.includes('try again later'))
+  }, [])
+  
+  // Helper function to get a friendly error message
+  const getFriendlyErrorMessage = useCallback(() => {
+    const messages = [
+      "I'm experiencing high demand right now. Please try again in a few moments, or consider reducing the processing complexity in your settings. 🚀",
+      "Things are quite busy at the moment! Please give it another try in a minute or two. You might also try switching to a lighter processing mode. ✨",
+      "Currently experiencing heavy traffic! Please wait a moment before trying again, or consider adjusting your settings for faster processing. 🌟",
+      "The system is working hard right now! Please try again shortly, or reduce the processing intensity in your settings. 🔧"
+    ]
+    return messages[Math.floor(Math.random() * messages.length)]
+  }, [])
   const [chatSettings, setChatSettings] = useState({
     model,
     responseFormat,
@@ -74,29 +157,86 @@ export function ChatInterface({
   })
 
   const chatMutation = useChatMutation()
+  const enhancedChatMutation = useEnhancedChatMutation()
   const thinkingMutation = useThinkingMutation()
   
-  // Use hardcoded model options instead of API call
+  // NEW: Streamlit-style APIs
+  const streamlitChatMutation = useStreamlitStyleChatMutation()
+  const { startStreaming } = useStreamlitStyleStreaming()
+  
+  // Computed state to determine if system is currently processing
+  const isProcessing = useMemo(() => {
+    return isSeparateApisProcessing || 
+           isStreamingThinking || 
+           isStreamingAnswer ||
+           chatMutation.isLoading || 
+           enhancedChatMutation.isLoading || 
+           thinkingMutation.isLoading ||
+           streamlitChatMutation.isLoading
+  }, [
+    isSeparateApisProcessing,
+    isStreamingThinking,
+    isStreamingAnswer,
+    chatMutation.isLoading,
+    enhancedChatMutation.isLoading,
+    thinkingMutation.isLoading,
+    streamlitChatMutation.isLoading
+  ])
+  
+  // Enhanced model options with no-thinking variants (matching FastAPI implementation)
   const modelsData = {
     data: [
       { value: AmaModelProvider.GEMINI25PRO, label: 'Gemini 2.5 Pro' },
       { value: AmaModelProvider.GEMINI25FLASH, label: 'Gemini 2.5 Flash' },
-      { value: AmaModelProvider.GPT5, label: 'GPT-5' },
-      { value: AmaModelProvider.GPT5MINI, label: 'GPT-5 Mini' },
-      { value: AmaModelProvider.GPT5NANO, label: 'GPT-5 Nano' }
+      { value: AmaModelProvider.GEMINI25FLASHLITE, label: 'Gemini 2.5 Flash Lite' },
+      // { value: 'gemini-2.5-flash-no-thinking', label: 'Gemini 2.5 Flash (No Thinking)' },
+      // { value: 'gemini-2.5-flash-lite-no-thinking', label: 'Gemini 2.5 Flash Lite' },
+      // { value: AmaModelProvider.GPT5, label: 'GPT-5' },
+      // { value: AmaModelProvider.GPT5MINI, label: 'GPT-5 Mini' },
+      // { value: AmaModelProvider.GPT5NANO, label: 'GPT-5 Nano' }
     ]
   }
+  
+  // Answer style options (matching FastAPI implementation)
+  const answerStyleOptions = [
+    { value: 'CMRS Guidelines', label: 'CMRS Guidelines' },
+    { value: 'Standard', label: 'Standard' }
+  ]
+  
+  // Worker options (matching Streamlit app.py implementation)  
+  const workerOptions = [
+    { value: 'Dynamic', label: 'Dynamic' },
+    { value: 'Standard', label: 'Standard (1x)' },
+    { value: 'Default x10', label: 'Default (10x)' },
+    { value: 'Max 20x', label: 'Max 20x' },
+    { value: 'Max 40x', label: 'Max 40x' },
+    { value: 'Max 80x', label: 'Max 80x' },
+    { value: 'Max 100x', label: 'Max 100x' },
+    { value: 'Max 200x', label: 'Max 200x' },
+    { value: 'Max 400x', label: 'Max 400x' }
+  ]
   const modelsLoading = false
   
   // Removed datasetsQuery since we now use a fixed dataset with brand filtering
   
   // Dataset filters query - fetch filter options for selected dataset
-  const { data: datasetFilters, isLoading: filtersLoading } = useDatasetFiltersQuery(selectedDataset)
+  const { data: datasetFilters, isLoading: filtersLoading } = useDatasetFiltersQuery(selectedDataset, {
+    staleTime: 15 * 60 * 1000, // 15 minutes - filter options don't change frequently
+    cacheTime: 60 * 60 * 1000, // 1 hour - keep filter options cached longer
+    refetchOnWindowFocus: false, // Don't refetch when returning to tab
+    refetchOnMount: false, // Don't refetch on component mount
+    retry: 1, // Minimal retries for filter loading
+  })
   
   // Monitor filters loading state
   React.useEffect(() => {
     console.log('🔄 Filters loading state changed:', { filtersLoading, hasData: !!datasetFilters })
   }, [filtersLoading, datasetFilters])
+  
+  // Debug: Monitor persistent filter changes
+  React.useEffect(() => {
+    console.log('💾 Persistent filters changed:', persistentFilters)
+  }, [persistentFilters])
   
   // Monitor when brands are actually set and ready for UI
   React.useEffect(() => {
@@ -111,6 +251,7 @@ export function ChatInterface({
   React.useEffect(() => {
     console.log('useStreamingThinking state changed to:', useStreamingThinking)
   }, [useStreamingThinking])
+
 
   // Reset filters when dataset changes or when new filter options are loaded
   React.useEffect(() => {
@@ -128,73 +269,77 @@ export function ChatInterface({
         
         // Update categories - preserve existing selections if they exist in new dataset
         if (datasetFilters.categories) {
-          setSelectedCategories(prev => {
-            if (isFirstLoad) {
-              // First load: select no categories by default (user can choose what they need)
-              return []
-            } else {
-              // Dataset change: preserve valid selections
-              const validCategories = prev.filter(cat => 
-                datasetFilters.categories.includes(cat)
-              )
-              // If no valid categories remain, select all available
-              return validCategories.length > 0 ? validCategories : datasetFilters.categories
-            }
-          })
+          if (isFirstLoad) {
+            // First load: select all categories by default
+            console.log('🎯 Setting all categories for first load:', datasetFilters.categories)
+            setPersistentFilters(prev => ({ ...prev, selectedCategories: datasetFilters.categories }))
+          } else {
+            // Dataset change: preserve valid selections
+            const validCategories = (selectedCategories || []).filter(cat => 
+              datasetFilters.categories.includes(cat)
+            )
+            // If no valid categories remain, select all available
+            const newCategories = validCategories.length > 0 ? validCategories : datasetFilters.categories
+            console.log('🔄 Updating categories for dataset change:', newCategories)
+            setPersistentFilters(prev => ({ ...prev, selectedCategories: newCategories }))
+          }
         }
         
         // Update products - preserve existing selections if they exist in new dataset
         if (datasetFilters.products) {
-          setSelectedProducts(prev => {
-            if (isFirstLoad) {
-              // First load: select no products by default (user can choose what they need)
-              return []
-            } else {
-              // Dataset change: preserve valid selections
-              const validProducts = prev.filter(prod => 
-                datasetFilters.products.includes(prod)
-              )
-              // If no valid products remain, select all available
-              return validProducts.length > 0 ? validProducts : datasetFilters.products
-            }
-          })
+          if (isFirstLoad) {
+            // First load: select all products by default
+            console.log('🎯 Setting all products for first load:', datasetFilters.products)
+            setPersistentFilters(prev => ({ ...prev, selectedProducts: datasetFilters.products }))
+          } else {
+            // Dataset change: preserve valid selections
+            const validProducts = (selectedProducts || []).filter(prod => 
+              datasetFilters.products.includes(prod)
+            )
+            // If no valid products remain, select all available
+            const newProducts = validProducts.length > 0 ? validProducts : datasetFilters.products
+            console.log('🔄 Updating products for dataset change:', newProducts)
+            setPersistentFilters(prev => ({ ...prev, selectedProducts: newProducts }))
+          }
         }
         
         // Update brands - preserve existing selections if they exist in new dataset
         if (datasetFilters.brands) {
           console.log('📋 Available brands from API:', datasetFilters.brands)
-          setSelectedBrands(prev => {
-            let newBrands: string[]
-            if (isFirstLoad) {
-              // First load: default to DBS brand if available, otherwise first brand
-              const defaultBrand = datasetFilters.brands.find(brand => brand === 'DBS') || datasetFilters.brands[0]
+          let newBrands: string[]
+          if (isFirstLoad) {
+            // First load: default to BOC brand if available, otherwise first brand
+            const defaultBrand = datasetFilters.brands.find(brand => brand === 'BOC or Bank of China') || 
+                                datasetFilters.brands.find(brand => brand === 'BOC') || 
+                                datasetFilters.brands[0]
+            newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
+            console.log('🎯 Setting default brand for first load:', newBrands)
+          } else {
+            // Dataset change: preserve valid selections
+            const validBrands = (selectedBrands || []).filter(brand => 
+              datasetFilters.brands.includes(brand)
+            )
+            // If no valid brands remain, default to BOC or first available brand
+            if (validBrands.length === 0) {
+              const defaultBrand = datasetFilters.brands.find(brand => brand === 'BOC or Bank of China') || 
+                                  datasetFilters.brands.find(brand => brand === 'BOC') || 
+                                  datasetFilters.brands[0]
               newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
-              console.log('🎯 Setting default brand for first load:', newBrands)
+              console.log('🔄 Setting default brand for dataset change:', newBrands)
             } else {
-              // Dataset change: preserve valid selections
-              const validBrands = prev.filter(brand => 
-                datasetFilters.brands.includes(brand)
-              )
-              // If no valid brands remain, default to DBS or first available brand
-              if (validBrands.length === 0) {
-                const defaultBrand = datasetFilters.brands.find(brand => brand === 'DBS') || datasetFilters.brands[0]
-                newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
-                console.log('🔄 Setting default brand for dataset change:', newBrands)
-              } else {
-                newBrands = validBrands
-                console.log('✨ Preserving valid brands:', newBrands)
-              }
+              newBrands = validBrands
+              console.log('✨ Preserving valid brands:', newBrands)
             }
-            
-            // Set the initialized flag after brands are set
-            console.log('🚀 Brands set, initializing UI in next tick...')
-            setTimeout(() => {
-              setBrandsInitialized(true)
-              console.log('✅ Brands initialized flag set to true')
-            }, 0)
-            return newBrands
-          })
+          }
+          
+          // Update persistent filters directly
+          setPersistentFilters(prev => ({ ...prev, selectedBrands: newBrands }))
         }
+        
+        // Set the initialized flag after brands are set
+        console.log('🚀 Brands updated, setting initialized flag...')
+        setBrandsInitialized(true)
+        console.log('✅ Brands initialized flag set to true')
         
         // Update the previous dataset reference
         previousDatasetRef.current = selectedDataset
@@ -203,36 +348,82 @@ export function ChatInterface({
         setFiltersInitialized(true)
       }
     }
-  }, [datasetFilters, filtersLoading, selectedDataset, selectedCategories.length, selectedProducts.length, selectedBrands.length, filtersInitialized])
+  }, [datasetFilters, filtersLoading, selectedDataset, selectedCategories?.length, selectedProducts?.length, selectedBrands?.length, filtersInitialized])
   
   // Chart data query - only fetch when no messages
   const shouldFetchCharts = messages.length === 0
   const chartFilters = useMemo(() => {
     const filters: any = {
       timeRange,
-      sentiments: selectedSentiments,
+      sentiments: selectedSentiments || [],
     }
     
     // Only include categories if they are available in the dataset AND some are selected
-    if (datasetFilters?.categories && datasetFilters.categories.length > 0 && selectedCategories.length > 0) {
+    if (datasetFilters?.categories && datasetFilters.categories.length > 0 && selectedCategories && selectedCategories.length > 0) {
       filters.categories = selectedCategories
     }
     
     // Only include products if they are available in the dataset AND some are selected
-    if (datasetFilters?.products && datasetFilters.products.length > 0 && selectedProducts.length > 0) {
+    if (datasetFilters?.products && datasetFilters.products.length > 0 && selectedProducts && selectedProducts.length > 0) {
       filters.products = selectedProducts
     }
     
     // Only include brands if they are available in the dataset AND some are selected
-    if (datasetFilters?.brands && datasetFilters.brands.length > 0 && selectedBrands.length > 0) {
+    if (datasetFilters?.brands && datasetFilters.brands.length > 0 && selectedBrands && selectedBrands.length > 0) {
       filters.brands = selectedBrands
     }
+    
+    console.log('📊 Chart filters constructed:', {
+      filters,
+      selectedBrands: selectedBrands,
+      selectedCategories: selectedCategories?.length,
+      selectedProducts: selectedProducts?.length,
+      brandsAvailable: datasetFilters?.brands?.length,
+      categoriesAvailable: datasetFilters?.categories?.length,
+      productsAvailable: datasetFilters?.products?.length
+    })
     
     return filters
   }, [timeRange, selectedSentiments, selectedCategories, selectedProducts, selectedBrands, datasetFilters])
   
+  // Check if all filters are properly initialized
+  const allFiltersReady = useMemo(() => {
+    if (filtersLoading || !datasetFilters || !filtersInitialized || !brandsInitialized) {
+      return false
+    }
+    
+    // Check if categories are ready (either no categories available, or some are selected)
+    const categoriesReady = !datasetFilters.categories || datasetFilters.categories.length === 0 || 
+                           (selectedCategories && selectedCategories.length > 0)
+    
+    // Check if products are ready (either no products available, or some are selected) 
+    const productsReady = !datasetFilters.products || datasetFilters.products.length === 0 ||
+                         (selectedProducts && selectedProducts.length > 0)
+    
+    // Check if brands are ready (either no brands available, or some are selected)
+    const brandsReady = !datasetFilters.brands || datasetFilters.brands.length === 0 ||
+                       (selectedBrands && selectedBrands.length > 0)
+    
+    console.log('🔍 Filter readiness check:', {
+      categoriesReady,
+      productsReady, 
+      brandsReady,
+      selectedCategories: selectedCategories?.length,
+      selectedProducts: selectedProducts?.length,
+      selectedBrands: selectedBrands?.length
+    })
+    
+    return categoriesReady && productsReady && brandsReady
+  }, [filtersLoading, datasetFilters, filtersInitialized, brandsInitialized, selectedCategories, selectedProducts, selectedBrands])
+
   const { data: chartsData, isLoading: chartsLoading, error: chartsError } = useDatasetChartsQuery(chartFilters, {
-    enabled: shouldFetchCharts && !filtersLoading && datasetFilters !== null && brandsInitialized
+    enabled: shouldFetchCharts && allFiltersReady,
+    staleTime: 10 * 60 * 1000, // 10 minutes - prevent refetching on tab switch
+    cacheTime: 30 * 60 * 1000, // 30 minutes - keep chart data in cache longer
+    refetchOnWindowFocus: false, // Don't refetch when returning to tab
+    refetchOnMount: false, // Don't refetch on component mount
+    retry: 2, // Reduce retry attempts to avoid delays
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000), // Exponential backoff
   })
 
 
@@ -501,10 +692,64 @@ export function ChatInterface({
     return []
   }, [])
 
+  // Validation logic for required filters
+  const validateFilters = useCallback((): { isValid: boolean; message: string } => {
+    const errors: string[] = []
+    
+    // Check brand selection (at least 1 required if brands are available)
+    if (datasetFilters?.brands && datasetFilters.brands.length > 0 && (!selectedBrands || selectedBrands.length === 0)) {
+      errors.push('At least 1 brand must be selected')
+    }
+    
+    // Check sentiment selection (at least 1 required)
+    if (!selectedSentiments || selectedSentiments.length === 0) {
+      errors.push('At least 1 sentiment must be selected')
+    }
+    
+    // Check category selection (at least 1 required if categories are available)
+    if (datasetFilters?.categories && datasetFilters.categories.length > 0 && (!selectedCategories || selectedCategories.length === 0)) {
+      errors.push('At least 1 category must be selected')
+    }
+    
+    // Check product selection (at least 1 required if products are available)
+    if (datasetFilters?.products && datasetFilters.products.length > 0 && (!selectedProducts || selectedProducts.length === 0)) {
+      errors.push('At least 1 product must be selected')
+    }
+    
+    return {
+      isValid: errors.length === 0,
+      message: errors.join(', ')
+    }
+  }, [selectedBrands, selectedSentiments, selectedCategories, selectedProducts, datasetFilters])
+
+  // Memoized validation state
+  const validationState = useMemo(() => validateFilters(), [validateFilters])
+
+  // Auto-scroll to bottom function
+  const scrollToBottom = useCallback(() => {
+    setTimeout(() => {
+      if (messagesContainerRef.current) {
+        messagesContainerRef.current.scrollTo({
+          top: messagesContainerRef.current.scrollHeight,
+          behavior: 'smooth'
+        })
+      }
+    }, 100) // Small delay to ensure DOM is updated
+  }, [])
+
   const handleSubmit = useCallback(async (event?: { preventDefault?: () => void }) => {
     event?.preventDefault()
     
-    if (!input.trim() || chatMutation.isPending || isStreaming || isSeparateApisProcessing) {
+    // Check if system is processing - use the comprehensive isProcessing state
+    if (!input.trim() || isProcessing) {
+      return
+    }
+
+    // Validate filters before submission
+    const validation = validateFilters()
+    if (!validation.isValid) {
+      console.error('Filter validation failed:', validation.message)
+      // Don't show alert since we have better UI feedback now
       return
     }
 
@@ -518,6 +763,9 @@ export function ChatInterface({
     setMessages(prev => [...prev, userMessage])
     const currentInput = input
     setInput('')
+    
+    // Auto-scroll to bottom after submitting question
+    scrollToBottom()
 
     try {
       // Convert messages back to AMA format for the API
@@ -554,6 +802,592 @@ export function ChatInterface({
         filters
       }
 
+      // Check if we should use Streamlit-style API
+      if (useStreamlitStyleAPI) {
+        console.log('🆕 Using Streamlit-style API (single call with progress tracking)')
+        setIsSeparateApisProcessing(true)
+        setIsRealTimeThinkingOpen(true)
+        setStreamingThinkingContent('Starting analysis...')
+        
+        try {
+          const streamlitRequest = {
+            question: currentInput,
+            history: amaHistory,
+            model: chatSettings.model,
+            responseFormat: selectedResponseFormat,
+            classificationSchemaIds: chatSettings.classificationSchemaIds,
+            documentIds: chatSettings.documentIds,
+            context: {
+              ...filterContext,
+              answerStyle: selectedAnswerStyle,
+              maxWorkersKey: selectedWorkerOption
+            },
+            includeThinking: true,
+            answerStyle: selectedAnswerStyle,
+            maxWorkersKey: selectedWorkerOption
+          }
+
+          // Use streaming version with progress callbacks
+          const cleanup = startStreaming(streamlitRequest, {
+            onThinkingStart: (message) => {
+              console.log('🧠 Streamlit-style thinking started')
+              setStreamingThinkingContent(message || 'Starting analysis...')
+            },
+            onThinkingUpdate: (message) => {
+              console.log('💭 Thinking update:', message)
+              
+              // Check for API errors in thinking updates too
+              if (isAPIOverloadError(message)) {
+                setStreamingThinkingContent("Working through some technical challenges... please standby! 🔧")
+              } else {
+                setStreamingThinkingContent(message)
+              }
+            },
+            onSegmentProgress: (progress, total, message) => {
+              console.log(`📊 Progress: ${progress}/${total} - ${message}`)
+              
+              // Check for API errors in progress messages
+              if (isAPIOverloadError(message)) {
+                setStreamingThinkingContent(`Processing data... experiencing some high traffic, working through it! (${progress}/${total}) 🚀`)
+              } else {
+                // Use the server message if provided, otherwise create a default one
+                const displayMessage = message || `Analyzing data... (${progress}/${total} data segments processed)`
+                setStreamingThinkingContent(displayMessage)
+              }
+            },
+            onThinkingComplete: () => {
+              console.log('🧠 Thinking phase completed')
+              setStreamingThinkingContent('Analysis completed, generating final answer...')
+            },
+            onAnalysisComplete: (message) => {
+              console.log('✅ Analysis complete:', message)
+              setStreamingThinkingContent(message || 'Analysis complete, generating answer...')
+            },
+            onAnswerStart: (message) => {
+              console.log('💬 Answer generation started:', message)
+              
+              // CRITICAL: Hide ALL thinking displays to focus on streaming answer
+              setIsRealTimeThinkingOpen(false)
+              setStreamingThinkingContent('')
+              setIsSeparateApisProcessing(false) // This will hide the thinking div
+              setIsStreamingThinking(false) // Hide any other thinking states
+              
+              // Initialize streaming answer
+              setIsStreamingAnswer(true)
+              setStreamingAnswerContent('')
+              
+              // Create a temporary streaming message with initial loading message
+              const streamingMessageId = `streaming-${Date.now()}`
+              setStreamingMessageId(streamingMessageId)
+              
+              const loadingContent = message || 'Generating final synthesis...'
+              
+              const streamingMessage: Message = {
+                id: streamingMessageId,
+                role: 'assistant',
+                content: loadingContent, // Start with loading message
+                createdAt: new Date(),
+                isStreaming: true
+              }
+              
+              setMessages(prev => [...prev, streamingMessage])
+            },
+            onAnswerChunk: (content) => {
+              console.log('📝 Answer chunk received:', content.substring(0, 50) + '...')
+              
+              // Check for API overload errors and show friendly message
+              if (isAPIOverloadError(content)) {
+                
+                const friendlyMessage = getFriendlyErrorMessage()
+                
+                // Update streaming content with friendly message
+                setStreamingAnswerContent(friendlyMessage)
+                setMessages(prevMessages => {
+                  return prevMessages.map(msg => {
+                    if (msg.isStreaming === true && msg.role === 'assistant') {
+                      return { ...msg, content: friendlyMessage }
+                    }
+                    return msg
+                  })
+                })
+                
+                // Finalize the message as there won't be more chunks
+                setIsStreamingAnswer(false)
+                setMessages(prevMessages => {
+                  return prevMessages.map(msg => {
+                    if (msg.isStreaming === true && msg.role === 'assistant') {
+                      return { 
+                        ...msg, 
+                        isStreaming: false,
+                        content: friendlyMessage,
+                        parts: [{
+                          type: 'text',
+                          text: friendlyMessage
+                        }]
+                      }
+                    }
+                    return msg
+                  })
+                })
+                return
+              }
+              
+              // Update streaming content and message in a single state update
+              setStreamingAnswerContent(prev => {
+                // For the first chunk, replace loading message completely
+                const isFirstChunk = prev === ''
+                const newContent = isFirstChunk ? content : prev + content
+                
+                // Update the streaming message in real-time
+                setMessages(prevMessages => {
+                  return prevMessages.map(msg => {
+                    // Find the streaming message by checking isStreaming flag
+                    if (msg.isStreaming === true && msg.role === 'assistant') {
+                      console.log('📝 Updating streaming message content:', newContent.substring(0, 100) + '...')
+                      return { ...msg, content: newContent }
+                    }
+                    return msg
+                  })
+                })
+                
+                return newContent
+              })
+              
+              // Hide ALL thinking content once answer starts streaming
+              setIsRealTimeThinkingOpen(false)
+              setStreamingThinkingContent('')
+              setIsSeparateApisProcessing(false) // Ensure thinking div is hidden
+            },
+            onAnswerComplete: (data) => {
+              console.log('✅ Streamlit-style API completed! Response:', data)
+              
+              // Finalize streaming
+              setIsStreamingAnswer(false)
+              
+              // Process related data from backend response (EXACT COPY of original logic)
+              let streamingTableData = []
+              
+              if (data.segmentAnalysis && data.segmentAnalysis.length > 0) {
+                console.log('🚨 NEW CODE EXECUTING - Processing segmentAnalysis in chat-interface:', data.segmentAnalysis.length, 'segments');
+                
+                // SIMPLE APPROACH: Parse each segment as JSON directly
+                const allParsedItems = [];
+                
+                for (let i = 0; i < data.segmentAnalysis.length; i++) {
+                  const segment = data.segmentAnalysis[i];
+                  console.log(`📊 Processing segment ${i}:`, typeof segment);
+                  console.log(`📊 Segment ${i} (first 200 chars):`, segment.substring(0, 200));
+                  
+                  try {
+                    const parsedArray = JSON.parse(segment);
+                    console.log(`📊 Parsed segment ${i}:`, parsedArray);
+                    
+                    if (Array.isArray(parsedArray)) {
+                      parsedArray.forEach(item => {
+                        console.log(`📊 Item from segment ${i}:`, item);
+                        allParsedItems.push(item);
+                      });
+                    }
+                  } catch (parseError) {
+                    console.error(`📊 Parse error for segment ${i}:`, parseError);
+                  }
+                }
+                
+                console.log(`📊 Total parsed items: ${allParsedItems.length}`);
+                
+                // Convert to final table format
+                streamingTableData = allParsedItems.map((item, index) => {
+                  console.log(`📊 Converting item ${index}:`, item);
+                  console.log(`📊 Item ${index} type:`, Array.isArray(item) ? 'array' : typeof item);
+                  
+                  // The item might be a string that needs additional parsing, or an array
+                  let actualItem = item;
+                  
+                  // If it's a string, try to parse it as JSON first
+                  if (typeof item === 'string') {
+                    try {
+                      const parsed = JSON.parse(item);
+                      console.log(`📊 Item ${index} parsed from string:`, parsed);
+                      if (Array.isArray(parsed) && parsed.length > 0) {
+                        actualItem = parsed[0];
+                      } else {
+                        actualItem = parsed;
+                      }
+                    } catch (e) {
+                      console.log(`📊 Item ${index} string parse failed:`, e);
+                      actualItem = item;
+                    }
+                  } else if (Array.isArray(item) && item.length > 0) {
+                    console.log(`📊 Item ${index} is array, using first element:`, item[0]);
+                    actualItem = item[0];
+                  }
+                  
+                  console.log(`📊 Actual item ${index}:`, actualItem);
+                  console.log(`📊 Has answer:`, !!actualItem?.answer);
+                  console.log(`📊 Has UIDs:`, !!actualItem?.UIDs);
+                  
+                  if (actualItem && actualItem.answer && actualItem.UIDs) {
+                    let displayText = 'Analysis result';
+                    
+                    if (typeof actualItem.answer === 'object') {
+                      displayText = actualItem.answer.executive_summary || 
+                                   actualItem.answer.insight || 
+                                   actualItem.answer.trend ||
+                                   actualItem.answer.implication ||
+                                   'Analysis result';
+                    } else if (typeof actualItem.answer === 'string') {
+                      displayText = actualItem.answer;
+                    }
+                    
+                    const result = {
+                      answer: displayText,
+                      UIDs: Array.isArray(actualItem.UIDs) ? actualItem.UIDs.map(uid => String(uid)) : []
+                    };
+                    
+                    console.log(`📊 Converted result ${index}:`, result);
+                    return result;
+                  }
+                  
+                  console.log(`📊 Item ${index} invalid - no answer or UIDs`);
+                  return null;
+                }).filter(item => item !== null);
+                
+                console.log(`📊 Final table data: ${streamingTableData.length} items`);
+              }
+              
+              // Finalize the streaming message with related data
+              setMessages(prevMessages => {
+                return prevMessages.map(msg => {
+                  // Find the streaming message and finalize it
+                  if (msg.isStreaming === true && msg.role === 'assistant') {
+                    console.log('🏁 Finalizing streaming message with related data')
+                    console.log('🔍 Table data length:', streamingTableData.length)
+                    console.log('🔍 Table data:', streamingTableData)
+                    
+                    const finalizedMessage = { 
+                      ...msg, 
+                      isStreaming: false,
+                      parts: [{
+                        type: 'text',
+                        text: msg.content
+                      }],
+                      // Add related data properties that AmaMessageComponent expects
+                      relatedData: streamingTableData.length > 0 ? streamingTableData : null,
+                      messageType: streamingTableData.length > 0 ? 'final_answer_with_related_data' : 'final_answer'
+                    } as Message & { relatedData?: any; messageType?: string }
+                    
+                    console.log('🔍 Finalized message:', finalizedMessage)
+                    return finalizedMessage
+                  }
+                  return msg
+                })
+              })
+              
+              // Clean up streaming state
+              setStreamingAnswerContent('')
+              setStreamingMessageId(null)
+              setIsSeparateApisProcessing(false)
+              setIsRealTimeThinkingOpen(false)
+              setStreamingThinkingContent('')
+              
+              // Auto-scroll to bottom when answer is complete
+              scrollToBottom()
+              
+              // Check for API errors and update streaming message if needed
+              const hasApiErrors = data.segmentAnalysis && data.segmentAnalysis.some((segment: string) => {
+                return segment.includes('ERROR:') && (
+                  segment.includes('429 RESOURCE_EXHAUSTED') ||
+                  segment.includes('503 UNAVAILABLE') ||
+                  segment.includes('The model is overloaded') ||
+                  segment.includes('The service is currently unavailable')
+                )
+              })
+              
+              if (hasApiErrors) {
+                const errorCount = data.segmentAnalysis.filter((segment: string) => 
+                  segment.includes('ERROR:')
+                ).length
+                const totalChunks = data.chunks || data.segmentAnalysis.length
+                
+                const errorSuffix = `\n\n---\n\n⚠️ **Note**: ${errorCount} out of ${totalChunks} data segments couldn't be processed due to API rate limits. Try reducing processing speed or refining filters for better results.`
+                
+                // Update the streaming message with error information
+                setMessages(prevMessages => {
+                  return prevMessages.map(msg => {
+                    if (msg.isStreaming === false && msg.role === 'assistant') {
+                      return { ...msg, content: msg.content + errorSuffix }
+                    }
+                    return msg
+                  })
+                })
+              }
+              
+              // IMPORTANT: Return early to prevent old message creation logic from running
+              console.log('🔄 Streaming completed successfully - skipping old message creation logic')
+              return
+              
+              if (hasApiErrors) {
+                // Count how many chunks failed
+                const errorCount = data.segmentAnalysis.filter((segment: string) => 
+                  segment.includes('ERROR:')
+                ).length
+                const totalChunks = data.chunks || data.segmentAnalysis.length
+                
+                // Show user-friendly error message with suggestions
+                const errorMessage = `# ⚠️ Processing Partially Completed
+
+The analysis encountered API rate limits or service unavailability. **${errorCount} out of ${totalChunks}** data segments couldn't be processed due to high server load.
+
+## 💡 Suggestions to Improve Results:
+
+### 🔧 **Reduce Processing Speed**
+- Try changing the **Processing Speed** from "Default x10" to "Standard" or "Max 20x" to reduce server load
+- Lower processing speeds help avoid rate limits
+
+### 🎯 **Refine Your Filters** 
+- Apply more specific **Brand**, **Category**, or **Product** filters to reduce data volume
+- Use **Sentiment** filters to focus on specific feedback types
+- This reduces the amount of data being processed
+
+### ⏰ **Retry During Off-Peak Hours**
+- API servers may be less busy at different times
+- Consider trying again in a few minutes
+
+---
+
+*${data.data || 'Some analysis was completed with available data segments.'}*`
+                
+                // Create message parts with error message
+                const messageParts = [
+                  {
+                    type: 'text',
+                    text: errorMessage
+                  }
+                ]
+                
+                // Add assistant message with error explanation
+                const assistantMessage: Message = {
+                  id: `assistant-${Date.now()}`,
+                  role: 'assistant',
+                  content: errorMessage,
+                  createdAt: new Date(),
+                  parts: messageParts
+                }
+                
+                setMessages(prev => [...prev, assistantMessage])
+                setIsSeparateApisProcessing(false)
+                setIsRealTimeThinkingOpen(false)
+                setStreamingThinkingContent('')
+                return
+              }
+              
+              // Use the synthesized comprehensive report directly from the backend
+              let mainContent = ""
+              let finalTableData = []
+              
+              // The backend now provides the complete synthesized report in data.data
+              mainContent = data.data || "Analysis completed successfully."
+              
+              if (data.segmentAnalysis && data.segmentAnalysis.length > 0) {
+                console.log('🚨 NEW CODE EXECUTING - Processing segmentAnalysis in chat-interface:', data.segmentAnalysis.length, 'segments');
+                
+                // SIMPLE APPROACH: Parse each segment as JSON directly
+                const allParsedItems = [];
+                
+                for (let i = 0; i < data.segmentAnalysis.length; i++) {
+                  const segment = data.segmentAnalysis[i];
+                  console.log(`📊 Processing segment ${i}:`, typeof segment);
+                  console.log(`📊 Segment ${i} (first 200 chars):`, segment.substring(0, 200));
+                  
+                  try {
+                    const parsedArray = JSON.parse(segment);
+                    console.log(`📊 Parsed segment ${i}:`, parsedArray);
+                    
+                    if (Array.isArray(parsedArray)) {
+                      parsedArray.forEach(item => {
+                        console.log(`📊 Item from segment ${i}:`, item);
+                        allParsedItems.push(item);
+                      });
+                    }
+                  } catch (parseError) {
+                    console.error(`📊 Parse error for segment ${i}:`, parseError);
+                  }
+                }
+                
+                console.log(`📊 Total parsed items: ${allParsedItems.length}`);
+                
+                // Convert to final table format
+                finalTableData = allParsedItems.map((item, index) => {
+                  console.log(`📊 Converting item ${index}:`, item);
+                  console.log(`📊 Item ${index} type:`, Array.isArray(item) ? 'array' : typeof item);
+                  
+                  // The item might be a string that needs additional parsing, or an array
+                  let actualItem = item;
+                  
+                  // If it's a string, try to parse it as JSON first
+                  if (typeof item === 'string') {
+                    try {
+                      const parsed = JSON.parse(item);
+                      console.log(`📊 Item ${index} parsed from string:`, parsed);
+                      if (Array.isArray(parsed) && parsed.length > 0) {
+                        actualItem = parsed[0];
+                      } else {
+                        actualItem = parsed;
+                      }
+                    } catch (e) {
+                      console.log(`📊 Item ${index} string parse failed:`, e);
+                      actualItem = item;
+                    }
+                  } else if (Array.isArray(item) && item.length > 0) {
+                    console.log(`📊 Item ${index} is array, using first element:`, item[0]);
+                    actualItem = item[0];
+                  }
+                  
+                  console.log(`📊 Actual item ${index}:`, actualItem);
+                  console.log(`📊 Has answer:`, !!actualItem?.answer);
+                  console.log(`📊 Has UIDs:`, !!actualItem?.UIDs);
+                  
+                  if (actualItem && actualItem.answer && actualItem.UIDs) {
+                    let displayText = 'Analysis result';
+                    
+                    if (typeof actualItem.answer === 'object') {
+                      displayText = actualItem.answer.executive_summary || 
+                                   actualItem.answer.insight || 
+                                   actualItem.answer.trend ||
+                                   actualItem.answer.implication ||
+                                   'Analysis result';
+                    } else if (typeof actualItem.answer === 'string') {
+                      displayText = actualItem.answer;
+                    }
+                    
+                    const result = {
+                      answer: displayText,
+                      UIDs: Array.isArray(actualItem.UIDs) ? actualItem.UIDs.map(uid => String(uid)) : []
+                    };
+                    
+                    console.log(`📊 Converted result ${index}:`, result);
+                    return result;
+                  }
+                  
+                  console.log(`📊 Item ${index} invalid - no answer or UIDs`);
+                  return null;
+                }).filter(item => item !== null);
+                
+                console.log(`📊 Final table data: ${finalTableData.length} items`);
+              }
+              
+              // Add header/footer if available
+              if (data.header) {
+                mainContent = `${data.header}\n\n${mainContent}`
+              }
+              if (data.footer) {
+                mainContent = `${mainContent}\n\n${data.footer}`
+              }
+              
+              // Create message parts
+              const messageParts = []
+              
+              // Add thinking part if available
+              const finalThinkingContent = data.thinking || streamingThinkingContent
+              if (finalThinkingContent) {
+                messageParts.push({
+                  type: 'reasoning' as const,
+                  reasoning: finalThinkingContent
+                })
+              }
+              
+              // Add main content
+              messageParts.push({
+                type: 'text',
+                text: mainContent
+              })
+              
+              // Create structured content for backward compatibility
+              let structuredContent = mainContent
+              if (finalTableData) {
+                structuredContent += '\n\n---SAMPLE_TABLE_DATA---\n' + JSON.stringify(finalTableData)
+              }
+              
+              // Create the final message
+              const finalMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                role: 'assistant',
+                content: structuredContent || 'No content available',
+                parts: messageParts,
+                createdAt: new Date(),
+                originalResponse: data,
+                thinking: finalThinkingContent,
+                messageType: data.messageType,
+                relatedData: finalTableData
+              } as Message & { originalResponse: any; thinking: string; messageType?: string; relatedData?: any }
+              
+              setMessages(prev => [...prev, finalMessage])
+              
+              // Clear all thinking-related states
+              setStreamingThinkingContent('')
+              setIsSeparateApisProcessing(false)
+              setIsRealTimeThinkingOpen(false)
+              setCurrentThinkingTitle('')
+              setIsStreamingThinking(false)
+              
+              // Reset the mutation state to ensure isPending becomes false
+              streamlitChatMutation.reset()
+            },
+            onError: (error) => {
+              console.error('❌ Streamlit-style API error:', error)
+              
+              // Show error in thinking content briefly before clearing
+              setStreamingThinkingContent(`Error: ${error.message || error}`)
+              
+              // Clear states after a short delay to show the error
+              setTimeout(() => {
+                setStreamingThinkingContent('')
+                setIsSeparateApisProcessing(false)
+                setIsRealTimeThinkingOpen(false)
+                setCurrentThinkingTitle('')
+                setIsStreamingThinking(false)
+                
+                // Reset the mutation state
+                streamlitChatMutation.reset()
+                
+                const errorMessage: Message = {
+                  id: (Date.now() + 1).toString(),
+                  role: 'assistant',
+                  content: `I encountered an error while processing your request: ${error.message || error}. Please try again.`,
+                  createdAt: new Date(),
+                }
+                setMessages(prev => [...prev, errorMessage])
+              }, 2000)
+            }
+          })
+          
+          // Store cleanup function if needed for cancellation
+          // Could be stored in a ref if we need to cancel mid-stream
+          
+        } catch (error: any) {
+          console.error('❌ Streamlit-style API error:', error)
+          
+          // Clear all thinking-related states
+          setStreamingThinkingContent('')
+          setIsSeparateApisProcessing(false)
+          setIsRealTimeThinkingOpen(false)
+          setCurrentThinkingTitle('')
+          setIsStreamingThinking(false)
+          
+          // Reset the mutation state
+          streamlitChatMutation.reset()
+          
+          const errorMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            role: 'assistant',
+            content: 'I encountered an error while processing your request. Please try again.',
+            createdAt: new Date(),
+          }
+          setMessages(prev => [...prev, errorMessage])
+        }
+        return // Early return for Streamlit-style API
+      }
+
       // Use separate APIs approach: Thinking API + Chat API (always enabled for now)
       console.log('Starting streaming thinking flow')
       if (true) { // Always use streaming thinking
@@ -585,7 +1419,9 @@ export function ChatInterface({
                 responseFormat: selectedResponseFormat,
                 classificationSchemaIds: chatSettings.classificationSchemaIds,
                 documentIds: chatSettings.documentIds,
-                context: filterContext
+                context: filterContext,
+                answerStyle: selectedAnswerStyle,
+                maxWorkersKey: selectedWorkerOption
               },
               {
                 onThinkingTitle: (title: string) => {
@@ -610,27 +1446,111 @@ export function ChatInterface({
           })
           
           // Only after thinking stream completes, make the chat API call
-          console.log('🔄 Thinking stream completed, now making sequential chat API call to: chat-streamlit-compatible')
-          const chatResponse = await chatMutation.mutateAsync({
-            question: currentInput,
-            history: amaHistory,
-            model: chatSettings.model,
-            responseFormat: selectedResponseFormat,
-            classificationSchemaIds: chatSettings.classificationSchemaIds,
-            documentIds: chatSettings.documentIds,
-            context: filterContext
-          })
+          // Decide whether to use enhanced or regular chat API
+          const shouldUseEnhancedAPI = selectedAnswerStyle === 'CMRS Guidelines' || 
+                                     selectedWorkerOption !== 'Standard' || 
+                                     chatSettings.model.includes('no-thinking')
+          
+          let chatResponse
+          
+          if (shouldUseEnhancedAPI) {
+            console.log('🔄 Thinking stream completed, now making enhanced chat API call to: api/chat-enhanced')
+            chatResponse = await enhancedChatMutation.mutateAsync({
+              question: currentInput,
+              history: amaHistory,
+              model: chatSettings.model,
+              responseFormat: selectedResponseFormat,
+              classificationSchemaIds: chatSettings.classificationSchemaIds,
+              documentIds: chatSettings.documentIds,
+              context: filterContext,
+              answerStyle: selectedAnswerStyle,
+              maxWorkersKey: selectedWorkerOption
+            })
+          } else {
+            console.log('🔄 Thinking stream completed, now making regular chat API call to: chat-streamlit-compatible')
+            chatResponse = await chatMutation.mutateAsync({
+              question: currentInput,
+              history: amaHistory,
+              model: chatSettings.model,
+              responseFormat: selectedResponseFormat,
+              classificationSchemaIds: chatSettings.classificationSchemaIds,
+              documentIds: chatSettings.documentIds,
+              context: filterContext,
+              answerStyle: selectedAnswerStyle,
+              maxWorkersKey: selectedWorkerOption
+            })
+          }
           console.log('✅ Chat API completed! Response:', chatResponse)
           
           // Extract content from sequential API responses  
           const finalThinkingContent = streamingThinkingContent || '' // Use the accumulated streaming content
-          const chatData = chatResponse.success ? chatResponse.data : null
           
-          // Parse the response content from chat API
-          const parsedResponse = parseResponse(chatData)
+          // Handle enhanced vs regular chat response format
+          let chatData, header, footer, messageType, rawJsonData
+          
+          if (shouldUseEnhancedAPI) {
+            // Enhanced API returns EnhancedChatResponse format
+            chatData = chatResponse.success ? chatResponse.data : null
+            header = chatResponse.header
+            footer = chatResponse.footer
+            messageType = chatResponse.messageType
+            rawJsonData = chatResponse.raw_json_data
+          } else {
+            // Regular API returns AmaResponse format
+            chatData = chatResponse.success ? chatResponse.data : null
+          }
+          
+          // Handle enhanced message formats
+          let mainContent, messageParts, finalTableData
+          
+          if (shouldUseEnhancedAPI && messageType === 'final_answer_with_related_data') {
+            console.log('🔍 Processing enhanced message with related data:', { messageType, chatData, rawJsonData })
+            
+            // chatData should be AdvancedMessageContent for enhanced responses
+            if (typeof chatData === 'object' && chatData?.type === 'final_answer_with_related_data') {
+              mainContent = chatData.main_text || 'Analysis completed successfully.'
+              finalTableData = chatData.data // Related data items with UIDs
+              
+              // Add header/footer if available
+              if (header) {
+                mainContent = `${header}\n\n${mainContent}`
+              }
+              if (footer) {
+                mainContent = `${mainContent}\n\n${footer}`
+              }
+            } else {
+              // Fallback parsing for string responses
+              const parsedResponse = parseResponse(chatData)
+              mainContent = parsedResponse.explanation
+              finalTableData = rawJsonData || parsedResponse.tableData
+            }
+          } else {
+            // Regular response parsing
+            const parsedResponse = parseResponse(chatData)
+            mainContent = parsedResponse.explanation
+            finalTableData = parsedResponse.tableData
+            
+            // Add additional sections to the content for regular responses
+            if (parsedResponse.feedbackDetails.length > 0 || parsedResponse.overallAnalysis.length > 0) {
+              mainContent += '\n\n---ADDITIONAL_DATA---\n'
+              
+              if (parsedResponse.feedbackDetails.length > 0) {
+                mainContent += `FEEDBACK_DETAILS:${JSON.stringify(parsedResponse.feedbackDetails)}\n`
+              }
+              
+              if (parsedResponse.overallAnalysis.length > 0) {
+                mainContent += `OVERALL_ANALYSIS:${JSON.stringify(parsedResponse.overallAnalysis)}\n`
+              }
+            }
+            
+            // Only use actual table data from API response for regular responses
+            if (parsedResponse.tableData) {
+              mainContent += '\n\n---SAMPLE_TABLE_DATA---\n' + JSON.stringify(parsedResponse.tableData)
+            }
+          }
           
           // Create message parts with separate thinking and content sections  
-          const messageParts: Array<{ type: 'reasoning'; reasoning: string } | { type: 'text'; text: string }> = []
+          messageParts = []
           
           // Add thinking part if available (collapsible)
           if (finalThinkingContent) {
@@ -641,44 +1561,34 @@ export function ChatInterface({
             messageParts.push(reasoningPart)
           }
           
-          // Create main content with additional sections
-          let mainContent = parsedResponse.explanation
-          
-          // Add additional sections to the content
-          if (parsedResponse.feedbackDetails.length > 0 || parsedResponse.overallAnalysis.length > 0) {
-            mainContent += '\n\n---ADDITIONAL_DATA---\n'
-            
-            if (parsedResponse.feedbackDetails.length > 0) {
-              mainContent += `FEEDBACK_DETAILS:${JSON.stringify(parsedResponse.feedbackDetails)}\n`
-            }
-            
-            if (parsedResponse.overallAnalysis.length > 0) {
-              mainContent += `OVERALL_ANALYSIS:${JSON.stringify(parsedResponse.overallAnalysis)}\n`
-            }
-          }
-          
-          // Only use actual table data from API response
-          if (parsedResponse.tableData) {
-            mainContent += '\n\n---SAMPLE_TABLE_DATA---\n' + JSON.stringify(parsedResponse.tableData)
-          }
-          
           // Add main text content part
           messageParts.push({
             type: 'text',
             text: mainContent
           })
           
+          // Create structured content for backward compatibility
+          let structuredContent = mainContent
+          
+          // Add table data if available for backward compatibility
+          if (finalTableData) {
+            structuredContent += '\n\n---SAMPLE_TABLE_DATA---\n' + JSON.stringify(finalTableData)
+          }
+          
           // Create the final message with parts structure
           const finalMessage: Message = {
             id: (Date.now() + 1).toString(),
             role: 'assistant',
-            content: mainContent || finalThinkingContent || 'No content available',
+            content: structuredContent || finalThinkingContent || 'No content available',
             parts: messageParts,
             createdAt: new Date(),
-            // Store original response for GPT-5 Nano detection
+            // Store original response and enhanced data for processing
             originalResponse: chatData,
-            thinking: finalThinkingContent
-          } as Message & { originalResponse: any; thinking: string }
+            thinking: finalThinkingContent,
+            // Store enhanced response metadata
+            messageType: messageType,
+            relatedData: finalTableData
+          } as Message & { originalResponse: any; thinking: string; messageType?: string; relatedData?: any }
           
           setMessages(prev => [...prev, finalMessage])
           
@@ -714,7 +1624,9 @@ export function ChatInterface({
         responseFormat: selectedResponseFormat,
         classificationSchemaIds: chatSettings.classificationSchemaIds,
         documentIds: chatSettings.documentIds,
-        context: filterContext
+        context: filterContext,
+        answerStyle: selectedAnswerStyle,
+        maxWorkersKey: selectedWorkerOption
       })
       
       // Clear thinking title when done
@@ -952,7 +1864,9 @@ export function ChatInterface({
   const stop = useCallback(() => {
     // Stop ongoing chat mutations
     chatMutation.reset()
+    enhancedChatMutation.reset()
     thinkingMutation.reset()
+    streamlitChatMutation.reset()
     
     // Stop streaming operations
     stopStreaming()
@@ -962,7 +1876,7 @@ export function ChatInterface({
     setIsStreamingThinking(false)
     setCurrentThinkingTitle('')
     setStreamingThinkingContent('')
-  }, [chatMutation, thinkingMutation, stopStreaming])
+  }, [chatMutation, enhancedChatMutation, thinkingMutation, streamlitChatMutation, stopStreaming])
 
   // Helper function to format main response content with proper line breaks and formatting
   const formatMainContent = useCallback((content: string) => {
@@ -988,8 +1902,14 @@ export function ChatInterface({
     paragraphs.forEach((paragraph, paragraphIndex) => {
       const lines = paragraph.split('\n')
       const paragraphElements: React.ReactNode[] = []
+      let skipNextLines = 0 // Track lines to skip due to table processing
       
       lines.forEach((line, lineIndex) => {
+        // Skip lines that were already processed as part of a table
+        if (skipNextLines > 0) {
+          skipNextLines--
+          return
+        }
         let trimmedLine = line.trim()
         if (!trimmedLine) return
         
@@ -1027,6 +1947,96 @@ export function ChatInterface({
                 <h3 className={`text-gray-900 dark:text-gray-100 ${headerSize} font-semibold`}>{headerText}</h3>
               </div>
             )
+            return
+          }
+        }
+        
+        // Handle horizontal rules/section dividers (---)
+        if (/^\s*-{3,}\s*$/.test(trimmedLine)) {
+          paragraphElements.push(
+            <div key={`${paragraphIndex}-${lineIndex}`} className="my-8">
+              <hr className="border-gray-300 dark:border-gray-600" />
+            </div>
+          )
+          return
+        }
+        
+        // Handle markdown tables - extract content and display as clean paragraph text  
+        if (trimmedLine.includes('|') && /^\s*\|.*\|\s*$/.test(trimmedLine)) {
+          // This is a table row, collect ALL consecutive table lines from this paragraph
+          const tableLines: string[] = []
+          let linesProcessed = 0
+          
+          // Collect all table lines from current position onwards in this paragraph
+          for (let i = lineIndex; i < lines.length; i++) {
+            const currentLine = lines[i].trim()
+            if (currentLine.includes('|') && !/^[\s\-—−–|]+$/.test(currentLine)) {
+              // Only collect actual content lines (not separator lines with just dashes)
+              tableLines.push(currentLine)
+            } else if (currentLine.includes('|') || /^[\s\-—−–|]+$/.test(currentLine)) {
+              // Skip separator lines but continue looking for more table content
+              linesProcessed++
+              continue
+            } else if (currentLine === '') {
+              // Empty line, continue looking
+              linesProcessed++
+              continue
+            } else {
+              // Not a table line, stop processing
+              break
+            }
+            linesProcessed++
+          }
+          
+          if (tableLines.length > 0) {
+            // Extract unique text content from ALL table cells
+            const allContent = new Set<string>() // Use Set to avoid duplicates
+            
+            tableLines.forEach(line => {
+              // Split by | and clean up each cell
+              const cells = line.split('|')
+                .map(cell => cell.trim())
+                .filter(cell => cell !== '')
+                .map(cell => {
+                  // Clean up all markdown and table formatting
+                  return cell
+                    .replace(/\*\*/g, '') // Remove bold markers
+                    .replace(/[—−–\-]+/g, '') // Remove all types of dashes
+                    .replace(/^\*+|\*+$/g, '') // Remove asterisks at start/end
+                    .replace(/^•\s*/, '') // Remove bullet points
+                    .replace(/^\|\s*|\s*\|$/g, '') // Remove remaining pipes
+                    .replace(/\s+/g, ' ') // Clean multiple spaces
+                    .trim()
+                })
+                .filter(cell => {
+                  // Filter out empty, very short, or header-like content
+                  return cell !== '' && 
+                         cell.length > 3 && 
+                         !cell.match(/^(strengths?|weaknesses?|opportunities|threats?)$/i)
+                })
+              
+              cells.forEach(cell => allContent.add(cell)) // Add to set (no duplicates)
+            })
+            
+            // Display as clean paragraph text - ONLY ONCE
+            if (allContent.size > 0) {
+              const cleanText = Array.from(allContent)
+                .join(' ') // Join with spaces for natural paragraph flow
+                .replace(/\s+/g, ' ') // Clean multiple spaces
+                .replace(/\.\s*\./g, '.') // Clean up double periods
+                .trim()
+              
+              if (cleanText && cleanText.length > 10) {
+                paragraphElements.push(
+                  <div key={`table-${paragraphIndex}`} className="text-gray-800 dark:text-gray-200 leading-relaxed mb-3">
+                    {cleanText}
+                  </div>
+                )
+              }
+            }
+            
+            // Set skip counter to avoid processing the same table lines again
+            skipNextLines = linesProcessed - 1
             return
           }
         }
@@ -1266,7 +2276,7 @@ export function ChatInterface({
   }, [])
 
   // Custom assistant message component with professional styling
-  const AssistantMessageComponent = useCallback(({ message, thinkingContent, feedbackDetails, overallAnalysis, tableData, mainContent, insights }: {
+  const AssistantMessageComponent = useCallback(({ message, thinkingContent, feedbackDetails, overallAnalysis, tableData, mainContent, insights, isLatest }: {
     message: Message
     thinkingContent: string | null
     feedbackDetails: string[]
@@ -1274,9 +2284,22 @@ export function ChatInterface({
     tableData: any
     mainContent: string
     insights?: string[]
+    isLatest?: boolean
   }) => {
     // Local state for this message's thinking section
     const [isThinkingOpen, setIsThinkingOpen] = useState(false)
+    // For streaming messages, show related data after completion; for others show by default
+    const [showRelatedData, setShowRelatedData] = useState(!isLatest || (!message.isStreaming && !!tableData))
+    
+    // Check if this message is currently streaming
+    const isStreaming = message.isStreaming === true
+    
+    // Automatically show related data when streaming completes and data is available
+    useEffect(() => {
+      if (!isStreaming && tableData && tableData.length > 0) {
+        setShowRelatedData(true)
+      }
+    }, [isStreaming, tableData])
     return (
       <div className="flex justify-start mb-8">
         <div className="max-w-4xl w-full">
@@ -1307,11 +2330,42 @@ export function ChatInterface({
                 
                 {/* Main Response Content */}
                 <div className="max-w-none">
-                  {formatMainContent(mainContent.replace(/::/g, ':'))}
+                  {isStreaming ? (
+                    /* Show streaming content immediately without typing animation */
+                    <div className="relative">
+                      {/* Check if this is just the initial loading message */}
+                      {mainContent.includes('Generating') || mainContent.includes('synthesis') ? (
+                        /* Show loading state with spinner */
+                        <div className="flex items-center gap-3 text-gray-600 dark:text-gray-400">
+                          <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
+                          <span className="text-sm font-medium">{mainContent}</span>
+                        </div>
+                      ) : (
+                        /* Show actual streaming content */
+                        <>
+                          {formatMainContent(mainContent.replace(/::/g, ':'))}
+                          {/* Streaming indicator */}
+                          <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
+                            <div className="flex space-x-1">
+                              <div className="w-2 h-2 bg-current rounded-full animate-pulse"></div>
+                              <div className="w-2 h-2 bg-current rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+                              <div className="w-2 h-2 bg-current rounded-full animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+                            </div>
+                            {/* <span>Streaming response...</span> */}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    /* DISABLED: Always show direct content without typing animation */
+                    <div onClick={() => setShowRelatedData(true)}>
+                      {formatMainContent(mainContent.replace(/::/g, ':'))}
+                    </div>
+                  )}
                 </div>
                 
-                {/* Additional Data Sections */}
-                {(insights && insights.length > 0 || feedbackDetails.length > 0 || overallAnalysis.length > 0 || tableData) && (
+                {/* Additional Data Sections - Hide during streaming */}
+                {!isStreaming && showRelatedData && (insights && insights.length > 0 || feedbackDetails.length > 0 || overallAnalysis.length > 0 || tableData) && (
                   <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700/50 space-y-4">
                     
                     {/* Key Insights */}
@@ -1426,13 +2480,13 @@ export function ChatInterface({
 
 
   // Main message component selector
-  const AmaMessageComponent = useCallback(({ message }: { message: Message }) => {
+  const AmaMessageComponent = useCallback(({ message, isLatest }: { message: Message, isLatest?: boolean }) => {
     if (message.role === 'user') {
       return <UserMessageComponent message={message} />
     }
 
     // Check if this is a GPT-5 Nano response that should use SmartChatMessage
-    const extendedMessage = message as Message & { originalResponse?: any; thinking?: string }
+    const extendedMessage = message as Message & { originalResponse?: any; thinking?: string; messageType?: string; relatedData?: any }
     
     if (extendedMessage.originalResponse && chatSettings.model === 'gpt-5-nano') {
       console.log('🧠 Using SmartChatMessage for GPT-5 Nano response:', extendedMessage.originalResponse)
@@ -1458,18 +2512,36 @@ export function ChatInterface({
       const thinkingContent = thinkingPart?.reasoning || ''
       const mainContent = textPart?.text || message.content || 'No content'
       
-      // Parse the structured content to extract table data and other sections
-      const parsed = parseStructuredContent(mainContent)
+      // Use enhanced related data if available, otherwise parse from content
+      let tableData = extendedMessage.relatedData
+      let feedbackDetails: string[] = []
+      let overallAnalysis: string[] = []
+      let insights: string[] = []
+      
+      if (!tableData) {
+        // Parse the structured content to extract table data and other sections
+        const parsed = parseStructuredContent(mainContent)
+        tableData = parsed.tableData
+        feedbackDetails = parsed.feedbackDetails
+        overallAnalysis = parsed.overallAnalysis
+        insights = parsed.insights
+      }
+      
+      // For enhanced responses with related data, treat related data as table data
+      if (extendedMessage.messageType === 'final_answer_with_related_data' && extendedMessage.relatedData) {
+        tableData = extendedMessage.relatedData
+      }
       
       return (
         <AssistantMessageComponent 
           message={message}
           thinkingContent={thinkingContent}
-          feedbackDetails={parsed.feedbackDetails}
-          overallAnalysis={parsed.overallAnalysis}
-          tableData={parsed.tableData}
-          mainContent={parsed.mainContent}
-          insights={parsed.insights}
+          feedbackDetails={feedbackDetails}
+          overallAnalysis={overallAnalysis}
+          tableData={tableData}
+          mainContent={mainContent}
+          insights={insights}
+          isLatest={isLatest}
         />
       )
     }
@@ -1486,6 +2558,7 @@ export function ChatInterface({
         tableData={tableData}
         mainContent={mainContent}
         insights={insights}
+        isLatest={isLatest}
       />
     )
   }, [parseStructuredContent, extractTableData, chatSettings.model])
@@ -1496,7 +2569,15 @@ export function ChatInterface({
       <div className="w-80 bg-background border-r border-border flex flex-col h-full">
         {/* Sidebar Header - Sticky */}
         <div className="sticky top-0 z-10 bg-background flex items-center justify-between p-4 border-b border-border">
-          <h2 className="text-lg font-semibold text-foreground">Filters</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-semibold text-foreground">Filters</h2>
+            {filtersLoading && (
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin"></div>
+                <span className="text-xs text-muted-foreground">Loading...</span>
+              </div>
+            )}
+          </div>
         </div>
         
         {/* Sidebar Content - Scrollable */}
@@ -1505,25 +2586,72 @@ export function ChatInterface({
             {/* Model Selection */}
             <div className="space-y-3">
               <label className="text-sm font-medium text-foreground">AI Model</label>
-              <Select
+              <CustomSelect
                 value={chatSettings.model}
                 onValueChange={(value) => setChatSettings(prev => ({ ...prev, model: value as AmaModelProvider }))}
-                disabled={modelsLoading || chatMutation.isPending}
-              >
-                <SelectTrigger className="w-full h-9">
-                  <SelectValue placeholder="Select AI model" />
-                </SelectTrigger>
-                <SelectContent>
-                  {modelsData.data.map((model: any) => (
-                    <SelectItem key={model.value} value={model.value}>
-                      <span className="text-sm">{model.label}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={modelsData.data}
+                placeholder="Select AI model"
+                disabled={modelsLoading || chatMutation.isPending || enhancedChatMutation.isPending}
+              />
             </div>
 
             {/* Dataset is now fixed to "2025-05-07 Data", brands are the primary filter */}
+
+            {/* Answer Style Selection */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-foreground">Answer Style</label>
+              <CustomSelect
+                value={selectedAnswerStyle}
+                onValueChange={setSelectedAnswerStyle}
+                options={answerStyleOptions}
+                placeholder="Select answer style"
+                disabled={chatMutation.isPending || enhancedChatMutation.isPending}
+              />
+            </div>
+
+            {/* Worker Options Selection */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-foreground">Processing Speed</label>
+              <CustomSelect
+                value={selectedWorkerOption}
+                onValueChange={setSelectedWorkerOption}
+                options={workerOptions}
+                placeholder="Select processing speed"
+                disabled={chatMutation.isPending || enhancedChatMutation.isPending}
+              />
+            </div>
+
+            {/* Streamlit-Style API Toggle */}
+            {/* <div className="flex flex-col space-y-2 w-full pt-4 border-t border-border">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-foreground">Use Streamlit-Style API</label>
+                <button
+                  onClick={() => {
+                    const newValue = !useStreamlitStyleAPI
+                    console.log('Streamlit API Toggle clicked! Old value:', useStreamlitStyleAPI, 'New value:', newValue)
+                    setUseStreamlitStyleAPI(newValue)
+                    
+                    // Clear processing states when toggling
+                    setStreamingThinkingContent('')
+                    setIsRealTimeThinkingOpen(false)
+                    setIsSeparateApisProcessing(false)
+                  }}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    useStreamlitStyleAPI ? 'bg-green-600' : 'bg-gray-200 dark:bg-gray-700'
+                  }`}
+                  disabled={chatMutation.isPending || enhancedChatMutation.isPending || streamlitChatMutation.isPending}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      useStreamlitStyleAPI ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Single API call with Streamlit-style progress tracking and data processing 
+              </p>
+            </div> */}
 
             {/* Response Format Selection */}
             {/* <div className="space-y-3">
@@ -1531,7 +2659,7 @@ export function ChatInterface({
               <Select
                 value={selectedResponseFormat}
                 onValueChange={(value) => setSelectedResponseFormat(value as AmaResponseFormat)}
-                disabled={chatMutation.isPending}
+                disabled={chatMutation.isPending || enhancedChatMutation.isPending}
               >
                 <SelectTrigger className="w-full h-9">
                   <SelectValue placeholder="Select response format" />
@@ -1548,7 +2676,7 @@ export function ChatInterface({
             </div> */}
 
             {/* Time Range Filter */}
-            <div className="space-y-3">
+            {/* <div className="space-y-3">
               <label className="text-sm font-medium text-foreground">Time Range</label>
               <Select value={timeRange} onValueChange={setTimeRange}>
                 <SelectTrigger className="w-full h-9">
@@ -1561,75 +2689,137 @@ export function ChatInterface({
                   <SelectItem value="all-time">All time</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </div> */}
             
             {/* Brand Filter - Primary filter, shown first */}
-            {datasetFilters?.brands && datasetFilters.brands.length > 0 && (
+            {filtersLoading ? (
               <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">Brands (Primary Filter)</label>
+                <label className="text-sm font-medium text-foreground">
+                  Datasets (Primary Filter) <span className="text-red-500">*</span>
+                </label>
+                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                  <span className="text-sm text-muted-foreground">{'Loading dataset(s)...'}</span>
+                </div>
+              </div>
+            ) : datasetFilters?.brands && datasetFilters.brands.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">
+                  Datasets (Primary Filter) <span className="text-red-500">*</span>
+                </label>
                 {brandsInitialized ? (
                   <>
                     {console.log('🎨 Rendering MultiSelect with:', { selectedBrands, brandOptionsCount: brandOptions.length, brandsInitialized })}
                     <MultiSelect
-                      key={`brands-${selectedBrands.join(',')}-${brandsInitialized}`}
+                      key={`brands-${Array.isArray(selectedBrands) ? selectedBrands.join(',') : 'empty'}-${brandsInitialized}`}
                       options={brandOptions}
                       onValueChange={setSelectedBrands}
                       defaultValue={selectedBrands}
-                      placeholder="Select brands"
+                      placeholder="Select brands (required)"
                       maxCount={4}
-                      className="w-full"
+                      disabled={isProcessing}
+                      className={`w-full ${(!selectedBrands || selectedBrands.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                     />
+                    {(!selectedBrands || selectedBrands.length === 0) && (
+                      <p className="text-xs text-red-500">At least 1 dataset must be selected</p>
+                    )}
                   </>
                 ) : (
                   <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                    <span className="text-sm text-muted-foreground">Loading brands...</span>
+                    <span className="text-sm text-muted-foreground">Loading datasets...</span>
                   </div>
                 )}
               </div>
             )}
             
             {/* Sentiment Filter - Only show if sentiments are available */}
-            {datasetFilters?.sentiments && datasetFilters.sentiments.length > 0 && (
+            {filtersLoading ? (
               <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">Sentiment</label>
+                <label className="text-sm font-medium text-foreground">
+                  Sentiment <span className="text-red-500">*</span>
+                </label>
+                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                  <span className="text-sm text-muted-foreground">Loading sentiments...</span>
+                </div>
+              </div>
+            ) : datasetFilters?.sentiments && datasetFilters.sentiments.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">
+                  Sentiment <span className="text-red-500">*</span>
+                </label>
                 <MultiSelect
                   options={sentimentOptions}
                   onValueChange={setSelectedSentiments}
                   defaultValue={selectedSentiments}
-                  placeholder="Select sentiments"
+                  placeholder="Select sentiments (required)"
                   maxCount={3}
-                  className="w-full block"
+                  disabled={isProcessing}
+                  className={`w-full block ${(!selectedSentiments || selectedSentiments.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                 />
+                {(!selectedSentiments || selectedSentiments.length === 0) && (
+                  <p className="text-xs text-red-500">At least 1 sentiment must be selected</p>
+                )}
               </div>
             )}
             
             {/* Category Filter - Only show if categories are available */}
-            {datasetFilters?.categories && datasetFilters.categories.length > 0 && (
+            {filtersLoading ? (
               <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">Category</label>
+                <label className="text-sm font-medium text-foreground">
+                  Category <span className="text-red-500">*</span>
+                </label>
+                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                  <span className="text-sm text-muted-foreground">Loading categories...</span>
+                </div>
+              </div>
+            ) : datasetFilters?.categories && datasetFilters.categories.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">
+                  Category <span className="text-red-500">*</span>
+                </label>
                 <MultiSelect
+                  key={`categories-${filtersLoading}-${Array.isArray(selectedCategories) ? selectedCategories.join(',') : 'empty'}-${filtersInitialized}`}
                   options={categoryOptions}
                   onValueChange={setSelectedCategories}
                   defaultValue={selectedCategories}
-                  placeholder="Select categories"
+                  placeholder="Select categories (required)"
                   maxCount={4}
-                  className="w-full"
+                  disabled={isProcessing}
+                  className={`w-full ${(!selectedCategories || selectedCategories.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                 />
+                {(!selectedCategories || selectedCategories.length === 0) && (
+                  <p className="text-xs text-red-500">At least 1 category must be selected</p>
+                )}
               </div>
             )}
             
             {/* Products Filter - Only show if products are available */}
-            {datasetFilters?.products && datasetFilters.products.length > 0 && (
+            {filtersLoading ? (
               <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">Products</label>
+                <label className="text-sm font-medium text-foreground">
+                  Products <span className="text-red-500">*</span>
+                </label>
+                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                  <span className="text-sm text-muted-foreground">Loading products...</span>
+                </div>
+              </div>
+            ) : datasetFilters?.products && datasetFilters.products.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">
+                  Products <span className="text-red-500">*</span>
+                </label>
                 <MultiSelect
+                  key={`products-${filtersLoading}-${Array.isArray(selectedProducts) ? selectedProducts.join(',') : 'empty'}-${filtersInitialized}`}
                   options={productOptions}
                   onValueChange={setSelectedProducts}
                   defaultValue={selectedProducts}
-                  placeholder="Select products"
+                  placeholder="Select products (required)"
                   maxCount={4}
-                  className="w-full"
+                  disabled={isProcessing}
+                  className={`w-full ${(!selectedProducts || selectedProducts.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                 />
+                {(!selectedProducts || selectedProducts.length === 0) && (
+                  <p className="text-xs text-red-500">At least 1 product must be selected</p>
+                )}
               </div>
             )}
             
@@ -1671,32 +2861,72 @@ export function ChatInterface({
         </div>
         
         {/* Sidebar Footer */}
-        <div className="p-4 border-t border-border bg-muted/30">
+        {/* <div className="p-4 border-t border-border bg-muted/30">
+          {filtersLoading ? (
+            <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50 rounded text-xs">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 border-2 border-blue-300 dark:border-blue-600 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin"></div>
+                <span className="text-blue-700 dark:text-blue-300 font-medium">Loading Filters</span>
+              </div>
+              <p className="text-blue-600 dark:text-blue-400 mt-1 text-xs">
+                Please wait while filter options are loaded from the server...
+              </p>
+            </div>
+          ) : !validationState.isValid && (
+            <div className="mb-3 p-2 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 rounded text-xs">
+              <div className="flex items-center gap-1">
+                <div className="text-red-500">⚠️</div>
+                <span className="text-red-700 dark:text-red-300 font-medium">Validation Required</span>
+              </div>
+              <p className="text-red-600 dark:text-red-400 mt-1 text-xs">
+                Complete required filters to ask questions
+              </p>
+            </div>
+          )}
+          
           <div className="flex items-center justify-between gap-3">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => {
+                // Manually refresh charts data
+                window.location.reload()
+              }}
+              className="text-xs px-2"
+            >
+              🔄 Refresh
+            </Button>
             <Button 
               variant="outline" 
               size="sm" 
               className="flex-1"
               onClick={() => {
-                // Dataset is now fixed, reset other filters to defaults
+                // Reset all filters to defaults - this will also clear persistent storage
+                const defaultFilters: FilterState = {
+                  selectedDataset: '2025-05-07 Data',
+                  selectedSentiments: ['positive', 'neutral', 'negative'],
+                  selectedCategories: datasetFilters?.categories && datasetFilters.categories.length > 0 
+                    ? [datasetFilters.categories[0]] 
+                    : [],
+                  selectedProducts: datasetFilters?.products && datasetFilters.products.length > 0 
+                    ? [datasetFilters.products[0]] 
+                    : [],
+                  selectedBrands: datasetFilters?.brands && datasetFilters.brands.length > 0 
+                    ? [datasetFilters.brands.find(brand => brand === 'DBS') || datasetFilters.brands[0]] 
+                    : [],
+                  timeRange: 'all-time',
+                  selectedAnswerStyle: 'Standard',
+                  selectedWorkerOption: 'Default x10'
+                }
+                
+                setPersistentFilters(defaultFilters)
                 setSelectedResponseFormat(AmaResponseFormat.JSON)
-                setTimeRange('all-time')
-                setSelectedSentiments(['positive', 'neutral', 'negative'])
-                setSelectedCategories([])
-                setSelectedProducts([])
-                setSelectedBrands(() => {
-                  if (datasetFilters?.brands) {
-                    const defaultBrand = datasetFilters.brands.find(brand => brand === 'DBS') || datasetFilters.brands[0]
-                    return defaultBrand ? [defaultBrand] : datasetFilters.brands
-                  }
-                  return []
-                })
               }}
             >
               Reset All
             </Button>
           </div>
-        </div>
+        </div> */}
       </div>
 
       {/* Main Chat Area */}
@@ -1705,7 +2935,12 @@ export function ChatInterface({
         <div className="sticky top-0 z-20 bg-background border-b border-border/40">
           <div className="flex items-center justify-between px-4 py-3 pl-8">
             <div className="flex items-center gap-2">
-                <img src="/images/social_link.png" alt="CMRS Logo" className="h-9 w-20 object-contain" />
+                <img 
+                  src="/images/snap-logo-dark.png" 
+                  alt="CMRS Logo" 
+                  className="h-9 w-auto object-contain"
+                  style={{ imageRendering: 'crisp-edges', imageRendering: '-webkit-optimize-contrast' }}
+                />
             </div>
           </div>
 
@@ -1725,16 +2960,26 @@ export function ChatInterface({
         {/* Chat Interface */}
         <div className="flex-1 flex flex-col min-h-0">
         {/* Messages Container */}
-        <div className="flex-1 overflow-y-auto">
+        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto">
           {messages.length > 0 ? (
             <ChatMessages messages={messages}>
               <div className="space-y-6 pb-32 pt-8 px-6 max-w-6xl mx-auto">
-                {messages.map((message, index) => (
-                  <AmaMessageComponent key={message.id || index} message={message} />
-                ))}
+                {messages.map((message, index) => {
+                  // Check if this is the latest assistant message
+                  const isLatestAssistant = message.role === 'assistant' && 
+                                          index === messages.length - 1
+                  
+                  return (
+                    <AmaMessageComponent 
+                      key={message.id || index} 
+                      message={message} 
+                      isLatest={isLatestAssistant}
+                    />
+                  )
+                })}
                 
                 {/* Single thinking display - handles both streaming and regular modes */}
-                {(isStreaming || isSeparateApisProcessing || chatMutation.isPending) && (
+                {(!isStreamingAnswer && (isSeparateApisProcessing || chatMutation.isPending || enhancedChatMutation.isPending || streamlitChatMutation.isPending)) && (
                   <div className="flex justify-start mb-8">
                     <div className="max-w-4xl w-full">
                       <div className="flex items-start gap-4">
@@ -1743,9 +2988,43 @@ export function ChatInterface({
                           <div className="bg-white dark:bg-gray-900/80 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
                             <div className="flex items-center gap-3">
                               <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
-                              <span className="text-sm text-gray-600 dark:text-gray-400">
-                                <strong>{currentThinkingTitle || 'thinking...'}</strong>
-                              </span>
+                              <div className="flex-1">
+                                <span className="text-sm text-gray-600 dark:text-gray-400">
+                                  <strong>
+                                    {useStreamlitStyleAPI && streamingThinkingContent 
+                                      ? streamingThinkingContent 
+                                      : currentThinkingTitle || 'thinking...'
+                                    }
+                                  </strong>
+                                </span>
+                                {/* Show progress bar if we can extract progress info */}
+                                {useStreamlitStyleAPI && streamingThinkingContent && streamingThinkingContent.includes('/') && (
+                                  <div className="mt-2">
+                                    {(() => {
+                                      const progressMatch = streamingThinkingContent.match(/\((\d+)\/(\d+)\)/);
+                                      if (progressMatch) {
+                                        const current = parseInt(progressMatch[1], 10);
+                                        const total = parseInt(progressMatch[2], 10);
+                                        const percentage = Math.round((current / total) * 100);
+                                        return (
+                                          <div className="flex items-center gap-2">
+                                            <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                              <div 
+                                                className="bg-indigo-600 dark:bg-indigo-400 h-2 rounded-full transition-all duration-300"
+                                                style={{ width: `${percentage}%` }}
+                                              ></div>
+                                            </div>
+                                            <span className="text-xs text-gray-500 dark:text-gray-400 min-w-[3rem]">
+                                              {percentage}%
+                                            </span>
+                                          </div>
+                                        );
+                                      }
+                                      return null;
+                                    })()}
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -1756,7 +3035,7 @@ export function ChatInterface({
               </div>
             </ChatMessages>
           ) : (
-            <div className="flex-1 overflow-y-auto pb-24">
+            <div className="flex-1 overflow-y-auto pb-32">
               <div className="max-w-6xl mx-auto px-6 py-8">
                 {/* Welcome Section */}
                 <div className="text-center mb-8">
@@ -1775,13 +3054,13 @@ export function ChatInterface({
                     loading={chartsLoading}
                     error={chartsError?.message || chartsData.error}
                   />
-                ) : chartsLoading ? (
+                ) : filtersLoading || chartsLoading ? (
                   <div className="space-y-6">
                     <div className="flex items-center justify-between">
                       <div>
                         <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Dataset Overview</h2>
                         <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                          Loading dataset statistics...
+                          {filtersLoading ? 'Loading filters...' : 'Loading dataset statistics...'}
                         </p>
                       </div>
                     </div>
@@ -1790,13 +3069,15 @@ export function ChatInterface({
                         <div key={i} className="bg-white dark:bg-gray-900 rounded-xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm min-h-[400px] flex items-center justify-center">
                           <div className="flex items-center gap-3">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                            <span className="text-gray-600 dark:text-gray-400">Loading chart...</span>
+                            <span className="text-gray-600 dark:text-gray-400">
+                              {filtersLoading ? 'Loading filters...' : 'Loading chart...'}
+                            </span>
                           </div>
                         </div>
                       ))}
                     </div>
                   </div>
-                ) : (
+                ) : chartsError || (chartsData && !chartsData.success) ? (
                   <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-6">
                     <div className="flex items-center gap-3">
                       <div className="text-yellow-600">⚠️</div>
@@ -1808,17 +3089,46 @@ export function ChatInterface({
                       </div>
                     </div>
                   </div>
+                ) : (
+                  <div className="bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-800 rounded-xl p-6">
+                    <div className="flex items-center gap-3">
+                      <div className="text-gray-500">📊</div>
+                      <div>
+                        <h3 className="font-medium text-gray-900 dark:text-gray-100">Charts Ready</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                          Dataset charts will appear here once filters are configured.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
           )}
         </div>
 
-        {/* Sticky Input Form at bottom of container */}
-        <div className="sticky bottom-0 bg-background/95 backdrop-blur-sm border-t border-border/40 z-10">
-          <div className="p-6 max-w-6xl mx-auto">
+        {/* Fixed Input Form at bottom of main chat area */}
+        <div className="absolute bottom-0 right-0 bg-background/95 backdrop-blur-sm border-t border-border/40 z-10" style={{left: '320px'}}>
+          <div className="p-6 max-w-4xl mx-auto">
+            {/* Validation Message */}
+            {/* {!validationState.isValid && (
+              <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 rounded-lg">
+                <div className="flex items-start gap-2">
+                  <div className="text-red-500 mt-0.5">⚠️</div>
+                  <div>
+                    <p className="text-sm font-medium text-red-800 dark:text-red-200">
+                      Please complete the required filters
+                    </p>
+                    <p className="text-xs text-red-600 dark:text-red-300 mt-1">
+                      {validationState.message}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )} */}
+            
             <ChatForm
-              isPending={chatMutation.isPending}
+              isPending={isProcessing || !validationState.isValid}
               handleSubmit={handleSubmit}
             >
               {({ files, setFiles }) => (
@@ -1828,8 +3138,9 @@ export function ChatInterface({
                   // allowAttachments  // Commented out to disable file attachments
                   // files={files}     // Commented out to disable file attachments
                   // setFiles={setFiles}  // Commented out to disable file attachments
-                  stop={stop}
-                  isGenerating={chatMutation.isPending}
+                  stop={isProcessing ? stop : undefined}
+                  isGenerating={isProcessing}
+                  disabled={isProcessing}
                 />
               )}
             </ChatForm>

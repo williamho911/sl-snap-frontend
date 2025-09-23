@@ -130,6 +130,7 @@ export interface Message {
   experimental_attachments?: Attachment[]
   toolInvocations?: ToolInvocation[]
   parts?: MessagePart[]
+  isStreaming?: boolean
 }
 
 export interface ChatMessageProps extends Message {
@@ -148,6 +149,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   experimental_attachments,
   toolInvocations,
   parts,
+  isStreaming = false,
 }) => {
   const files = useMemo(() => {
     return experimental_attachments?.map((attachment) => {
@@ -211,6 +213,16 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           >
             <div className={cn(chatBubbleVariants({ isUser, animation }))}>
               <MarkdownRenderer>{part.text}</MarkdownRenderer>
+              {isStreaming && !isUser && (
+                <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                  <div className="flex space-x-1">
+                    <div className="w-2 h-2 bg-current rounded-full animate-pulse"></div>
+                    <div className="w-2 h-2 bg-current rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+                    <div className="w-2 h-2 bg-current rounded-full animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+                  </div>
+                  <span>Streaming...</span>
+                </div>
+              )}
               {actions ? (
                 <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border bg-background p-1 text-foreground opacity-0 transition-opacity group-hover/message:opacity-100">
                   {actions}
@@ -253,6 +265,16 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     <div className={cn("flex flex-col", isUser ? "items-end" : "items-start")}>
       <div className={cn(chatBubbleVariants({ isUser, animation }))}>
         <MarkdownRenderer>{content}</MarkdownRenderer>
+        {isStreaming && !isUser && (
+          <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+            <div className="flex space-x-1">
+              <div className="w-2 h-2 bg-current rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-current rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+              <div className="w-2 h-2 bg-current rounded-full animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+            </div>
+            <span>Streaming...</span>
+          </div>
+        )}
         {actions ? (
           <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border bg-background p-1 text-foreground opacity-0 transition-opacity group-hover/message:opacity-100">
             {actions}
@@ -319,67 +341,61 @@ export const ThinkingSection = ({
   const estimatedReadingTime = Math.ceil(words / 200) // 200 words per minute
   
   return (
-    <div className="mb-2 flex flex-col items-start w-full max-w-4xl">
-      <Collapsible
-        open={isOpen}
-        onOpenChange={onToggle}
-        className="group w-full overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50/50 to-gray-100/30 dark:from-gray-900/30 dark:to-gray-800/20 hover:from-gray-100/60 hover:to-gray-200/40 dark:hover:from-gray-800/40 dark:hover:to-gray-700/30 transition-all duration-300"
-      >
-        <CollapsibleTrigger asChild>
-          <button className="w-full flex items-center justify-between px-3 py-2 text-left cursor-pointer hover:bg-gray-100/50 dark:hover:bg-gray-700/30 transition-colors">
-            <div className="flex items-center gap-2.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-              <ChevronRight className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
-              {isProcessing && (
-                <div className="relative">
-                  <div className="w-3 h-3 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
-                  <div className="absolute inset-0 w-3 h-3 border-2 border-transparent border-t-indigo-400/50 dark:border-t-indigo-300/50 rounded-full animate-ping"></div>
-                </div>
-              )}
-              {!isProcessing && <BrainCircuit className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
-              <span className="font-medium">
-                {isProcessing ? 'AI thinking...' : 'View thinking process'}
-              </span>
-              {/* {!isOpen && (
-                <div className="flex items-center gap-2 ml-2">
-                  <span className="text-xs text-gray-500 dark:text-gray-500">
-                    {lines} lines • {words} words • ~{estimatedReadingTime}min read
-                  </span>
-                </div>
-              )} */}
-            </div>
+    <></>
+    // <div className="mb-2 flex flex-col items-start w-full max-w-4xl">
+    //   <Collapsible
+    //     open={isOpen}
+    //     onOpenChange={onToggle}
+    //     className="group w-full overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50/50 to-gray-100/30 dark:from-gray-900/30 dark:to-gray-800/20 hover:from-gray-100/60 hover:to-gray-200/40 dark:hover:from-gray-800/40 dark:hover:to-gray-700/30 transition-all duration-300"
+    //   >
+    //     <CollapsibleTrigger asChild>
+    //       <button className="w-full flex items-center justify-between px-3 py-2 text-left cursor-pointer hover:bg-gray-100/50 dark:hover:bg-gray-700/30 transition-colors">
+    //         <div className="flex items-center gap-2.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+    //           <ChevronRight className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
+    //           {isProcessing && (
+    //             <div className="relative">
+    //               <div className="w-3 h-3 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
+    //               <div className="absolute inset-0 w-3 h-3 border-2 border-transparent border-t-indigo-400/50 dark:border-t-indigo-300/50 rounded-full animate-ping"></div>
+    //             </div>
+    //           )}
+    //           {!isProcessing && <BrainCircuit className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+    //           <span className="font-medium">
+    //             {isProcessing ? 'AI thinking...' : 'View thinking process'}
+    //           </span>
+    //         </div>
             
-            {/* Thinking quality indicator */}
-            {/* {!isProcessing && content.length > 0 && (
-              <div className="flex items-center gap-1">
-                {content.length > 2000 && <div className="w-2 h-2 bg-green-500 rounded-full" title="Detailed analysis" />}
-                {content.length > 1000 && content.length <= 2000 && <div className="w-2 h-2 bg-yellow-500 rounded-full" title="Moderate analysis" />}
-                {content.length <= 1000 && <div className="w-2 h-2 bg-blue-500 rounded-full" title="Quick analysis" />}
-              </div>
-            )} */}
-          </button>
-        </CollapsibleTrigger>
+    //         {/* Thinking quality indicator */}
+    //         {/* {!isProcessing && content.length > 0 && (
+    //           <div className="flex items-center gap-1">
+    //             {content.length > 2000 && <div className="w-2 h-2 bg-green-500 rounded-full" title="Detailed analysis" />}
+    //             {content.length > 1000 && content.length <= 2000 && <div className="w-2 h-2 bg-yellow-500 rounded-full" title="Moderate analysis" />}
+    //             {content.length <= 1000 && <div className="w-2 h-2 bg-blue-500 rounded-full" title="Quick analysis" />}
+    //           </div>
+    //         )} */}
+    //       </button>
+    //     </CollapsibleTrigger>
         
-        <CollapsibleContent forceMount>
-          <motion.div
-            initial={false}
-            animate={isOpen ? "open" : "closed"}
-            variants={{
-              open: { height: "auto", opacity: 1, scale: 1 },
-              closed: { height: 0, opacity: 0, scale: 0.98 },
-            }}
-            transition={{ duration: 0.4, ease: [0.04, 0.62, 0.23, 0.98] }}
-            className="border-t border-gray-200 dark:border-gray-700"
-          >
-            <div className="p-3 bg-gradient-to-br from-gray-50 to-gray-100/50 dark:from-gray-900/50 dark:to-gray-800/30">
-              <div 
-                className="whitespace-pre-wrap text-xs font-mono italic text-gray-600 dark:text-gray-400 leading-tight max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600"
-                dangerouslySetInnerHTML={{ __html: parsedContent }}
-              />
-            </div>
-          </motion.div>
-        </CollapsibleContent>
-      </Collapsible>
-    </div>
+    //     <CollapsibleContent forceMount>
+    //       <motion.div
+    //         initial={false}
+    //         animate={isOpen ? "open" : "closed"}
+    //         variants={{
+    //           open: { height: "auto", opacity: 1, scale: 1 },
+    //           closed: { height: 0, opacity: 0, scale: 0.98 },
+    //         }}
+    //         transition={{ duration: 0.4, ease: [0.04, 0.62, 0.23, 0.98] }}
+    //         className="border-t border-gray-200 dark:border-gray-700"
+    //       >
+    //         <div className="p-3 bg-gradient-to-br from-gray-50 to-gray-100/50 dark:from-gray-900/50 dark:to-gray-800/30">
+    //           <div 
+    //             className="whitespace-pre-wrap text-xs font-mono italic text-gray-600 dark:text-gray-400 leading-tight max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600"
+    //             dangerouslySetInnerHTML={{ __html: parsedContent }}
+    //           />
+    //         </div>
+    //       </motion.div>
+    //     </CollapsibleContent>
+    //   </Collapsible>
+    // </div>
   )
 }
 

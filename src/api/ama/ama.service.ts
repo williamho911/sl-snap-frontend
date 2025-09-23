@@ -4,6 +4,7 @@ import {
   AskQuestionRequest,
   ChatRequest,
   AmaResponse,
+  EnhancedChatResponse,
   ModelsResponse,
   ResponseFormatsResponse,
   DatasetsResponse,
@@ -71,6 +72,10 @@ class AmaApiService extends ApiService {
 
   async chat(request: ChatRequest): Promise<AmaResponse> {
     return this.post<AmaResponse, ChatRequest>('ama/chat-streamlit-compatible', request)  // Back to original endpoint
+  }
+
+  async chatEnhanced(request: ChatRequest): Promise<EnhancedChatResponse> {
+    return this.post<EnhancedChatResponse, ChatRequest>('ama/chat-enhanced', request)  // New enhanced endpoint via cmrs-backend proxy
   }
 
   async getThinking(request: ChatRequest): Promise<{ success: boolean; thinking?: string; error?: string; processingTime?: number; model?: string }> {
@@ -142,6 +147,48 @@ class AmaApiService extends ApiService {
     console.log('📥 Frontend: Dataset filters response:', response)
     
     return response
+  }
+
+  // NEW STREAMLIT-STYLE SERVICE METHODS
+  async chatStreamlitStyle(request: ChatRequest): Promise<any> {
+    console.log('🆕 Frontend: Sending Streamlit-style chat request:', request)
+    
+    const response = await this.post<any, ChatRequest>('ama/chat-streamlit-style', request)
+    
+    console.log('📥 Frontend: Streamlit-style chat response:', response)
+    
+    return response
+  }
+
+  async chatStreamlitStyleStream(request: ChatRequest): Promise<Response> {
+    console.log('🆕 Frontend: Starting Streamlit-style streaming request:', request)
+    
+    // Use fetch directly for streaming responses
+    //https://socialink-alpha.cmrs.oozou.network/api/chat-streamlit-style/stream/enhanced
+    const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/chat-streamlit-style/stream/enhanced/async`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...this.getAuthHeaders(),
+      },
+      body: JSON.stringify(request),
+    })
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+    }
+
+    return response
+  }
+
+  private getAuthHeaders(): Record<string, string> {
+    // Get auth headers from the existing service configuration
+    // This will include any authentication tokens
+    const headers: Record<string, string> = {}
+    
+    // Add any auth headers that are configured in the base service
+    // You may need to adjust this based on your auth implementation
+    return headers
   }
 }
 

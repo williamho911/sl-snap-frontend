@@ -132,10 +132,16 @@ const SmartChatMessage: React.FC<ChatMessageProps> = ({ message, className = '' 
   };
 
   const renderTableData = () => {
+    console.log('🔍 renderTableData - processedResponse.findings:', processedResponse.findings);
+    console.log('🔍 renderTableData - findings type:', typeof processedResponse.findings);
+    console.log('🔍 renderTableData - findings length:', processedResponse.findings?.length);
+    
     if (!processedResponse.findings || processedResponse.findings.length === 0) {
+      console.log('❌ No findings data to render');
       return null;
     }
 
+    console.log('✅ Rendering findings data:', processedResponse.findings);
     return (
       <div className="mt-6">
         <Collapsible defaultOpen={false}>
@@ -177,17 +183,6 @@ const SmartChatMessage: React.FC<ChatMessageProps> = ({ message, className = '' 
       {/* Table data - same as other models */}
       {renderTableData()}
       
-      {/* Thinking process (if available) */}
-      {message.thinking && (
-        <details className="mt-4 p-3 rounded border">
-          <summary className="cursor-pointer text-sm font-medium">
-            View Thinking Process
-          </summary>
-          <pre className="mt-2 text-xs whitespace-pre-wrap">
-            {message.thinking}
-          </pre>
-        </details>
-      )}
       
       {/* Metadata */}
       {renderMetadata()}

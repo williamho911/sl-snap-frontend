@@ -25,7 +25,15 @@ interface UIDTableData {
 }
 
 interface RelatedDataItem {
-  answer: string;
+  answer: string | {
+    executive_summary?: string;
+    trend?: string;
+    insight?: string;
+    implication?: string;
+    reference_snippets?: string[];
+    suggested_next_questions?: string[];
+    [key: string]: any;
+  };
   UIDs: string[];
 }
 
@@ -89,11 +97,11 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
     return (
       <div className="border rounded-lg overflow-hidden">
         <div className="max-h-64 overflow-auto">
-          <Table>
+          <Table className="w-max min-w-full">
             <TableHeader>
               <TableRow>
                 {columns.map((column) => (
-                  <TableHead key={column} className="font-medium text-xs">
+                  <TableHead key={column} className="font-medium text-xs whitespace-nowrap px-4">
                     {column.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                   </TableHead>
                 ))}
@@ -103,8 +111,8 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
               {rowData.map((row: any, index: number) => (
                 <TableRow key={index}>
                   {columns.map((column) => (
-                    <TableCell key={column} className="font-mono text-xs max-w-xs">
-                      <div className="truncate" title={String(row[column] || '').replace(/::/g, ':')}>
+                    <TableCell key={column} className="font-mono text-xs whitespace-nowrap px-4">
+                      <div className="whitespace-nowrap">
                         {String(row[column] || '').replace(/::/g, ':')}
                       </div>
                     </TableCell>
@@ -136,7 +144,22 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
               <span className="text-gray-500 dark:text-gray-400">Supporting Data for:</span>
             </p>
             <p className="text-gray-800 dark:text-gray-200 text-sm leading-relaxed italic">
-              "{item.answer.replace(/::/g, ':')}"
+              "{(() => {
+                if (typeof item.answer === 'string') {
+                  return item.answer.replace(/::/g, ':')
+                } else if (typeof item.answer === 'object' && item.answer !== null) {
+                  // Handle different object structures
+                  const answerObj = item.answer as any
+                  return answerObj.executive_summary || 
+                         answerObj.insight || 
+                         answerObj.headline ||
+                         answerObj.summary ||
+                         answerObj.main_text ||
+                         JSON.stringify(answerObj).substring(0, 200) + '...'
+                } else {
+                  return 'Analysis insight'
+                }
+              })()}"
             </p>
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
@@ -211,7 +234,13 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
 
   const renderCellValue = (value: any): string => {
     if (value === null || value === undefined) return ''
-    if (typeof value === 'object') return JSON.stringify(value)
+    if (typeof value === 'object') {
+      try {
+        return JSON.stringify(value, null, 2)
+      } catch (e) {
+        return '[Object]'
+      }
+    }
     return String(value)
   }
 

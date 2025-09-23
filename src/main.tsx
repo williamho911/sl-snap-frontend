@@ -30,8 +30,10 @@ const queryClient = new QueryClient({
           [401, 403].includes(error.response?.status ?? 0)
         )
       },
-      refetchOnWindowFocus: import.meta.env.PROD,
-      staleTime: 10 * 1000, // 10s
+      refetchOnWindowFocus: false, // Disable window focus refetching to prevent chart resets
+      refetchOnMount: false, // Prevent refetch on component mount
+      staleTime: 5 * 60 * 1000, // 5 minutes - increased from 10s to prevent frequent refreshes
+      cacheTime: 10 * 60 * 1000, // 10 minutes - how long to keep unused data in cache
     },
     mutations: {
       onError: (error) => {

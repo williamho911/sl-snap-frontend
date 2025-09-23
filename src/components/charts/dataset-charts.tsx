@@ -172,11 +172,11 @@ const ChartCard: React.FC<ChartCardProps> = ({ title, type, chartData, loading, 
           )}
         </ResponsiveContainer>
       </div>
-      <div className={`text-center ${type === 'pie' && data.length > 6 ? 'mt-1' : 'mt-2'}`}>
+      {/* <div className={`text-center ${type === 'pie' && data.length > 6 ? 'mt-1' : 'mt-2'}`}>
         <span className="text-xs text-gray-600 dark:text-gray-400">
           Total: {chartData.total.toLocaleString()} items
         </span>
-      </div>
+      </div> */}
     </div>
   )
 }

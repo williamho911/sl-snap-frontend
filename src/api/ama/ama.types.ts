@@ -1,6 +1,7 @@
 export enum AmaModelProvider {
   GEMINI25PRO = 'gemini-2.5-pro',
   GEMINI25FLASH = 'gemini-2.5-flash',
+  GEMINI25FLASHLITE = 'gemini-2.5-flash-lite',
   GPT5 = 'gpt-5',
   GPT5MINI = 'gpt-5-mini',
   GPT5NANO = 'gpt-5-nano'
@@ -38,6 +39,34 @@ export interface AmaResponse {
   thinking?: string
 }
 
+export interface RelatedDataItem {
+  answer: string
+  UIDs: (string | number)[]
+}
+
+export interface AdvancedMessageContent {
+  type: string  // "text", "final_answer_with_related_data", "raw_data", "multi_part_message"
+  data: string | RelatedDataItem[] | Record<string, any>
+  main_text?: string  // For final_answer_with_related_data type
+  parts?: Record<string, any>[]  // For multi_part_message type
+  segmentAnalysis?: string[]  // For triple-nested JSON segment analysis data
+}
+
+export interface EnhancedChatResponse {
+  success: boolean
+  data: string | AdvancedMessageContent
+  thinking?: string
+  processingTime: number
+  model: string
+  dataRows: number
+  chunks: number
+  sources?: AmaSource[]
+  messageType?: string  // "text", "final_answer_with_related_data", "raw_data"
+  header?: string
+  footer?: string
+  raw_json_data?: RelatedDataItem[]  // Store raw JSON for frontend processing
+}
+
 export interface AskQuestionRequest {
   question: string
   model?: AmaModelProvider
@@ -55,6 +84,8 @@ export interface ChatRequest {
   classificationSchemaIds?: string[]
   documentIds?: string[]
   context?: Record<string, any>
+  answerStyle?: string
+  maxWorkersKey?: string
 }
 
 export interface ModelsResponse {

@@ -17,11 +17,11 @@ export const sidebarData: SidebarData = {
       role: 'superuser',
       title: 'General',
       items: [
-        {
-          title: 'Dashboard',
-          url: '/',
-          icon: IconLayoutDashboard,
-        },
+        // {
+        //   title: 'Dashboard',
+        //   url: '/',
+        //   icon: IconLayoutDashboard,
+        // },
         // {
         //   title: 'Prompt Bot',
         //   url: '/prompt-bot',
@@ -54,53 +54,53 @@ export const sidebarData: SidebarData = {
         },
       ],
     },
-    {
-      role: 'superuser',
-      title: 'Other',
-      items: [
-        {
-          title: 'Global Settings',
-          icon: IconWorld,
-          items: [
-            {
-              title: 'Documents',
-              url: '/settings/documents',
-              icon: IconFileText,
-            },
-            {
-              title: 'Custom Fields',
-              url: '/settings/custom-fields',
-              icon: IconForms,
-            },
-          ],
-        },
-        {
-          title: 'Tenant Settings',
-          icon: IconBuildingStore,
-          items: [
-            {
-              title: 'LLM Models',
-              url: '/tenant-settings/llm-models',
-              icon: IconRobotFace,
-            },
-            {
-              title: 'Classification Schemas',
-              url: '/tenant-settings/classification-schemas',
-              icon: IconRobotFace,
-            },
-          ],
-        },
-      ],
-    },
+    // {
+    //   role: 'superuser',
+    //   title: 'Other',
+    //   items: [
+    //     {
+    //       title: 'Global Settings',
+    //       icon: IconWorld,
+    //       items: [
+    //         {
+    //           title: 'Documents',
+    //           url: '/settings/documents',
+    //           icon: IconFileText,
+    //         },
+    //         {
+    //           title: 'Custom Fields',
+    //           url: '/settings/custom-fields',
+    //           icon: IconForms,
+    //         },
+    //       ],
+    //     },
+    //     {
+    //       title: 'Tenant Settings',
+    //       icon: IconBuildingStore,
+    //       items: [
+    //         {
+    //           title: 'LLM Models',
+    //           url: '/tenant-settings/llm-models',
+    //           icon: IconRobotFace,
+    //         },
+    //         {
+    //           title: 'Classification Schemas',
+    //           url: '/tenant-settings/classification-schemas',
+    //           icon: IconRobotFace,
+    //         },
+    //       ],
+    //     },
+    //   ],
+    // },
     {
       role: 'admin',
       title: 'General',
       items: [
-        {
-          title: 'Dashboard',
-          url: '/',
-          icon: IconLayoutDashboard,
-        },
+        // {
+        //   title: 'Dashboard',
+        //   url: '/',
+        //   icon: IconLayoutDashboard,
+        // },
         // {
         //   title: 'Prompt Bot',
         //   url: '/prompt-bot',
@@ -123,37 +123,37 @@ export const sidebarData: SidebarData = {
         },
       ],
     },
-    {
-      role: 'admin',
-      title: 'Other',
-      items: [
-        {
-          title: 'Settings',
-          icon: IconWorld,
-          items: [
-            {
-              title: 'Documents',
-              url: '/settings/documents',
-              icon: IconFileText,
-            },
-            {
-              title: 'Custom Fields',
-              url: '/settings/custom-fields',
-              icon: IconForms,
-            },
-          ],
-        },
-      ],
-    },
+    // {
+    //   role: 'admin',
+    //   title: 'Other',
+    //   items: [
+    //     {
+    //       title: 'Settings',
+    //       icon: IconWorld,
+    //       items: [
+    //         {
+    //           title: 'Documents',
+    //           url: '/settings/documents',
+    //           icon: IconFileText,
+    //         },
+    //         {
+    //           title: 'Custom Fields',
+    //           url: '/settings/custom-fields',
+    //           icon: IconForms,
+    //         },
+    //       ],
+    //     },
+    //   ],
+    // },
     {
       role: 'user_admin',
       title: 'General',
       items: [
-        {
-          title: 'Dashboard',
-          url: '/',
-          icon: IconLayoutDashboard,
-        },
+        // {
+        //   title: 'Dashboard',
+        //   url: '/',
+        //   icon: IconLayoutDashboard,
+        // },
         // {
         //   title: 'Prompt Bot',
         //   url: '/prompt-bot',
@@ -180,11 +180,11 @@ export const sidebarData: SidebarData = {
       role: 'user',
       title: 'General',
       items: [
-        {
-          title: 'Dashboard',
-          url: '/',
-          icon: IconLayoutDashboard,
-        },
+        // {
+        //   title: 'Dashboard',
+        //   url: '/',
+        //   icon: IconLayoutDashboard,
+        // },
         // {
         //   title: 'Prompt Bot',
         //   url: '/prompt-bot',
