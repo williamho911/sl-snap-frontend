@@ -19,6 +19,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
+import { List, ListRowProps } from 'react-virtualized'
+import 'react-virtualized/styles.css';
 
 /**
  * Variants for the multi-select component to handle different styles.
@@ -49,7 +51,7 @@ const multiSelectVariants = cva(
  */
 interface MultiSelectProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof multiSelectVariants> {
+  VariantProps<typeof multiSelectVariants> {
   /**
    * An array of option objects to be displayed in the multi-select component.
    * Each option object has a label, value, and an optional icon.
@@ -111,7 +113,7 @@ export const MultiSelect = React.forwardRef<
 >(
   (
     {
-      options,
+      options: initialOptions,
       onValueChange,
       variant,
       defaultValue = [],
@@ -123,22 +125,14 @@ export const MultiSelect = React.forwardRef<
     },
     ref
   ) => {
+    const [options, setOptions] = React.useState(initialOptions)
     const [selectedValues, setSelectedValues] =
       React.useState<string[]>(defaultValue)
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false)
 
-    const handleInputKeyDown = (
-      event: React.KeyboardEvent<HTMLInputElement>
-    ) => {
-      if (event.key === 'Enter') {
-        setIsPopoverOpen(true)
-      } else if (event.key === 'Backspace' && !event.currentTarget.value) {
-        const newSelectedValues = [...selectedValues]
-        newSelectedValues.pop()
-        setSelectedValues(newSelectedValues)
-        onValueChange(newSelectedValues)
-      }
-    }
+    React.useEffect(() => {
+      setOptions(initialOptions)
+    }, [isPopoverOpen])
 
     const toggleOption = (option: string) => {
       const newSelectedValues = selectedValues.includes(option)
@@ -175,6 +169,41 @@ export const MultiSelect = React.forwardRef<
       }
     }
 
+    const handleSearchChange = (value: string) => {
+      const filtered = initialOptions.filter(opt => opt.label.toLowerCase().includes(value.toLowerCase()))
+      setOptions(filtered)
+    }
+
+    function rowRenderer(props: ListRowProps) {
+      const { index, key, style } = props
+      const option = options[index]
+      const isSelected = selectedValues.includes(option.value)
+      return (
+        <CommandItem
+          key={key}
+          style={style}
+          onSelect={() => toggleOption(option.value)}
+          className='cursor-pointer'
+        >
+          <div
+            className={cn(
+              'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary',
+              isSelected
+                ? 'bg-primary text-primary-foreground'
+                : 'opacity-50 [&_svg]:invisible'
+            )}
+          >
+            <CheckIcon className='h-4 w-4' />
+          </div>
+          {option.icon && (
+            <option.icon className='mr-2 h-4 w-4 text-muted-foreground' />
+          )}
+          <span>{option.label}</span>
+        </CommandItem>
+      )
+
+    }
+
     return (
       <Popover
         open={isPopoverOpen && !props.disabled}
@@ -199,7 +228,7 @@ export const MultiSelect = React.forwardRef<
               <div className='flex justify-between items-center w-full'>
                 <div className='flex flex-wrap items-center'>
                   {selectedValues.slice(0, maxCount).map((value) => {
-                    const option = options.find((o) => o.value === value)
+                    const option = initialOptions.find((o) => o.value === value)
                     const IconComponent = option?.icon
                     return (
                       <Badge
@@ -274,10 +303,10 @@ export const MultiSelect = React.forwardRef<
           align='start'
           onEscapeKeyDown={() => setIsPopoverOpen(false)}
         >
-          <Command className=' '>
+          <Command shouldFilter={false}>
             <CommandInput
               placeholder='Search...'
-              onKeyDown={handleInputKeyDown}
+              onValueChange={handleSearchChange}
             />
             <CommandList>
               <CommandEmpty>No results found.</CommandEmpty>
@@ -299,31 +328,13 @@ export const MultiSelect = React.forwardRef<
                   </div>
                   <span>(Select All)</span>
                 </CommandItem>
-                {options.map((option) => {
-                  const isSelected = selectedValues.includes(option.value)
-                  return (
-                    <CommandItem
-                      key={option.value}
-                      onSelect={() => toggleOption(option.value)}
-                      className='cursor-pointer'
-                    >
-                      <div
-                        className={cn(
-                          'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary',
-                          isSelected
-                            ? 'bg-primary text-primary-foreground'
-                            : 'opacity-50 [&_svg]:invisible'
-                        )}
-                      >
-                        <CheckIcon className='h-4 w-4' />
-                      </div>
-                      {option.icon && (
-                        <option.icon className='mr-2 h-4 w-4 text-muted-foreground' />
-                      )}
-                      <span>{option.label}</span>
-                    </CommandItem>
-                  )
-                })}
+                <List
+                  width={500}
+                  height={200}
+                  rowCount={options.length}
+                  rowHeight={100}
+                  rowRenderer={rowRenderer}
+                />
               </CommandGroup>
               <CommandSeparator />
               <CommandGroup>
