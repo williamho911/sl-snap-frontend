@@ -1,23 +1,20 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ChatMessages, ChatForm } from '@/components/ui/chat'
 import { MessageInput } from '@/components/ui/message-input'
 import { type Message, ThinkingSection } from '@/components/ui/chat-message'
 import SmartChatMessage from '@/components/ui/SmartChatMessage'
 import { useChatMutation, useEnhancedChatMutation, useThinkingMutation, useDatasetChartsQuery, useDatasetFiltersQuery, useStreamlitStyleChatMutation, useStreamlitStyleStreaming } from '@/api/ama'
-// import { useStreamingThinking } from '@/api/ama/ama.hooks.simple'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
 import { useStreamingChat } from '@/api/ama/ama.streaming'
 import { ChatSettings } from './chat-settings'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MultiSelect } from '@/components/multi-select'
 import { CustomSelect } from '@/components/ui/custom-select'
 import { DataTable } from './data-table'
 import { DatasetCharts } from '@/components/charts/dataset-charts'
-import { usePersistentFilters, type FilterState } from '@/hooks/use-persistent-state'
-import TypingText from '@/components/ui/typing-text'
+import { setGlobalStreamingState } from '@/components/ui/related-data-display'
+import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
 
 export interface ChatInterfaceProps {
   initialMessages?: AmaMessage[]
@@ -50,10 +47,10 @@ export function ChatInterface({
   const [input, setInput] = useState('')
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   
-  // Use persistent state for filters to maintain state across tab switches
-  const [persistentFilters, setPersistentFilters] = usePersistentFilters({
+  // Filter state - resets on page refresh
+  const [filters, setFilters] = useState({
     selectedDataset: '2025-05-07 Data',
-    selectedSentiments: ['positive', 'neutral', 'negative'],
+    selectedSentiments: ['Positive', 'Neutral', 'Negative'],
     selectedCategories: [],
     selectedProducts: [],
     selectedBrands: [],
@@ -62,44 +59,44 @@ export function ChatInterface({
     selectedWorkerOption: 'Default x10'
   })
   
-  // Extract individual filter values for backward compatibility
-  const selectedDataset = persistentFilters.selectedDataset
-  const selectedSentiments = persistentFilters.selectedSentiments
-  const selectedCategories = persistentFilters.selectedCategories
-  const selectedProducts = persistentFilters.selectedProducts
-  const selectedBrands = persistentFilters.selectedBrands
-  const timeRange = persistentFilters.timeRange
-  const selectedAnswerStyle = persistentFilters.selectedAnswerStyle
-  const selectedWorkerOption = persistentFilters.selectedWorkerOption
+  // Extract individual filter values
+  const selectedDataset = filters.selectedDataset
+  const selectedSentiments = filters.selectedSentiments
+  const selectedCategories = filters.selectedCategories
+  const selectedProducts = filters.selectedProducts
+  const selectedBrands = filters.selectedBrands
+  const timeRange = filters.timeRange
+  const selectedAnswerStyle = filters.selectedAnswerStyle
+  const selectedWorkerOption = filters.selectedWorkerOption
   
   // Helper functions to update individual filter values
   const setSelectedSentiments = useCallback((value: string[]) => {
-    setPersistentFilters(prev => ({ ...prev, selectedSentiments: value }))
-  }, [setPersistentFilters])
+    setFilters(prev => ({ ...prev, selectedSentiments: value }))
+  }, [])
   
   const setSelectedCategories = useCallback((value: string[]) => {
-    setPersistentFilters(prev => ({ ...prev, selectedCategories: value }))
-  }, [setPersistentFilters])
+    setFilters(prev => ({ ...prev, selectedCategories: value }))
+  }, [])
   
   const setSelectedProducts = useCallback((value: string[]) => {
-    setPersistentFilters(prev => ({ ...prev, selectedProducts: value }))
-  }, [setPersistentFilters])
+    setFilters(prev => ({ ...prev, selectedProducts: value }))
+  }, [])
   
   const setSelectedBrands = useCallback((value: string[]) => {
-    setPersistentFilters(prev => ({ ...prev, selectedBrands: value }))
-  }, [setPersistentFilters])
+    setFilters(prev => ({ ...prev, selectedBrands: value }))
+  }, [])
   
   const setTimeRange = useCallback((value: string) => {
-    setPersistentFilters(prev => ({ ...prev, timeRange: value }))
-  }, [setPersistentFilters])
+    setFilters(prev => ({ ...prev, timeRange: value }))
+  }, [])
   
   const setSelectedAnswerStyle = useCallback((value: string) => {
-    setPersistentFilters(prev => ({ ...prev, selectedAnswerStyle: value }))
-  }, [setPersistentFilters])
+    setFilters(prev => ({ ...prev, selectedAnswerStyle: value }))
+  }, [])
   
   const setSelectedWorkerOption = useCallback((value: string) => {
-    setPersistentFilters(prev => ({ ...prev, selectedWorkerOption: value }))
-  }, [setPersistentFilters])
+    setFilters(prev => ({ ...prev, selectedWorkerOption: value }))
+  }, [])
   
   const [selectedResponseFormat, setSelectedResponseFormat] = useState<AmaResponseFormat>(AmaResponseFormat.JSON)
   const [brandsInitialized, setBrandsInitialized] = useState(false)
@@ -126,6 +123,14 @@ export function ChatInterface({
   const [isStreamingAnswer, setIsStreamingAnswer] = useState(false)
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null)
   
+  // State for temporarily storing related data until assistant message is created
+  const [pendingRelatedData, setPendingRelatedData] = useState<any[]>([])
+  
+  // State to track streaming completion events
+  const [answerComplete, setAnswerComplete] = useState(false)
+  const [rawDataComplete, setRawDataComplete] = useState(false)
+  const [answerCompleteData, setAnswerCompleteData] = useState<any>(null)
+  
   // Helper function to detect API overload/rate limit errors
   const isAPIOverloadError = useCallback((message: string) => {
     if (!message) return false
@@ -149,6 +154,83 @@ export function ChatInterface({
     ]
     return messages[Math.floor(Math.random() * messages.length)]
   }, [])
+  
+  // Function to finalize message when both events complete
+  const finalizeStreamingMessage = useCallback(() => {
+    
+    if (!answerComplete || !answerCompleteData) {
+      return
+    }
+    
+    setMessages(prevMessages => {
+      return prevMessages.map(msg => {
+        if (msg.isStreaming === true && msg.role === 'assistant') {      
+          let finalDataToUse = pendingRelatedData
+          
+          // If no related data from backend, extract UIDs from answer text as fallback
+          if (pendingRelatedData.length === 0) {
+            const uidMatches = msg.content.match(/\b\d{6}\b/g) || []
+            
+            if (uidMatches.length > 0) {
+              const uniqueUIDs = [...new Set(uidMatches)].slice(0, 20)
+              finalDataToUse = [{
+                answer: 'Reference data based on segment analysis.',
+                UIDs: uniqueUIDs
+              }]
+            } else {
+              finalDataToUse = []
+            }
+          }
+          
+          return { 
+            ...msg, 
+            isStreaming: false,
+            parts: [{
+              type: 'text',
+              text: msg.content
+            }],
+            relatedData: finalDataToUse,
+            messageType: finalDataToUse.length > 0 ? 'final_answer_with_related_data' : 'final_answer'
+          } as Message & { relatedData?: any; messageType?: string }
+        }
+        return msg
+      })
+    })
+    
+    // Clear all completion states
+    setAnswerComplete(false)
+    setRawDataComplete(false)
+    setAnswerCompleteData(null)
+    setPendingRelatedData([])
+    setIsStreamingAnswer(false)
+    setStreamingAnswerContent('')
+    setGlobalStreamingState(true)
+    setIsSeparateApisProcessing(false)
+    setIsRealTimeThinkingOpen(false)
+    setStreamingThinkingContent('')
+    
+    // Clear streamingMessageId after delay
+    setTimeout(() => {
+      setStreamingMessageId(null)
+    }, 1000)
+    
+    scrollToBottom()
+  }, [answerComplete, rawDataComplete, answerCompleteData, pendingRelatedData])
+  
+  // Effect to trigger finalization when both events are complete or timeout
+  useEffect(() => {
+    if (answerComplete && rawDataComplete) {
+      finalizeStreamingMessage()
+    } else if (answerComplete && !rawDataComplete) {
+      // If answer completes but no raw data after 3 seconds, proceed without it
+      const timeout = setTimeout(() => {
+        setRawDataComplete(true) // This will trigger finalization
+      }, 3000)
+      
+      return () => clearTimeout(timeout)
+    }
+  }, [answerComplete, rawDataComplete, finalizeStreamingMessage])
+  
   const [chatSettings, setChatSettings] = useState({
     model,
     responseFormat,
@@ -205,15 +287,13 @@ export function ChatInterface({
   
   // Worker options (matching Streamlit app.py implementation)  
   const workerOptions = [
-    { value: 'Dynamic', label: 'Dynamic' },
+    // { value: 'Dynamic', label: 'Dynamic' },
     { value: 'Standard', label: 'Standard (1x)' },
     { value: 'Default x10', label: 'Default (10x)' },
     { value: 'Max 20x', label: 'Max 20x' },
     { value: 'Max 40x', label: 'Max 40x' },
-    { value: 'Max 80x', label: 'Max 80x' },
-    { value: 'Max 100x', label: 'Max 100x' },
-    { value: 'Max 200x', label: 'Max 200x' },
-    { value: 'Max 400x', label: 'Max 400x' }
+    // { value: 'Max 80x', label: 'Max 80x' },
+    // { value: 'Max 100x', label: 'Max 100x' },
   ]
   const modelsLoading = false
   
@@ -227,52 +307,24 @@ export function ChatInterface({
     refetchOnMount: false, // Don't refetch on component mount
     retry: 1, // Minimal retries for filter loading
   })
-  
-  // Monitor filters loading state
-  React.useEffect(() => {
-    console.log('🔄 Filters loading state changed:', { filtersLoading, hasData: !!datasetFilters })
-  }, [filtersLoading, datasetFilters])
-  
-  // Debug: Monitor persistent filter changes
-  React.useEffect(() => {
-    console.log('💾 Persistent filters changed:', persistentFilters)
-  }, [persistentFilters])
-  
-  // Monitor when brands are actually set and ready for UI
-  React.useEffect(() => {
-    console.log('🏷️ Brand state changed:', { 
-      selectedBrands, 
-      brandsInitialized,
-      hasDatasetFilters: !!datasetFilters?.brands
-    })
-  }, [selectedBrands, brandsInitialized, datasetFilters])
-  
-  // Debug useStreamingThinking state changes
-  React.useEffect(() => {
-    console.log('useStreamingThinking state changed to:', useStreamingThinking)
-  }, [useStreamingThinking])
 
 
   // Reset filters when dataset changes or when new filter options are loaded
   React.useEffect(() => {
-    console.log('useEffect triggered - datasetFilters:', !!datasetFilters, 'filtersLoading:', filtersLoading)
     
     if (datasetFilters && !filtersLoading && !filtersInitialized) {
-      console.log('✅ Filters API completed successfully. Setting brand defaults...', datasetFilters)
       
       // Check if dataset changed or if this is the first load (not yet initialized)
       const isNewDataset = previousDatasetRef.current !== selectedDataset
       const isFirstLoad = !filtersInitialized
       
       if (isNewDataset || isFirstLoad) {
-        console.log('Updating filters - isNewDataset:', isNewDataset, 'isFirstLoad:', isFirstLoad)
         
         // Update categories - preserve existing selections if they exist in new dataset
         if (datasetFilters.categories) {
           if (isFirstLoad) {
             // First load: select all categories by default
-            console.log('🎯 Setting all categories for first load:', datasetFilters.categories)
-            setPersistentFilters(prev => ({ ...prev, selectedCategories: datasetFilters.categories }))
+            setFilters(prev => ({ ...prev, selectedCategories: datasetFilters.categories }))
           } else {
             // Dataset change: preserve valid selections
             const validCategories = (selectedCategories || []).filter(cat => 
@@ -280,8 +332,7 @@ export function ChatInterface({
             )
             // If no valid categories remain, select all available
             const newCategories = validCategories.length > 0 ? validCategories : datasetFilters.categories
-            console.log('🔄 Updating categories for dataset change:', newCategories)
-            setPersistentFilters(prev => ({ ...prev, selectedCategories: newCategories }))
+            setFilters(prev => ({ ...prev, selectedCategories: newCategories }))
           }
         }
         
@@ -289,8 +340,7 @@ export function ChatInterface({
         if (datasetFilters.products) {
           if (isFirstLoad) {
             // First load: select all products by default
-            console.log('🎯 Setting all products for first load:', datasetFilters.products)
-            setPersistentFilters(prev => ({ ...prev, selectedProducts: datasetFilters.products }))
+            setFilters(prev => ({ ...prev, selectedProducts: datasetFilters.products }))
           } else {
             // Dataset change: preserve valid selections
             const validProducts = (selectedProducts || []).filter(prod => 
@@ -298,14 +348,12 @@ export function ChatInterface({
             )
             // If no valid products remain, select all available
             const newProducts = validProducts.length > 0 ? validProducts : datasetFilters.products
-            console.log('🔄 Updating products for dataset change:', newProducts)
-            setPersistentFilters(prev => ({ ...prev, selectedProducts: newProducts }))
+            setFilters(prev => ({ ...prev, selectedProducts: newProducts }))
           }
         }
         
         // Update brands - preserve existing selections if they exist in new dataset
         if (datasetFilters.brands) {
-          console.log('📋 Available brands from API:', datasetFilters.brands)
           let newBrands: string[]
           if (isFirstLoad) {
             // First load: default to BOC brand if available, otherwise first brand
@@ -313,7 +361,6 @@ export function ChatInterface({
                                 datasetFilters.brands.find(brand => brand === 'BOC') || 
                                 datasetFilters.brands[0]
             newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
-            console.log('🎯 Setting default brand for first load:', newBrands)
           } else {
             // Dataset change: preserve valid selections
             const validBrands = (selectedBrands || []).filter(brand => 
@@ -325,21 +372,17 @@ export function ChatInterface({
                                   datasetFilters.brands.find(brand => brand === 'BOC') || 
                                   datasetFilters.brands[0]
               newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
-              console.log('🔄 Setting default brand for dataset change:', newBrands)
             } else {
               newBrands = validBrands
-              console.log('✨ Preserving valid brands:', newBrands)
             }
           }
           
-          // Update persistent filters directly
-          setPersistentFilters(prev => ({ ...prev, selectedBrands: newBrands }))
+          // Update filters directly
+          setFilters(prev => ({ ...prev, selectedBrands: newBrands }))
         }
         
         // Set the initialized flag after brands are set
-        console.log('🚀 Brands updated, setting initialized flag...')
         setBrandsInitialized(true)
-        console.log('✅ Brands initialized flag set to true')
         
         // Update the previous dataset reference
         previousDatasetRef.current = selectedDataset
@@ -373,16 +416,6 @@ export function ChatInterface({
       filters.brands = selectedBrands
     }
     
-    console.log('📊 Chart filters constructed:', {
-      filters,
-      selectedBrands: selectedBrands,
-      selectedCategories: selectedCategories?.length,
-      selectedProducts: selectedProducts?.length,
-      brandsAvailable: datasetFilters?.brands?.length,
-      categoriesAvailable: datasetFilters?.categories?.length,
-      productsAvailable: datasetFilters?.products?.length
-    })
-    
     return filters
   }, [timeRange, selectedSentiments, selectedCategories, selectedProducts, selectedBrands, datasetFilters])
   
@@ -403,15 +436,6 @@ export function ChatInterface({
     // Check if brands are ready (either no brands available, or some are selected)
     const brandsReady = !datasetFilters.brands || datasetFilters.brands.length === 0 ||
                        (selectedBrands && selectedBrands.length > 0)
-    
-    console.log('🔍 Filter readiness check:', {
-      categoriesReady,
-      productsReady, 
-      brandsReady,
-      selectedCategories: selectedCategories?.length,
-      selectedProducts: selectedProducts?.length,
-      selectedBrands: selectedBrands?.length
-    })
     
     return categoriesReady && productsReady && brandsReady
   }, [filtersLoading, datasetFilters, filtersInitialized, brandsInitialized, selectedCategories, selectedProducts, selectedBrands])
@@ -471,14 +495,12 @@ export function ChatInterface({
   // Streaming thinking hook - real SSE implementation
   const createStreamingThinking = () => {
     const startStreaming = (request: any, callbacks: any) => {
-      console.log('Starting real thinking stream with request:', request)
       
       let aborted = false
       let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
       
       const startStream = async () => {
         try {
-          console.log('Making SSE streaming API request via NestJS backend: http://localhost:3001/ama/thinking/stream')
           const response = await fetch('http://localhost:3001/ama/thinking/stream', {
             method: 'POST',
             headers: {
@@ -505,37 +527,27 @@ export function ChatInterface({
                 const { done, value } = await reader!.read()
                 
                 if (done || aborted) {
-                  console.log('Stream completed or aborted')
                   break
                 }
                 
                 const text = decoder.decode(value, { stream: true })
-                console.log('Raw SSE chunk received:', text)
                 const lines = text.split('\n')
                 
                 for (const line of lines) {
-                  if (line.trim()) {
-                    console.log('Processing line:', line)
-                  }
                   
                   if (line.startsWith('data: ')) {
                     try {
                       const jsonStr = line.substring(6)
-                      console.log('Parsing JSON:', jsonStr)
                       const data = JSON.parse(jsonStr)
-                      console.log('Received SSE event:', data)
                       
                       switch (data.type) {
                         case 'thinking_title':
-                          console.log('SSE: Thinking title event:', data.content)
                           callbacks.onThinkingTitle?.(data.content)
                           break
                         case 'complete':
-                          console.log('SSE: Complete event received, calling onComplete callback')
                           callbacks.onComplete?.(data)
                           return
                         case 'error':
-                          console.log('SSE: Error event received:', data.content)
                           callbacks.onError?.(data.content)
                           return
                         default:
@@ -558,7 +570,6 @@ export function ChatInterface({
           await processStream()
           
           // Fallback: If stream ends without explicit complete event, trigger completion
-          console.log('Stream processing completed, triggering fallback complete event')
           if (!aborted) {
             callbacks.onComplete?.({ processingTime: 0, fallback: true })
           }
@@ -576,7 +587,6 @@ export function ChatInterface({
         if (reader) {
           reader.cancel()
         }
-        console.log('Thinking stream cleanup called')
       }
     }
     return { startStreaming }
@@ -611,9 +621,9 @@ export function ChatInterface({
 
   // Memoized multiselect options
   const sentimentOptions = useMemo(() => [
-    { label: 'Positive', value: 'positive' },
-    { label: 'Neutral', value: 'neutral' },
-    { label: 'Negative', value: 'negative' },
+    { label: 'Positive', value: 'Positive' },
+    { label: 'Neutral', value: 'Neutral' },
+    { label: 'Negative', value: 'Negative' },
   ], [])
 
   const categoryOptions = useMemo(() => {
@@ -764,6 +774,15 @@ export function ChatInterface({
     const currentInput = input
     setInput('')
     
+    // Clear previous related data when starting a new question
+    // clearGlobalRelatedData()
+    setPendingRelatedData([])  // Clear pending related data from previous question
+    
+    // Reset completion flags for new streaming session
+    setAnswerComplete(false)
+    setRawDataComplete(false)
+    setAnswerCompleteData(null)
+    
     // Auto-scroll to bottom after submitting question
     scrollToBottom()
 
@@ -804,7 +823,6 @@ export function ChatInterface({
 
       // Check if we should use Streamlit-style API
       if (useStreamlitStyleAPI) {
-        console.log('🆕 Using Streamlit-style API (single call with progress tracking)')
         setIsSeparateApisProcessing(true)
         setIsRealTimeThinkingOpen(true)
         setStreamingThinkingContent('Starting analysis...')
@@ -830,12 +848,9 @@ export function ChatInterface({
           // Use streaming version with progress callbacks
           const cleanup = startStreaming(streamlitRequest, {
             onThinkingStart: (message) => {
-              console.log('🧠 Streamlit-style thinking started')
               setStreamingThinkingContent(message || 'Starting analysis...')
             },
-            onThinkingUpdate: (message) => {
-              console.log('💭 Thinking update:', message)
-              
+            onThinkingUpdate: (message) => {          
               // Check for API errors in thinking updates too
               if (isAPIOverloadError(message)) {
                 setStreamingThinkingContent("Working through some technical challenges... please standby! 🔧")
@@ -843,9 +858,7 @@ export function ChatInterface({
                 setStreamingThinkingContent(message)
               }
             },
-            onSegmentProgress: (progress, total, message) => {
-              console.log(`📊 Progress: ${progress}/${total} - ${message}`)
-              
+            onSegmentProgress: (progress, total, message) => {       
               // Check for API errors in progress messages
               if (isAPIOverloadError(message)) {
                 setStreamingThinkingContent(`Processing data... experiencing some high traffic, working through it! (${progress}/${total}) 🚀`)
@@ -856,15 +869,15 @@ export function ChatInterface({
               }
             },
             onThinkingComplete: () => {
-              console.log('🧠 Thinking phase completed')
               setStreamingThinkingContent('Analysis completed, generating final answer...')
             },
             onAnalysisComplete: (message) => {
-              console.log('✅ Analysis complete:', message)
               setStreamingThinkingContent(message || 'Analysis complete, generating answer...')
             },
             onAnswerStart: (message) => {
-              console.log('💬 Answer generation started:', message)
+              
+              // Set streaming state for related data display
+              // setGlobalStreamingState(true)
               
               // CRITICAL: Hide ALL thinking displays to focus on streaming answer
               setIsRealTimeThinkingOpen(false)
@@ -888,12 +901,13 @@ export function ChatInterface({
                 content: loadingContent, // Start with loading message
                 createdAt: new Date(),
                 isStreaming: true
-              }
+              } as Message & { relatedData?: any; messageType?: string }
+              
+              // Don't attach related data yet - wait until answer is complete
               
               setMessages(prev => [...prev, streamingMessage])
             },
             onAnswerChunk: (content) => {
-              console.log('📝 Answer chunk received:', content.substring(0, 50) + '...')
               
               // Check for API overload errors and show friendly message
               if (isAPIOverloadError(content)) {
@@ -943,7 +957,6 @@ export function ChatInterface({
                   return prevMessages.map(msg => {
                     // Find the streaming message by checking isStreaming flag
                     if (msg.isStreaming === true && msg.role === 'assistant') {
-                      console.log('📝 Updating streaming message content:', newContent.substring(0, 100) + '...')
                       return { ...msg, content: newContent }
                     }
                     return msg
@@ -959,171 +972,8 @@ export function ChatInterface({
               setIsSeparateApisProcessing(false) // Ensure thinking div is hidden
             },
             onAnswerComplete: (data) => {
-              console.log('✅ Streamlit-style API completed! Response:', data)
-              
-              // Finalize streaming
-              setIsStreamingAnswer(false)
-              
-              // Process related data from backend response (EXACT COPY of original logic)
-              let streamingTableData = []
-              
-              if (data.segmentAnalysis && data.segmentAnalysis.length > 0) {
-                console.log('🚨 NEW CODE EXECUTING - Processing segmentAnalysis in chat-interface:', data.segmentAnalysis.length, 'segments');
-                
-                // SIMPLE APPROACH: Parse each segment as JSON directly
-                const allParsedItems = [];
-                
-                for (let i = 0; i < data.segmentAnalysis.length; i++) {
-                  const segment = data.segmentAnalysis[i];
-                  console.log(`📊 Processing segment ${i}:`, typeof segment);
-                  console.log(`📊 Segment ${i} (first 200 chars):`, segment.substring(0, 200));
-                  
-                  try {
-                    const parsedArray = JSON.parse(segment);
-                    console.log(`📊 Parsed segment ${i}:`, parsedArray);
-                    
-                    if (Array.isArray(parsedArray)) {
-                      parsedArray.forEach(item => {
-                        console.log(`📊 Item from segment ${i}:`, item);
-                        allParsedItems.push(item);
-                      });
-                    }
-                  } catch (parseError) {
-                    console.error(`📊 Parse error for segment ${i}:`, parseError);
-                  }
-                }
-                
-                console.log(`📊 Total parsed items: ${allParsedItems.length}`);
-                
-                // Convert to final table format
-                streamingTableData = allParsedItems.map((item, index) => {
-                  console.log(`📊 Converting item ${index}:`, item);
-                  console.log(`📊 Item ${index} type:`, Array.isArray(item) ? 'array' : typeof item);
-                  
-                  // The item might be a string that needs additional parsing, or an array
-                  let actualItem = item;
-                  
-                  // If it's a string, try to parse it as JSON first
-                  if (typeof item === 'string') {
-                    try {
-                      const parsed = JSON.parse(item);
-                      console.log(`📊 Item ${index} parsed from string:`, parsed);
-                      if (Array.isArray(parsed) && parsed.length > 0) {
-                        actualItem = parsed[0];
-                      } else {
-                        actualItem = parsed;
-                      }
-                    } catch (e) {
-                      console.log(`📊 Item ${index} string parse failed:`, e);
-                      actualItem = item;
-                    }
-                  } else if (Array.isArray(item) && item.length > 0) {
-                    console.log(`📊 Item ${index} is array, using first element:`, item[0]);
-                    actualItem = item[0];
-                  }
-                  
-                  console.log(`📊 Actual item ${index}:`, actualItem);
-                  console.log(`📊 Has answer:`, !!actualItem?.answer);
-                  console.log(`📊 Has UIDs:`, !!actualItem?.UIDs);
-                  
-                  if (actualItem && actualItem.answer && actualItem.UIDs) {
-                    let displayText = 'Analysis result';
-                    
-                    if (typeof actualItem.answer === 'object') {
-                      displayText = actualItem.answer.executive_summary || 
-                                   actualItem.answer.insight || 
-                                   actualItem.answer.trend ||
-                                   actualItem.answer.implication ||
-                                   'Analysis result';
-                    } else if (typeof actualItem.answer === 'string') {
-                      displayText = actualItem.answer;
-                    }
-                    
-                    const result = {
-                      answer: displayText,
-                      UIDs: Array.isArray(actualItem.UIDs) ? actualItem.UIDs.map(uid => String(uid)) : []
-                    };
-                    
-                    console.log(`📊 Converted result ${index}:`, result);
-                    return result;
-                  }
-                  
-                  console.log(`📊 Item ${index} invalid - no answer or UIDs`);
-                  return null;
-                }).filter(item => item !== null);
-                
-                console.log(`📊 Final table data: ${streamingTableData.length} items`);
-              }
-              
-              // Finalize the streaming message with related data
-              setMessages(prevMessages => {
-                return prevMessages.map(msg => {
-                  // Find the streaming message and finalize it
-                  if (msg.isStreaming === true && msg.role === 'assistant') {
-                    console.log('🏁 Finalizing streaming message with related data')
-                    console.log('🔍 Table data length:', streamingTableData.length)
-                    console.log('🔍 Table data:', streamingTableData)
-                    
-                    const finalizedMessage = { 
-                      ...msg, 
-                      isStreaming: false,
-                      parts: [{
-                        type: 'text',
-                        text: msg.content
-                      }],
-                      // Add related data properties that AmaMessageComponent expects
-                      relatedData: streamingTableData.length > 0 ? streamingTableData : null,
-                      messageType: streamingTableData.length > 0 ? 'final_answer_with_related_data' : 'final_answer'
-                    } as Message & { relatedData?: any; messageType?: string }
-                    
-                    console.log('🔍 Finalized message:', finalizedMessage)
-                    return finalizedMessage
-                  }
-                  return msg
-                })
-              })
-              
-              // Clean up streaming state
-              setStreamingAnswerContent('')
-              setStreamingMessageId(null)
-              setIsSeparateApisProcessing(false)
-              setIsRealTimeThinkingOpen(false)
-              setStreamingThinkingContent('')
-              
-              // Auto-scroll to bottom when answer is complete
-              scrollToBottom()
-              
-              // Check for API errors and update streaming message if needed
-              const hasApiErrors = data.segmentAnalysis && data.segmentAnalysis.some((segment: string) => {
-                return segment.includes('ERROR:') && (
-                  segment.includes('429 RESOURCE_EXHAUSTED') ||
-                  segment.includes('503 UNAVAILABLE') ||
-                  segment.includes('The model is overloaded') ||
-                  segment.includes('The service is currently unavailable')
-                )
-              })
-              
-              if (hasApiErrors) {
-                const errorCount = data.segmentAnalysis.filter((segment: string) => 
-                  segment.includes('ERROR:')
-                ).length
-                const totalChunks = data.chunks || data.segmentAnalysis.length
-                
-                const errorSuffix = `\n\n---\n\n⚠️ **Note**: ${errorCount} out of ${totalChunks} data segments couldn't be processed due to API rate limits. Try reducing processing speed or refining filters for better results.`
-                
-                // Update the streaming message with error information
-                setMessages(prevMessages => {
-                  return prevMessages.map(msg => {
-                    if (msg.isStreaming === false && msg.role === 'assistant') {
-                      return { ...msg, content: msg.content + errorSuffix }
-                    }
-                    return msg
-                  })
-                })
-              }
-              
-              // IMPORTANT: Return early to prevent old message creation logic from running
-              console.log('🔄 Streaming completed successfully - skipping old message creation logic')
+              setAnswerComplete(true)
+              setAnswerCompleteData(data)
               return
               
               if (hasApiErrors) {
@@ -1189,37 +1039,27 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               mainContent = data.data || "Analysis completed successfully."
               
               if (data.segmentAnalysis && data.segmentAnalysis.length > 0) {
-                console.log('🚨 NEW CODE EXECUTING - Processing segmentAnalysis in chat-interface:', data.segmentAnalysis.length, 'segments');
                 
                 // SIMPLE APPROACH: Parse each segment as JSON directly
                 const allParsedItems = [];
                 
                 for (let i = 0; i < data.segmentAnalysis.length; i++) {
                   const segment = data.segmentAnalysis[i];
-                  console.log(`📊 Processing segment ${i}:`, typeof segment);
-                  console.log(`📊 Segment ${i} (first 200 chars):`, segment.substring(0, 200));
                   
                   try {
                     const parsedArray = JSON.parse(segment);
-                    console.log(`📊 Parsed segment ${i}:`, parsedArray);
                     
                     if (Array.isArray(parsedArray)) {
                       parsedArray.forEach(item => {
-                        console.log(`📊 Item from segment ${i}:`, item);
                         allParsedItems.push(item);
                       });
                     }
                   } catch (parseError) {
-                    console.error(`📊 Parse error for segment ${i}:`, parseError);
                   }
                 }
                 
-                console.log(`📊 Total parsed items: ${allParsedItems.length}`);
-                
                 // Convert to final table format
                 finalTableData = allParsedItems.map((item, index) => {
-                  console.log(`📊 Converting item ${index}:`, item);
-                  console.log(`📊 Item ${index} type:`, Array.isArray(item) ? 'array' : typeof item);
                   
                   // The item might be a string that needs additional parsing, or an array
                   let actualItem = item;
@@ -1228,24 +1068,18 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   if (typeof item === 'string') {
                     try {
                       const parsed = JSON.parse(item);
-                      console.log(`📊 Item ${index} parsed from string:`, parsed);
                       if (Array.isArray(parsed) && parsed.length > 0) {
                         actualItem = parsed[0];
                       } else {
                         actualItem = parsed;
                       }
                     } catch (e) {
-                      console.log(`📊 Item ${index} string parse failed:`, e);
                       actualItem = item;
                     }
                   } else if (Array.isArray(item) && item.length > 0) {
-                    console.log(`📊 Item ${index} is array, using first element:`, item[0]);
                     actualItem = item[0];
                   }
                   
-                  console.log(`📊 Actual item ${index}:`, actualItem);
-                  console.log(`📊 Has answer:`, !!actualItem?.answer);
-                  console.log(`📊 Has UIDs:`, !!actualItem?.UIDs);
                   
                   if (actualItem && actualItem.answer && actualItem.UIDs) {
                     let displayText = 'Analysis result';
@@ -1265,15 +1099,12 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                       UIDs: Array.isArray(actualItem.UIDs) ? actualItem.UIDs.map(uid => String(uid)) : []
                     };
                     
-                    console.log(`📊 Converted result ${index}:`, result);
                     return result;
                   }
                   
-                  console.log(`📊 Item ${index} invalid - no answer or UIDs`);
                   return null;
                 }).filter(item => item !== null);
                 
-                console.log(`📊 Final table data: ${finalTableData.length} items`);
               }
               
               // Add header/footer if available
@@ -1333,6 +1164,35 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               // Reset the mutation state to ensure isPending becomes false
               streamlitChatMutation.reset()
             },
+            onRawDataComplete: (rawData) => {
+              
+              // Process the raw data using the same logic as before
+              let processedData = []
+              
+              if (rawData && rawData.data && Array.isArray(rawData.data)) {
+                processedData = rawData.data
+              } else if (Array.isArray(rawData)) {
+                processedData = rawData
+              } else if (rawData && typeof rawData === 'object' && !Array.isArray(rawData)) {
+                const possibleArrayProps = Object.keys(rawData).filter(key => Array.isArray(rawData[key]))
+                if (possibleArrayProps.length > 0) {
+                  processedData = rawData[possibleArrayProps[0]]
+                }
+              }
+              
+              if (processedData.length > 0) {
+                const tableData = processedData.map((item: any, index: number) => ({
+                  answer: item.answer || 'Analysis result',
+                  UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
+                  chunk_index: index
+                })).filter((item: any) => item.UIDs.length > 0)
+                
+                setPendingRelatedData(tableData)
+              }
+              
+              // Set the raw data completion flag
+              setRawDataComplete(true)
+            },
             onError: (error) => {
               console.error('❌ Streamlit-style API error:', error)
               
@@ -1388,8 +1248,6 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
         return // Early return for Streamlit-style API
       }
 
-      // Use separate APIs approach: Thinking API + Chat API (always enabled for now)
-      console.log('Starting streaming thinking flow')
       if (true) { // Always use streaming thinking
         try {
           // Clear previous content
@@ -1407,9 +1265,6 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
           setCurrentThinkingTitle('thinking...')
           setIsRealTimeThinkingOpen(true)
           
-          // Start thinking stream first and wait for completion
-          console.log('🚀 Starting thinking stream first')
-          
           await new Promise((resolve, reject) => {
             const cleanupThinkingStream = startThinkingStream(
               {
@@ -1425,18 +1280,15 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               },
               {
                 onThinkingTitle: (title: string) => {
-                  console.log('Callback: onThinkingTitle called with:', title)
                   // Add title to queue for delayed display
                   setPendingThinkingTitles(prev => [...prev, title])
                 },
                 onComplete: (data) => {
-                  console.log('Callback: onComplete called with:', data)
                   setCurrentThinkingTitle('Finished thinking...')
                   setIsStreamingThinking(false)
                   resolve(data) // Resolve the promise when streaming completes
                 },
                 onError: (error: string) => {
-                  console.log('Callback: onError called with:', error)
                   setCurrentThinkingTitle('Error in thinking')
                   setIsStreamingThinking(false)
                   reject(new Error(error)) // Reject the promise on error
@@ -1454,7 +1306,6 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
           let chatResponse
           
           if (shouldUseEnhancedAPI) {
-            console.log('🔄 Thinking stream completed, now making enhanced chat API call to: api/chat-enhanced')
             chatResponse = await enhancedChatMutation.mutateAsync({
               question: currentInput,
               history: amaHistory,
@@ -1467,7 +1318,6 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               maxWorkersKey: selectedWorkerOption
             })
           } else {
-            console.log('🔄 Thinking stream completed, now making regular chat API call to: chat-streamlit-compatible')
             chatResponse = await chatMutation.mutateAsync({
               question: currentInput,
               history: amaHistory,
@@ -1480,7 +1330,6 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               maxWorkersKey: selectedWorkerOption
             })
           }
-          console.log('✅ Chat API completed! Response:', chatResponse)
           
           // Extract content from sequential API responses  
           const finalThinkingContent = streamingThinkingContent || '' // Use the accumulated streaming content
@@ -1504,7 +1353,6 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
           let mainContent, messageParts, finalTableData
           
           if (shouldUseEnhancedAPI && messageType === 'final_answer_with_related_data') {
-            console.log('🔍 Processing enhanced message with related data:', { messageType, chatData, rawJsonData })
             
             // chatData should be AdvancedMessageContent for enhanced responses
             if (typeof chatData === 'object' && chatData?.type === 'final_answer_with_related_data') {
@@ -1878,7 +1726,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     setStreamingThinkingContent('')
   }, [chatMutation, enhancedChatMutation, thinkingMutation, streamlitChatMutation, stopStreaming])
 
-  // Helper function to format main response content with proper line breaks and formatting
+  // LEGACY: Helper function to format main response content with proper line breaks and formatting
+  // REPLACED with MarkdownRenderer for proper markdown rendering
   const formatMainContent = useCallback((content: string) => {
     if (!content) return null
 
@@ -2251,20 +2100,11 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
   const UserMessageComponent = useCallback(({ message }: { message: Message }) => {
     return (
       <div className="flex justify-end mb-8">
-        <div className="max-w-4xl w-full">
+        <div className="w-fit">
           <div className="flex items-start justify-end gap-4">
-            <div className="flex-1 max-w-3xl">
-              <div className="bg-gray-50 dark:bg-gray-900/50 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
-                {/* <div className="flex items-center gap-3 mb-4">
-                  <div className="w-1.5 h-1.5 bg-gray-600 dark:bg-gray-400 rounded-full"></div>
-                  <span className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    Query
-                  </span>
-                  <span className="text-xs text-gray-500 dark:text-gray-500">
-                    {message.createdAt.toLocaleTimeString()}
-                  </span>
-                </div> */}
-                <div className="text-gray-900 dark:text-gray-100 leading-relaxed font-medium text-base">
+            <div className="w-fit">
+              <div className="bg-white rounded-xl px-4 py-3 border border-gray-200 shadow-sm">
+                <div className="text-gray-900 leading-relaxed font-medium text-base text-right">
                   {message.content}
                 </div>
               </div>
@@ -2305,7 +2145,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
         <div className="max-w-4xl w-full">
           <div className="flex items-start gap-4">
             <div className="flex-1 max-w-3xl space-y-4">
-              <div className="bg-white dark:bg-gray-900/80 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
+              <div className="bg-white dark:bg-gray-900/80 px-3 py-5">
                 {/* <div className="flex items-center gap-3 mb-4">
                   <div className="w-1.5 h-1.5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></div>
                   <span className="text-xs font-medium text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
@@ -2343,7 +2183,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                       ) : (
                         /* Show actual streaming content */
                         <>
-                          {formatMainContent(mainContent.replace(/::/g, ':'))}
+                          <MarkdownRenderer>{mainContent.replace(/::/g, ':')}</MarkdownRenderer>
                           {/* Streaming indicator */}
                           <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
                             <div className="flex space-x-1">
@@ -2359,14 +2199,14 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   ) : (
                     /* DISABLED: Always show direct content without typing animation */
                     <div onClick={() => setShowRelatedData(true)}>
-                      {formatMainContent(mainContent.replace(/::/g, ':'))}
+                      <MarkdownRenderer>{mainContent.replace(/::/g, ':')}</MarkdownRenderer>
                     </div>
                   )}
                 </div>
                 
                 {/* Additional Data Sections - Hide during streaming */}
                 {!isStreaming && showRelatedData && (insights && insights.length > 0 || feedbackDetails.length > 0 || overallAnalysis.length > 0 || tableData) && (
-                  <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700/50 space-y-4">
+                  <div className="mt-2 space-y-4">
                     
                     {/* Key Insights */}
                     {insights && insights.length > 0 && (
@@ -2383,7 +2223,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                                   <div key={index} className="flex items-start gap-3">
                                     <div className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0 mt-2" />
                                     <div className="text-sm text-blue-900 dark:text-blue-100 leading-relaxed">
-                                      {formatMainContent(insight)}
+                                      <MarkdownRenderer>{insight}</MarkdownRenderer>
                                     </div>
                                   </div>
                                 ))}
@@ -2402,13 +2242,13 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                           <div className="mt-3 pl-6">
-                            <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200 dark:border-gray-700/50">
+                            <div className="bg-white dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200 dark:border-gray-700/50">
                               <div className="space-y-3">
                                 {feedbackDetails.map((detail, index) => (
                                   <div key={index} className="flex items-start gap-3">
                                     <div className="w-1.5 h-1.5 rounded-full bg-gray-500 flex-shrink-0 mt-2" />
                                     <div className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">
-                                      {formatMainContent(detail)}
+                                      <MarkdownRenderer>{detail}</MarkdownRenderer>
                                     </div>
                                   </div>
                                 ))}
@@ -2434,7 +2274,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                                   <div key={index} className="flex items-start gap-3">
                                     <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 flex-shrink-0 mt-2" />
                                     <div className="text-sm text-indigo-900 dark:text-indigo-100 leading-relaxed">
-                                      {formatMainContent(analysis)}
+                                      <MarkdownRenderer>{analysis}</MarkdownRenderer>
                                     </div>
                                   </div>
                                 ))}
@@ -2448,9 +2288,11 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     {/* Table Data */}
                     {tableData && (
                       <Collapsible defaultOpen={false}>
-                        <CollapsibleTrigger className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200 transition-colors py-2 group">
-                          <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
-                          <span>Related data ({Array.isArray(tableData) ? tableData.length : 1} rows)</span>
+                        <CollapsibleTrigger className="flex items-center gap-2 border-rounded text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200 transition-colors py-2 group">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
+                            <ChevronRight className="h-3 w-3 transition-transform group-data-[state=open]:rotate-90" />
+                            Related data
+                          </span>
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                           <div className="mt-3">
@@ -2474,7 +2316,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
         </div>
       </div>
     )
-  }, [formatMainContent])
+  }, [])
 
   // State for thinking sections has been moved to the top of the component
 
@@ -2489,7 +2331,6 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     const extendedMessage = message as Message & { originalResponse?: any; thinking?: string; messageType?: string; relatedData?: any }
     
     if (extendedMessage.originalResponse && chatSettings.model === 'gpt-5-nano') {
-      console.log('🧠 Using SmartChatMessage for GPT-5 Nano response:', extendedMessage.originalResponse)
       
       // Convert to SmartChatMessage format
       const smartMessage = {
@@ -2566,9 +2407,9 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
   return (
     <div className="relative flex h-full overflow-hidden">
       {/* Left Sidebar - Always Visible Filters */}
-      <div className="w-80 bg-background border-r border-border flex flex-col h-full">
+      <div className="w-80 bg-white border-r border-border flex flex-col h-full">
         {/* Sidebar Header - Sticky */}
-        <div className="sticky top-0 z-10 bg-background flex items-center justify-between p-4 border-b border-border">
+        {/* <div className="sticky top-0 z-10 bg-background flex items-center justify-between p-4 border-border">
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-semibold text-foreground">Filters</h2>
             {filtersLoading && (
@@ -2578,10 +2419,10 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               </div>
             )}
           </div>
-        </div>
+        </div> */}
         
         {/* Sidebar Content - Scrollable */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-2">
           <div className="space-y-6">
             {/* Model Selection */}
             <div className="space-y-3">
@@ -2708,9 +2549,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 </label>
                 {brandsInitialized ? (
                   <>
-                    {console.log('🎨 Rendering MultiSelect with:', { selectedBrands, brandOptionsCount: brandOptions.length, brandsInitialized })}
                     <MultiSelect
-                      key={`brands-${Array.isArray(selectedBrands) ? selectedBrands.join(',') : 'empty'}-${brandsInitialized}`}
+                      // key={`brands-${Array.isArray(selectedBrands) ? selectedBrands.join(',') : 'empty'}-${brandsInitialized}`}
                       options={brandOptions}
                       onValueChange={setSelectedBrands}
                       defaultValue={selectedBrands}
@@ -2771,13 +2611,12 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   <span className="text-sm text-muted-foreground">Loading categories...</span>
                 </div>
               </div>
-            ) : datasetFilters?.categories && datasetFilters.categories.length > 0 && (
+            ) : datasetFilters?.categories && datasetFilters.categories.length > 0 && filtersInitialized && (
               <div className="flex flex-col space-y-2 w-full">
                 <label className="text-sm font-medium text-foreground">
                   Category <span className="text-red-500">*</span>
                 </label>
                 <MultiSelect
-                  key={`categories-${filtersLoading}-${Array.isArray(selectedCategories) ? selectedCategories.join(',') : 'empty'}-${filtersInitialized}`}
                   options={categoryOptions}
                   onValueChange={setSelectedCategories}
                   defaultValue={selectedCategories}
@@ -2802,13 +2641,12 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   <span className="text-sm text-muted-foreground">Loading products...</span>
                 </div>
               </div>
-            ) : datasetFilters?.products && datasetFilters.products.length > 0 && (
+            ) : datasetFilters?.products && datasetFilters.products.length > 0 && filtersInitialized && (
               <div className="flex flex-col space-y-2 w-full">
                 <label className="text-sm font-medium text-foreground">
                   Products <span className="text-red-500">*</span>
                 </label>
                 <MultiSelect
-                  key={`products-${filtersLoading}-${Array.isArray(selectedProducts) ? selectedProducts.join(',') : 'empty'}-${filtersInitialized}`}
                   options={productOptions}
                   onValueChange={setSelectedProducts}
                   defaultValue={selectedProducts}
@@ -2822,124 +2660,21 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 )}
               </div>
             )}
-            
-
-            {/* Real-time Thinking Toggle */}
-            {/* <div className="flex flex-col space-y-2 w-full pt-4 border-t border-border">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-foreground">Real-time Thinking</label>
-                <button
-                  onClick={() => {
-                    const newValue = !useStreamingThinking
-                    console.log('Toggle clicked! Old value:', useStreamingThinking, 'New value:', newValue)
-                    setUseStreamingThinking(newValue)
-                    
-                    // Clear only real-time thinking states when disabling
-                    if (!newValue) {
-                      setStreamingThinkingContent('')
-                      setIsRealTimeThinkingOpen(false)
-                      setIsSeparateApisProcessing(false)
-                      // Don't clear capturedThinkingRef as it's used for final message
-                    }
-                  }}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    useStreamingThinking ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      useStreamingThinking ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Show AI's thinking process updates in real-time during analysis
-              </p>
-            </div> */}
           </div>
         </div>
-        
-        {/* Sidebar Footer */}
-        {/* <div className="p-4 border-t border-border bg-muted/30">
-          {filtersLoading ? (
-            <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50 rounded text-xs">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 border-2 border-blue-300 dark:border-blue-600 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin"></div>
-                <span className="text-blue-700 dark:text-blue-300 font-medium">Loading Filters</span>
-              </div>
-              <p className="text-blue-600 dark:text-blue-400 mt-1 text-xs">
-                Please wait while filter options are loaded from the server...
-              </p>
-            </div>
-          ) : !validationState.isValid && (
-            <div className="mb-3 p-2 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 rounded text-xs">
-              <div className="flex items-center gap-1">
-                <div className="text-red-500">⚠️</div>
-                <span className="text-red-700 dark:text-red-300 font-medium">Validation Required</span>
-              </div>
-              <p className="text-red-600 dark:text-red-400 mt-1 text-xs">
-                Complete required filters to ask questions
-              </p>
-            </div>
-          )}
-          
-          <div className="flex items-center justify-between gap-3">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={() => {
-                // Manually refresh charts data
-                window.location.reload()
-              }}
-              className="text-xs px-2"
-            >
-              🔄 Refresh
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="flex-1"
-              onClick={() => {
-                // Reset all filters to defaults - this will also clear persistent storage
-                const defaultFilters: FilterState = {
-                  selectedDataset: '2025-05-07 Data',
-                  selectedSentiments: ['positive', 'neutral', 'negative'],
-                  selectedCategories: datasetFilters?.categories && datasetFilters.categories.length > 0 
-                    ? [datasetFilters.categories[0]] 
-                    : [],
-                  selectedProducts: datasetFilters?.products && datasetFilters.products.length > 0 
-                    ? [datasetFilters.products[0]] 
-                    : [],
-                  selectedBrands: datasetFilters?.brands && datasetFilters.brands.length > 0 
-                    ? [datasetFilters.brands.find(brand => brand === 'DBS') || datasetFilters.brands[0]] 
-                    : [],
-                  timeRange: 'all-time',
-                  selectedAnswerStyle: 'Standard',
-                  selectedWorkerOption: 'Default x10'
-                }
-                
-                setPersistentFilters(defaultFilters)
-                setSelectedResponseFormat(AmaResponseFormat.JSON)
-              }}
-            >
-              Reset All
-            </Button>
-          </div>
-        </div> */}
       </div>
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col h-full min-h-0">
         {/* Chat Header */}
-        <div className="sticky top-0 z-20 bg-background border-b border-border/40">
+        <div className="sticky top-0 z-20 bg-white border-b border-border/40">
           <div className="flex items-center justify-between px-4 py-3 pl-8">
             <div className="flex items-center gap-2">
                 <img 
                   src="/images/snap-logo-dark.png" 
                   alt="CMRS Logo" 
                   className="h-9 w-auto object-contain"
-                  style={{ imageRendering: 'crisp-edges', imageRendering: '-webkit-optimize-contrast' }}
+                  style={{ imageRendering: '-webkit-optimize-contrast' }}
                 />
             </div>
           </div>
@@ -2947,7 +2682,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
           {/* Settings Panel */}
           <Collapsible open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
             <CollapsibleContent className="border-b border-border/40">
-              <div className="p-4 bg-muted/30">
+              <div className="p-4 bg-white">
                 <ChatSettings
                   settings={chatSettings}
                   onSettingsChange={setChatSettings}
@@ -2985,7 +2720,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                       <div className="flex items-start gap-4">
                         <div className="flex-1 max-w-3xl">
                           {/* Always show simple thinking status line instead of collapsible section */}
-                          <div className="bg-white dark:bg-gray-900/80 rounded-xl px-6 py-5 border border-gray-200 dark:border-gray-700/50 shadow-sm">
+                          <div className="dark:bg-gray-900/80 rounded-xl px-3 py-2 dark:border-gray-700/50">
                             <div className="flex items-center gap-3">
                               <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
                               <div className="flex-1">
@@ -2997,33 +2732,6 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                                     }
                                   </strong>
                                 </span>
-                                {/* Show progress bar if we can extract progress info */}
-                                {useStreamlitStyleAPI && streamingThinkingContent && streamingThinkingContent.includes('/') && (
-                                  <div className="mt-2">
-                                    {(() => {
-                                      const progressMatch = streamingThinkingContent.match(/\((\d+)\/(\d+)\)/);
-                                      if (progressMatch) {
-                                        const current = parseInt(progressMatch[1], 10);
-                                        const total = parseInt(progressMatch[2], 10);
-                                        const percentage = Math.round((current / total) * 100);
-                                        return (
-                                          <div className="flex items-center gap-2">
-                                            <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                                              <div 
-                                                className="bg-indigo-600 dark:bg-indigo-400 h-2 rounded-full transition-all duration-300"
-                                                style={{ width: `${percentage}%` }}
-                                              ></div>
-                                            </div>
-                                            <span className="text-xs text-gray-500 dark:text-gray-400 min-w-[3rem]">
-                                              {percentage}%
-                                            </span>
-                                          </div>
-                                        );
-                                      }
-                                      return null;
-                                    })()}
-                                  </div>
-                                )}
                               </div>
                             </div>
                           </div>
@@ -3105,28 +2813,13 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               </div>
             </div>
           )}
+          
+          {/* Related Data Display removed - now part of individual messages */}
         </div>
 
         {/* Fixed Input Form at bottom of main chat area */}
-        <div className="absolute bottom-0 right-0 bg-background/95 backdrop-blur-sm border-t border-border/40 z-10" style={{left: '320px'}}>
-          <div className="p-6 max-w-4xl mx-auto">
-            {/* Validation Message */}
-            {/* {!validationState.isValid && (
-              <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 rounded-lg">
-                <div className="flex items-start gap-2">
-                  <div className="text-red-500 mt-0.5">⚠️</div>
-                  <div>
-                    <p className="text-sm font-medium text-red-800 dark:text-red-200">
-                      Please complete the required filters
-                    </p>
-                    <p className="text-xs text-red-600 dark:text-red-300 mt-1">
-                      {validationState.message}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )} */}
-            
+        <div className="absolute bottom-0 right-0 bg-white/95 backdrop-blur-sm border-t border-border/40 z-10" style={{left: '320px'}}>
+          <div className="p-2 max-w-4xl mx-auto">    
             <ChatForm
               isPending={isProcessing || !validationState.isValid}
               handleSubmit={handleSubmit}

@@ -224,8 +224,8 @@ export const DatasetCharts: React.FC<DatasetChartsProps> = ({
         </div>
       </div>
 
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+      {/* Charts Grid - Responsive: 1 col on mobile, 2 cols on medium (768px+), 3 cols on wide screens (1201px+) */}
+      <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 3-charts:grid-cols-3 gap-3 sm:gap-4">
         <ChartCard
           title="Sentiment Distribution"
           type="bar"

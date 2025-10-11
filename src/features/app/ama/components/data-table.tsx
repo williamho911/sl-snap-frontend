@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { ChevronRight, Eye, FileText, Loader2 } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useUIDLookupQuery } from '@/api/ama/ama.hooks'
+import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
 
 interface UIDTableData {
   uid: string;
@@ -140,31 +141,33 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
       <div key={index} className="border rounded-lg p-4 bg-white dark:bg-gray-900/50 shadow-sm">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex-1">
-            <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
+            {/* <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
               <span className="text-gray-500 dark:text-gray-400">Supporting Data for:</span>
-            </p>
-            <p className="text-gray-800 dark:text-gray-200 text-sm leading-relaxed italic">
-              "{(() => {
-                if (typeof item.answer === 'string') {
-                  return item.answer.replace(/::/g, ':')
-                } else if (typeof item.answer === 'object' && item.answer !== null) {
-                  // Handle different object structures
-                  const answerObj = item.answer as any
-                  return answerObj.executive_summary || 
-                         answerObj.insight || 
-                         answerObj.headline ||
-                         answerObj.summary ||
-                         answerObj.main_text ||
-                         JSON.stringify(answerObj).substring(0, 200) + '...'
-                } else {
-                  return 'Analysis insight'
-                }
-              })()}"
-            </p>
+            </p> */}
+            <div className="text-gray-800 dark:text-gray-200 text-sm leading-relaxed italic">
+              <MarkdownRenderer>
+                {(() => {
+                  if (typeof item.answer === 'string') {
+                    return item.answer.replace(/::/g, ':')
+                  } else if (typeof item.answer === 'object' && item.answer !== null) {
+                    // Handle different object structures
+                    const answerObj = item.answer as any
+                    return answerObj.executive_summary || 
+                           answerObj.insight || 
+                           answerObj.headline ||
+                           answerObj.summary ||
+                           answerObj.main_text ||
+                           JSON.stringify(answerObj).substring(0, 200) + '...'
+                  } else {
+                    return 'Analysis insight'
+                  }
+                })()}
+              </MarkdownRenderer>
+            </div>
           </div>
-          <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
+          {/* <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
             {validUIDs.length} row{validUIDs.length !== 1 ? 's' : ''}
-          </div>
+          </div> */}
         </div>
         
         <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>

@@ -97,11 +97,6 @@ interface MultiSelectProps
    */
   modalPopover?: boolean
 
-  /**
-   * If true, renders the multi-select component as a child of another component.
-   * Optional, defaults to false.
-   */
-  asChild?: boolean
 
   /**
    * Additional class names to apply custom styles to the multi-select component.
@@ -123,7 +118,6 @@ export const MultiSelect = React.forwardRef<
       placeholder = 'Select options',
       maxCount = 6,
       modalPopover = false,
-      asChild = false,
       className,
       ...props
     },
@@ -191,7 +185,7 @@ export const MultiSelect = React.forwardRef<
         }}
         modal={modalPopover}
       >
-        <PopoverTrigger asChild={asChild}>
+        <PopoverTrigger asChild>
           <Button
             ref={ref}
             {...props}
@@ -210,12 +204,12 @@ export const MultiSelect = React.forwardRef<
                     return (
                       <Badge
                         key={value}
-                        className={cn(multiSelectVariants({ variant }))}
+                        className={cn(multiSelectVariants({ variant }), 'font-normal max-w-[200px]')}
                       >
                         {IconComponent && (
-                          <IconComponent className='h-4 w-4 mr-2' />
+                          <IconComponent className='h-4 w-4 mr-2 flex-shrink-0' />
                         )}
-                        {option?.label}
+                        <span className="truncate">{option?.label}</span>
                         <XCircle
                           className={cn('ml-2 h-4 w-4', props.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}
                           onClick={(event) => {
@@ -231,7 +225,7 @@ export const MultiSelect = React.forwardRef<
                   {selectedValues.length > maxCount && (
                     <Badge
                       className={cn(
-                        'bg-transparent text-foreground border-foreground/1 hover:bg-transparent',
+                        'bg-transparent text-foreground border-foreground/1 hover:bg-transparent font-normal',
                         multiSelectVariants({ variant })
                       )}
                     >
@@ -276,7 +270,7 @@ export const MultiSelect = React.forwardRef<
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className='w-auto p-0'
+          className='w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-trigger-width)] p-0'
           align='start'
           onEscapeKeyDown={() => setIsPopoverOpen(false)}
         >

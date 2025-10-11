@@ -102,7 +102,6 @@ class AmaApiService extends ApiService {
   }
 
   async getDatasetCharts(filters: ChartFilters): Promise<DatasetChartsResponse> {
-    console.log('🔍 Frontend: Sending chart request with filters:', filters)
     
     const requestBody = {
       filters: {
@@ -114,18 +113,13 @@ class AmaApiService extends ApiService {
       }
     }
     
-    console.log('📤 Frontend: Request body:', requestBody)
-    
     // Use the backend API for dataset charts
     const response = await this.post<DatasetChartsResponse, { filters?: any }>('ama/dataset-charts', requestBody)
-    
-    console.log('📥 Frontend: Response received:', response)
     
     return response
   }
 
   async lookupUIDs(uids: string[], dataset: string): Promise<any> {
-    console.log('🔍 Frontend: Looking up UIDs:', uids, 'in dataset:', dataset)
     
     const requestBody = {
       uids: uids,
@@ -134,41 +128,29 @@ class AmaApiService extends ApiService {
     
     const response = await this.post<any, { uids: string[]; dataset: string }>('ama/lookup-uids', requestBody)
     
-    console.log('📥 Frontend: UID lookup response:', response)
-    
     return response
   }
 
   async getDatasetFilters(datasetName: string): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[] }> {
-    console.log('🔍 Frontend: Getting filter options for dataset:', datasetName)
-    
     const response = await this.get<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[] }>(`ama/datasets/${encodeURIComponent(datasetName)}/filters`)
-    
-    console.log('📥 Frontend: Dataset filters response:', response)
-    
+    console.log(response.sentiments, "FILTERS")
     return response
   }
 
   // NEW STREAMLIT-STYLE SERVICE METHODS
   async chatStreamlitStyle(request: ChatRequest): Promise<any> {
-    console.log('🆕 Frontend: Sending Streamlit-style chat request:', request)
-    
     const response = await this.post<any, ChatRequest>('ama/chat-streamlit-style', request)
-    
-    console.log('📥 Frontend: Streamlit-style chat response:', response)
-    
     return response
   }
 
-  async chatStreamlitStyleStream(request: ChatRequest): Promise<Response> {
-    console.log('🆕 Frontend: Starting Streamlit-style streaming request:', request)
-    
-    // Use fetch directly for streaming responses
-    //https://socialink-alpha.cmrs.oozou.network/api/chat-streamlit-style/stream/enhanced
-    const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/chat-streamlit-style/stream/enhanced/async`, {
+  // NEW CELERY-BASED TWO-API APPROACH
+  async askUsingCelery(request: ChatRequest): Promise<{ query_id: string; status: string }> {
+    // Submit question to get query_id
+    const response = await fetch(`http://localhost:80/api/ask-using-celery`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': 'Bearer cmrs2024',
         ...this.getAuthHeaders(),
       },
       body: JSON.stringify(request),
@@ -178,7 +160,47 @@ class AmaApiService extends ApiService {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`)
     }
 
+    const result = await response.json()
+    return result
+  }
+
+  async streamCeleryResults(query_id: string): Promise<Response> { 
+    // Stream results using query_id
+    const response = await fetch(`http://localhost:80/api/ask-using-celery/stream/${query_id}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'text/event-stream',
+        'Authorization': 'Bearer cmrs2024',
+        ...this.getAuthHeaders(),
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+    }
+
     return response
+  }
+
+  async chatStreamlitStyleStream(request: ChatRequest): Promise<void> {
+    // TODO: Unused to be removed  
+    // Use fetch directly for streaming responses
+    //https://socialink-alpha.cmrs.oozou.network/api/chat-streamlit-style/stream/enhanced/async/v2
+    //http://localhost:7000/api/chat-streamlit-style/stream/enhanced/async/v2
+    // const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/chat-streamlit-style/stream/enhanced/async/v2`, {
+    //   method: 'POST',
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     ...this.getAuthHeaders(),
+    //   },
+    //   body: JSON.stringify(request),
+    // })
+
+    // if (!response.ok) {
+    //   throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+    // }
+
+    // return response
   }
 
   private getAuthHeaders(): Record<string, string> {

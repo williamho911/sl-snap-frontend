@@ -101,15 +101,12 @@ export function useStreamingChat(options: UseStreamingChatOptions = {}) {
               
               switch (chunk.type) {
                 case 'status':
-                  console.log(`Status: ${chunk.message}`)
                   if (chunk.dataset_rows) {
-                    console.log(`Dataset rows: ${chunk.dataset_rows}`)
                   }
                   break
                   
                 case 'thinking':
                   if (chunk.content) {
-                    console.log(`🧠 Frontend received thinking: ${chunk.content.length} chars`)
                     setCurrentThinking(chunk.content)
                     setFinalThinking(chunk.content) // Also update final thinking as we receive chunks
                     options.onThinking?.(chunk.content)
@@ -118,7 +115,6 @@ export function useStreamingChat(options: UseStreamingChatOptions = {}) {
                   
                 case 'response':
                   if (chunk.content) {
-                    console.log(`💬 Frontend received response: ${chunk.content.length} chars`)
                     setCurrentResponse(chunk.content)
                     setFinalResponse(chunk.content) // Also update final response as we receive chunks
                     options.onResponse?.(chunk.content)
@@ -126,7 +122,6 @@ export function useStreamingChat(options: UseStreamingChatOptions = {}) {
                   break
                   
                 case 'complete':
-                  console.log('🎉 Streaming completed, final thinking and response captured')
                   if (chunk.processingTime) {
                     options.onComplete?.(chunk.processingTime)
                   }
@@ -147,7 +142,6 @@ export function useStreamingChat(options: UseStreamingChatOptions = {}) {
       }
     } catch (error: any) {
       if (error.name !== 'AbortError') {
-        console.error('Streaming error:', error)
         options.onError?.(error.message)
       }
     } finally {

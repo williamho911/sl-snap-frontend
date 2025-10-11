@@ -40,16 +40,6 @@ export class ResponseProcessor {
    * Main processor - determines response type and processes accordingly
    */
   static processResponse(response: StandardResponse): ProcessedResponse {
-    console.log('🔄 Processing response:', response);
-    console.log('🔄 Response data structure:', {
-      hasData: !!response.data,
-      dataType: typeof response.data,
-      dataKeys: response.data ? Object.keys(response.data) : [],
-      hasNestedData: !!(response.data as any)?.data,
-      nestedDataKeys: (response.data as any)?.data ? Object.keys((response.data as any).data) : [],
-      responseType: (response.data as any)?.type
-    });
-    
     const isGPT5Nano = response.model === 'gpt-5-nano' || response.model === 'gpt-5nano';
     const hasFormatType = response.data.format_type === 'gpt5_nano_rich';
     
@@ -63,10 +53,6 @@ export class ResponseProcessor {
       response.data.explanation.format_type === 'gpt5_nano_rich' &&
       Array.isArray(response.data.explanation.sections);
 
-    console.log('🤖 Model:', response.model);
-    console.log('🏷️ Format type:', response.data.format_type);
-    console.log('📊 Is GPT-5 Nano formatted:', isGPT5NanoFormatted);
-
     if (isGPT5NanoFormatted) {
       return this.processGPT5NanoResponse(response);
     } else {
@@ -78,8 +64,6 @@ export class ResponseProcessor {
    * Process GPT-5 Nano formatted response
    */
   private static processGPT5NanoResponse(response: StandardResponse): ProcessedResponse {
-    console.log('🎨 Processing GPT-5 Nano formatted response');
-    
     const explanation = response.data.explanation as GPT5NanoFormatted;
     
     // Validate the structure
@@ -131,8 +115,6 @@ export class ResponseProcessor {
    * Process standard response (all other models)
    */
   private static processStandardResponse(response: StandardResponse): ProcessedResponse {
-    console.log('📝 Processing standard response');
-    console.log('📝 Full response structure:', JSON.stringify(response, null, 2));
     
     let content: string;
     let findings: any[] = [];
@@ -144,7 +126,6 @@ export class ResponseProcessor {
          (response.data as any).type === 'answer_complete')) {
       
       const enhancedData = response.data as any;
-      console.log('🔄 Detected enhanced chat response with related data');
       
       // Extract main content
       content = enhancedData.main_text || 'Enhanced analysis completed';
@@ -187,8 +168,6 @@ export class ResponseProcessor {
                 // Replace single quotes with double quotes for valid JSON
                 jsonString = jsonString.replace(/'/g, '"');
                 
-                console.log('📊 Extracted JSON string:', jsonString.substring(0, 200) + '...');
-                
                 const parsedAnswer = JSON.parse(jsonString);
                 if (parsedAnswer && parsedAnswer.answer && parsedAnswer.UIDs) {
                   return {
@@ -213,9 +192,6 @@ export class ResponseProcessor {
                 }
               }
             } catch (e) {
-              console.log('📊 Failed to parse JSON in answer field:', e);
-              console.log('📊 Raw answer field (first 200 chars):', item.answer.substring(0, 200));
-              
               // Last fallback: try to extract UIDs using a more flexible regex
               const uidMatch = item.answer.match(/\[(\d+(?:\s*,\s*\d+)*)\]/);
               if (uidMatch) {
@@ -234,9 +210,6 @@ export class ResponseProcessor {
         });
         
         findings = processedFindings;
-        console.log(`📊 Found ${findings.length} related data items (processed):`, findings);
-        console.log(`📊 First item structure:`, findings[0]);
-        console.log(`📊 UIDs in first item:`, findings[0]?.UIDs);
 
       // Handle segmentAnalysis array (triple-nested JSON strings)
       // Check both direct location and nested location for segmentAnalysis
@@ -245,8 +218,6 @@ export class ResponseProcessor {
         
         // Get segmentAnalysis from the correct location
         const segmentAnalysisData = enhancedData.segmentAnalysis || enhancedData.data.segmentAnalysis;
-        console.log('📊 Processing segmentAnalysis data:', segmentAnalysisData.length, 'segments');
-        console.log('📊 SegmentAnalysis location:', enhancedData.segmentAnalysis ? 'direct' : 'nested');
         
         try {
           const processedSegments = segmentAnalysisData.flatMap(segment => {
@@ -258,7 +229,6 @@ export class ResponseProcessor {
               
               // Check if the segment ends properly - if not, try to fix it
               if (!cleanedSegment.endsWith(']')) {
-                console.log('📊 Segment appears truncated, attempting to fix...');
                 // Find the last valid closing bracket and truncate there
                 const lastBracket = cleanedSegment.lastIndexOf('}');
                 if (lastBracket > 0) {
@@ -272,7 +242,6 @@ export class ResponseProcessor {
               const outerParsed = JSON.parse(cleanedSegment);
               
               if (!Array.isArray(outerParsed) || outerParsed.length === 0) {
-                console.log('📊 Outer parsed is not a valid array');
                 return [];
               }
               
@@ -287,12 +256,9 @@ export class ResponseProcessor {
                 .replace(/\\r/g, '\r')  // Fix carriage returns
                 .replace(/\\t/g, '\t');  // Fix tabs
               
-              console.log('📊 Cleaned inner JSON (first 300 chars):', innerJsonString.substring(0, 300));
-              
               const innerParsed = JSON.parse(innerJsonString);
               
               if (!Array.isArray(innerParsed)) {
-                console.log('📊 Inner parsed is not an array');
                 return [];
               }
               
@@ -314,11 +280,6 @@ export class ResponseProcessor {
                   const normalizedUIDs = Array.isArray(item.UIDs) ? 
                     item.UIDs.map((uid: any) => String(uid)) : [];
                   
-                  console.log('📊 Processed item:', { 
-                    answer: displayText.substring(0, 100) + '...', 
-                    UIDs: normalizedUIDs 
-                  });
-                  
                   return {
                     answer: displayText,
                     UIDs: normalizedUIDs
@@ -333,7 +294,6 @@ export class ResponseProcessor {
               
               // Try regex-based extraction as final fallback
               try {
-                console.log('📊 Attempting regex-based extraction...');
                 
                 // Extract fields from the escaped JSON string
                 const summaryMatch = segment.match(/\\\"executive_summary\\\":\s*\\\"([^\\\"]+(?:\\\\.[^\\\"]*)*)\\\"/);
@@ -368,20 +328,13 @@ export class ResponseProcessor {
                 }
                 
                 if (displayText !== 'Analysis result' && uids.length > 0) {
-                  console.log('📊 Regex extraction successful:', { 
-                    summary: displayText.substring(0, 100) + '...', 
-                    uids 
-                  });
                   
                   return [{
                     answer: displayText,
                     UIDs: uids
                   }];
                 }
-                
-                console.log('📊 Regex extraction failed - no valid data found');
-                console.log('📊 Summary match:', !!summaryMatch);
-                console.log('📊 UIDs match:', !!uidsMatch);
+              
                 return [];
                 
               } catch (fallbackError) {
@@ -392,7 +345,6 @@ export class ResponseProcessor {
           });
           
           findings = processedSegments.filter(item => item && item.answer && item.UIDs && item.UIDs.length > 0);
-          console.log(`📊 Found ${findings.length} processed segment analysis items:`, findings);
           
         } catch (analysisError) {
           console.error('📊 Error processing segmentAnalysis:', analysisError);
@@ -412,11 +364,9 @@ export class ResponseProcessor {
         
         // Handle case where GPT-5 Nano might return JSON array directly in explanation
         if (Array.isArray(explObj)) {
-          console.log('📊 Found array data in explanation:', explObj);
           findings = explObj;
           content = `Found ${explObj.length} related data items`;
         } else if (explObj && typeof explObj === 'object' && explObj.data && Array.isArray(explObj.data)) {
-          console.log('📊 Found nested data in explanation:', explObj.data);
           findings = explObj.data;
           content = explObj.main_text || explObj.content || `Found ${explObj.data.length} related data items`;
         } else {
@@ -448,22 +398,18 @@ export class ResponseProcessor {
    */
   private static validateGPT5NanoStructure(explanation: any): explanation is GPT5NanoFormatted {
     if (!explanation || typeof explanation !== 'object') {
-      console.log('❌ Not an object');
       return false;
     }
 
     if (!explanation.formatted || explanation.format_type !== 'gpt5_nano_rich') {
-      console.log('❌ Not properly marked as formatted');
       return false;
     }
 
     if (!Array.isArray(explanation.sections)) {
-      console.log('❌ Sections is not an array');
       return false;
     }
 
     if (explanation.sections.length === 0) {
-      console.log('❌ No sections found');
       return false;
     }
 
@@ -471,12 +417,10 @@ export class ResponseProcessor {
     for (let i = 0; i < explanation.sections.length; i++) {
       const section = explanation.sections[i];
       if (!section.type || !section.content) {
-        console.log(`❌ Section ${i} missing type or content:`, section);
         return false;
       }
     }
 
-    console.log('✅ GPT-5 Nano structure is valid');
     return true;
   }
 

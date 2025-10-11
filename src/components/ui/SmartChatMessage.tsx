@@ -23,12 +23,8 @@ interface ChatMessageProps {
 }
 
 const SmartChatMessage: React.FC<ChatMessageProps> = ({ message, className = '' }) => {
-  console.log('💬 SmartChatMessage received:', message);
-
   // Process the response using our smart processor
   const processedResponse: ProcessedResponse = ResponseProcessor.processResponse(message);
-
-  console.log('🧠 Processed response:', processedResponse);
 
   // EMERGENCY :: cleanup - apply to all content regardless of format
   const emergencyCleanupDoubleColons = (text: string): string => {
@@ -132,16 +128,11 @@ const SmartChatMessage: React.FC<ChatMessageProps> = ({ message, className = '' 
   };
 
   const renderTableData = () => {
-    console.log('🔍 renderTableData - processedResponse.findings:', processedResponse.findings);
-    console.log('🔍 renderTableData - findings type:', typeof processedResponse.findings);
-    console.log('🔍 renderTableData - findings length:', processedResponse.findings?.length);
     
     if (!processedResponse.findings || processedResponse.findings.length === 0) {
-      console.log('❌ No findings data to render');
       return null;
     }
 
-    console.log('✅ Rendering findings data:', processedResponse.findings);
     return (
       <div className="mt-6">
         <Collapsible defaultOpen={false}>

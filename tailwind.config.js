@@ -13,6 +13,9 @@ export default {
   		}
   	},
   	extend: {
+  		screens: {
+  			'3-charts': '1201px',  // Custom breakpoint for 3-chart layout
+  		},
   		fontFamily: {
   			sans: [
   				'DM Sans',

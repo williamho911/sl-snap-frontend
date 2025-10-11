@@ -177,6 +177,7 @@ export interface StreamlitStyleStreamingCallbacks {
   onAnswerStart?: () => void
   onAnswerChunk?: (content: string) => void
   onAnswerComplete?: (data: any) => void
+  onRawDataComplete?: (rawData: any) => void  // New callback for raw table data
   onError?: (error: Error) => void
 }
 
@@ -187,7 +188,6 @@ export const useStreamlitStyleStreaming = () => {
       // Try normal parsing first
       return JSON.parse(jsonStr)
     } catch (error) {
-      console.log('🔧 Initial JSON parse failed, attempting recovery...', error)
       
       // Try to fix common issues with large payloads
       try {
@@ -201,9 +201,7 @@ export const useStreamlitStyleStreaming = () => {
         })
         
         return JSON.parse(cleaned)
-      } catch (secondError) {
-        console.log('🔧 JSON recovery failed, attempting partial parse...', secondError)
-        
+      } catch (secondError) {    
         // Try to extract just the type and basic info for recovery
         try {
           const typeMatch = jsonStr.match(/"type":\s*"([^"]*)"/)
@@ -239,7 +237,6 @@ export const useStreamlitStyleStreaming = () => {
               }
             }
             
-            console.log('🔧 Recovered partial event:', recoveredEvent)
             return recoveredEvent
           }
         } catch (recoveryError) {
@@ -261,7 +258,9 @@ export const useStreamlitStyleStreaming = () => {
 
     const startStream = async () => {
       try {
-        const response = await amaApiService.chatStreamlitStyleStream(request)
+        // Use the new Celery-based two-API approach (two-step process)
+        const { query_id } = await amaApiService.askUsingCelery(request)
+        const response = await amaApiService.streamCeleryResults(query_id)
 
         if (!response.body) {
           callbacks.onError?.('No response body available')
@@ -302,23 +301,27 @@ export const useStreamlitStyleStreaming = () => {
 
                 try {
                   const eventData = parseStreamlitSSEEvent(jsonStr)
-                  console.log('📡 SSE Event:', eventData.type, eventData)
 
                   switch (eventData.type) {
                     case 'thinking_start':
-                      callbacks.onThinkingStart?.(eventData.message || 'Starting analysis...')
+                      callbacks.onThinkingStart?.(eventData.content || eventData.message || 'Starting analysis...')
                       break
 
                     case 'segment_progress':
                       callbacks.onSegmentProgress?.(
                         eventData.progress || 0,
                         eventData.total || 0,
-                        eventData.message || `Processing segment ${eventData.progress}/${eventData.total}`
+                        eventData.content || eventData.message || `Processing segment ${eventData.progress}/${eventData.total}`
                       )
                       break
 
+                    case 'status':
+                      // Map status events to thinking updates
+                      callbacks.onThinkingUpdate?.(eventData.content || eventData.message || 'Processing...')
+                      break
+
                     case 'thinking_update':
-                      callbacks.onThinkingUpdate?.(eventData.message || 'Processing...')
+                      callbacks.onThinkingUpdate?.(eventData.content || eventData.message || 'Processing...')
                       break
 
                     case 'thinking_complete':
@@ -326,7 +329,7 @@ export const useStreamlitStyleStreaming = () => {
                       break
 
                     case 'analysis_complete':
-                      callbacks.onAnalysisComplete?.(eventData.message || 'Analysis complete')
+                      callbacks.onAnalysisComplete?.(eventData.content || eventData.message || 'Analysis complete')
                       break
 
                     case 'answer_start':
@@ -334,26 +337,88 @@ export const useStreamlitStyleStreaming = () => {
                       break
 
                     case 'answer_chunk':
+                      // Handle both old format (content) and new format with chunk_index
                       callbacks.onAnswerChunk?.(eventData.content || '')
                       break
 
+                    case 'raw_data_chunk':
+                      break
+
+                    case 'raw_data_complete':                   
+                      // Backend sends raw data in the content field as JSON string
+                      if (eventData.content) {
+                        try {
+                          let rawDataItems = []
+                          
+                          // Parse the JSON string from content field
+                          if (typeof eventData.content === 'string') {
+                            rawDataItems = JSON.parse(eventData.content)
+                          } else if (Array.isArray(eventData.content)) {
+                            rawDataItems = eventData.content
+                          } else {
+                            rawDataItems = [eventData.content]
+                          }
+                          
+                          // Convert to expected format
+                          const processedData = rawDataItems.map((item: any, index: number) => ({
+                            answer: item.answer || 'Analysis result',
+                            UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
+                            chunk_index: item.chunk_index ?? index,
+                            record_count: item.record_count || item.UIDs?.length || 0
+                          })).filter((item: any) => item.UIDs.length > 0)
+                          
+                          // Call the callback with the processed data
+                          if (processedData.length > 0) {
+                            callbacks.onRawDataComplete?.({ 
+                              data: processedData,
+                              total_records: processedData.reduce((sum, item) => sum + (item.record_count || 0), 0),
+                              total_chunks: processedData.length
+                            })
+                          }
+                        } catch (e) {
+                          console.error('❌ Failed to parse raw_data_complete:', e)
+                        }
+                      } else {
+                        //console.log('⚠️ raw_data_complete event has no content field')
+                      }
+                      break
+
+                    case 'complete':                   
+                      // End the stream
+                      callbacks.onAnswerComplete?.({ 
+                        main_text: eventData.content || 'Analysis completed successfully',
+                        _complete: true 
+                      })
+                      return // End streaming
+                      
+                    case 'stream_end':                
+                      // Handle stream_end the same way as complete
+                      callbacks.onAnswerComplete?.({ 
+                        main_text: eventData.content || 'Stream completed',
+                        _stream_end: true 
+                      })
+                      return // End streaming
+
                     case 'answer_complete':
-                      console.log('🏁 Answer complete, processing final result...')
                       if (eventData.data) {
                         callbacks.onAnswerComplete?.(eventData.data)
+                      } else {
+                        callbacks.onAnswerComplete?.({ 
+                          main_text: eventData.content || 'Analysis completed',
+                          _legacy_complete: true 
+                        })
                       }
                       return // End streaming
 
                     case 'error':
-                      callbacks.onError?.(new Error(eventData.message || 'Unknown error'))
+                      callbacks.onError?.(new Error(eventData.content || eventData.message || 'Unknown error'))
                       return // End streaming
 
                     default:
-                      console.log('❓ Unknown SSE event type:', eventData.type)
+                      //console.log('❓ Unknown SSE event type:', eventData.type)
                   }
                 } catch (error) {
                   console.error('Failed to parse Streamlit-style SSE event:', error)
-                  console.error('Raw line (first 200 chars):', line.substring(0, 200))
                   // Continue processing other events instead of breaking
                 }
               }
@@ -365,7 +430,6 @@ export const useStreamlitStyleStreaming = () => {
               if (jsonStr.trim()) {
                 try {
                   const eventData = parseStreamlitSSEEvent(jsonStr)
-                  console.log('📡 Final SSE Event:', eventData.type, eventData)
                   
                   if (eventData.type === 'answer_complete' && eventData.data) {
                     callbacks.onAnswerComplete?.(eventData.data)

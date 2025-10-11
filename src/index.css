@@ -147,6 +147,41 @@
     scrollbar-width: none; /* Firefox */
   }
 
+  /* Slim scrollbar styles */
+  ::-webkit-scrollbar {
+    width: 2px;
+    height: 2px;
+  }
+
+  ::-webkit-scrollbar-track {
+    -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.1);
+    -webkit-border-radius: 10px;
+    border-radius: 10px;
+    background: hsl(var(--muted));
+  }
+
+  ::-webkit-scrollbar-thumb {
+    -webkit-border-radius: 10px;
+    border-radius: 10px;
+    background: hsl(var(--muted-foreground) / 0.3);
+    -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.2);
+    transition: background 0.2s ease;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+
+  ::-webkit-scrollbar-thumb:window-inactive {
+    background: hsl(var(--muted-foreground) / 0.2);
+  }
+
+  /* Firefox scrollbar styles */
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.1) hsl(var(--muted));
+  }
+
   .faded-bottom {
     @apply after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:hidden after:h-32 after:w-full after:bg-[linear-gradient(180deg,_transparent_10%,_hsl(var(--background))_70%)] after:md:block;
   }
@@ -160,6 +195,6 @@
     @apply overflow-x-hidden;
   }
   body {
-    @apply min-h-svh w-full bg-background text-foreground;
+    @apply min-h-svh w-full bg-white text-foreground;
   }
 }

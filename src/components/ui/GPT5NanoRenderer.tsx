@@ -10,7 +10,6 @@ const GPT5NanoRenderer: React.FC<GPT5NanoRendererProps> = ({
   sections, 
   className = '' 
 }) => {
-  console.log('🎨 Rendering GPT-5 Nano content with', sections.length, 'sections');
 
   // Universal function to clean up :: patterns
   const cleanupDoubleColons = (text: string): string => {

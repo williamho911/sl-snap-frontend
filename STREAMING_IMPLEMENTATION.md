@@ -7,7 +7,8 @@ This document describes the complete implementation of real-time streaming for a
 ## Architecture
 
 ### Backend (FastAPI)
-- **Endpoint**: `/api/chat-streamlit-style/stream/enhanced/async`  
+- **Endpoint**: `/api/chat-streamlit-style/stream/enhanced/async/v2` (Enhanced with improved HTTP/2 compatibility)
+- **Legacy Endpoint**: `/api/chat-streamlit-style/stream/enhanced/async` (Still available for backward compatibility)
 - **Streaming Method**: Server-Sent Events (SSE)
 - **Event Types**:
   - `thinking_start` - Analysis begins
