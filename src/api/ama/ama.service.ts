@@ -102,20 +102,21 @@ class AmaApiService extends ApiService {
   }
 
   async getDatasetCharts(filters: ChartFilters): Promise<DatasetChartsResponse> {
-    
     const requestBody = {
+      dataset: filters.dataset || '2025-05-07 Data',
       filters: {
         timeRange: filters.timeRange || 'all-time',
         sentiments: filters.sentiments || [],
         categories: filters.categories || [],
         products: filters.products || [],
-        brands: filters.brands || []
+        brands: filters.brands || [],
+        datasets: filters.datasets || []
       }
     }
     
     // Use the backend API for dataset charts
     const response = await this.post<DatasetChartsResponse, { filters?: any }>('ama/dataset-charts', requestBody)
-    
+  
     return response
   }
 
@@ -131,9 +132,8 @@ class AmaApiService extends ApiService {
     return response
   }
 
-  async getDatasetFilters(datasetName: string): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[] }> {
-    const response = await this.get<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[] }>(`ama/datasets/${encodeURIComponent(datasetName)}/filters`)
-    console.log(response.sentiments, "FILTERS")
+  async getDatasetFilters(datasetName: string): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }> { 
+    const response = await this.get<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }>(`ama/datasets/${encodeURIComponent(datasetName)}/filters`)
     return response
   }
 
@@ -146,7 +146,7 @@ class AmaApiService extends ApiService {
   // NEW CELERY-BASED TWO-API APPROACH
   async askUsingCelery(request: ChatRequest): Promise<{ query_id: string; status: string }> {
     // Submit question to get query_id
-    const response = await fetch(`http://localhost:80/api/ask-using-celery`, {
+    const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/ask-using-celery`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -166,7 +166,7 @@ class AmaApiService extends ApiService {
 
   async streamCeleryResults(query_id: string): Promise<Response> { 
     // Stream results using query_id
-    const response = await fetch(`http://localhost:80/api/ask-using-celery/stream/${query_id}`, {
+    const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/ask-using-celery/stream/${query_id}`, {
       method: 'GET',
       headers: {
         'Accept': 'text/event-stream',
@@ -180,27 +180,6 @@ class AmaApiService extends ApiService {
     }
 
     return response
-  }
-
-  async chatStreamlitStyleStream(request: ChatRequest): Promise<void> {
-    // TODO: Unused to be removed  
-    // Use fetch directly for streaming responses
-    //https://socialink-alpha.cmrs.oozou.network/api/chat-streamlit-style/stream/enhanced/async/v2
-    //http://localhost:7000/api/chat-streamlit-style/stream/enhanced/async/v2
-    // const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/chat-streamlit-style/stream/enhanced/async/v2`, {
-    //   method: 'POST',
-    //   headers: {
-    //     'Content-Type': 'application/json',
-    //     ...this.getAuthHeaders(),
-    //   },
-    //   body: JSON.stringify(request),
-    // })
-
-    // if (!response.ok) {
-    //   throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-    // }
-
-    // return response
   }
 
   private getAuthHeaders(): Record<string, string> {

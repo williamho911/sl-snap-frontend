@@ -118,6 +118,7 @@ export interface DatasetChartsResponse {
 
 export interface ChartFilters {
   dataset?: string
+  datasets?: string[]
   timeRange?: string
   sentiments?: string[]
   categories?: string[]

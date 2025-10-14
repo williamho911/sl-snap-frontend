@@ -118,7 +118,11 @@ export const useGenerateStructuredTextMutation = () => {
 export const useDatasetChartsQuery = (filters: ChartFilters, options?: any) => {
   return useQuery<DatasetChartsResponse>({
     queryKey: ['dataset-charts', filters],
-    queryFn: () => amaApiService.getDatasetCharts(filters),
+    queryFn: async () => {
+      const result = await amaApiService.getDatasetCharts(filters)
+      
+      return result
+    },
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 2,
     ...options,
@@ -137,9 +141,13 @@ export const useUIDLookupQuery = (uids: string[], dataset: string, options?: any
 }
 
 export const useDatasetFiltersQuery = (datasetName: string, options?: any) => {
-  return useQuery<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[] }>({
+  return useQuery<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }>({
     queryKey: ['dataset-filters', datasetName],
-    queryFn: () => amaApiService.getDatasetFilters(datasetName),
+    queryFn: async () => { 
+      const result = await amaApiService.getDatasetFilters(datasetName)
+      
+      return result
+    },
     enabled: !!datasetName,
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 2,
@@ -365,9 +373,9 @@ export const useStreamlitStyleStreaming = () => {
                             UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
                             chunk_index: item.chunk_index ?? index,
                             record_count: item.record_count || item.UIDs?.length || 0
-                          })).filter((item: any) => item.UIDs.length > 0)
+                          }))
+                          .filter((item: any) => item.UIDs.length > 0)
                           
-                          // Call the callback with the processed data
                           if (processedData.length > 0) {
                             callbacks.onRawDataComplete?.({ 
                               data: processedData,
@@ -550,7 +558,6 @@ export const useStreamingThinking = () => {
               }
             }
           } catch (error) {
-            console.error('Error processing stream:', error)
             callbacks.onError?.(error instanceof Error ? error.message : 'Unknown streaming error')
           } finally {
             reader.releaseLock()
@@ -559,7 +566,6 @@ export const useStreamingThinking = () => {
 
         processStream()
       } catch (error) {
-        console.error('Error starting thinking stream:', error)
         callbacks.onError?.(error instanceof Error ? error.message : 'Unknown error')
       }
     }

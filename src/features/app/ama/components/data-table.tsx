@@ -97,9 +97,9 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
     
     return (
       <div className="border rounded-lg overflow-hidden">
-        <div className="max-h-64 overflow-auto">
+        <div className="max-h-64 overflow-x-auto overflow-y-auto">
           <Table className="w-max min-w-full">
-            <TableHeader>
+            <TableHeader className="sticky top-0 bg-background z-10">
               <TableRow>
                 {columns.map((column) => (
                   <TableHead key={column} className="font-medium text-xs whitespace-nowrap px-4">
@@ -133,7 +133,7 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
     
     if (!item.UIDs || item.UIDs.length === 0) return null
 
-    const validUIDs = item.UIDs.filter(uid => uid !== null && uid !== undefined && uid.toString().trim() !== '')
+    const validUIDs = item.UIDs ? item.UIDs.filter(uid => uid !== null && uid !== undefined && uid.toString().trim() !== '') : []
     
     if (validUIDs.length === 0) return null
 
@@ -253,12 +253,12 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
         <h4 className="text-sm font-medium text-foreground">{title}</h4>
       )}
       <div className="border rounded-lg overflow-hidden">
-        <div className="max-h-96 overflow-auto">
-          <Table>
-            <TableHeader>
+        <div className="max-h-96 overflow-x-auto overflow-y-auto">
+          <Table className="w-max min-w-full">
+            <TableHeader className="sticky top-0 bg-background z-10">
               <TableRow>
                 {columns.map((column) => (
-                  <TableHead key={column} className="font-medium">
+                  <TableHead key={column} className="font-medium whitespace-nowrap">
                     {column.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                   </TableHead>
                 ))}
@@ -268,7 +268,7 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
               {displayData.map((row, index) => (
                 <TableRow key={index}>
                   {columns.map((column) => (
-                    <TableCell key={column} className="font-mono text-xs">
+                    <TableCell key={column} className="font-mono text-xs whitespace-nowrap">
                       {renderCellValue(row[column])}
                     </TableCell>
                   ))}

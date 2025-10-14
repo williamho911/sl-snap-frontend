@@ -54,6 +54,7 @@ export function ChatInterface({
     selectedCategories: [],
     selectedProducts: [],
     selectedBrands: [],
+    selectedDatasets: [],
     timeRange: 'all-time',
     selectedAnswerStyle: 'Standard',
     selectedWorkerOption: 'Default x10'
@@ -65,12 +66,13 @@ export function ChatInterface({
   const selectedCategories = filters.selectedCategories
   const selectedProducts = filters.selectedProducts
   const selectedBrands = filters.selectedBrands
+  const selectedDatasets = filters.selectedDatasets
   const timeRange = filters.timeRange
   const selectedAnswerStyle = filters.selectedAnswerStyle
   const selectedWorkerOption = filters.selectedWorkerOption
   
   // Helper functions to update individual filter values
-  const setSelectedSentiments = useCallback((value: string[]) => {
+  const setSelectedSentiments = useCallback((value: string[]) => { 
     setFilters(prev => ({ ...prev, selectedSentiments: value }))
   }, [])
   
@@ -84,6 +86,10 @@ export function ChatInterface({
   
   const setSelectedBrands = useCallback((value: string[]) => {
     setFilters(prev => ({ ...prev, selectedBrands: value }))
+  }, [])
+  
+  const setSelectedDatasets = useCallback((value: string[]) => { 
+    setFilters(prev => ({ ...prev, selectedDatasets: value }))
   }, [])
   
   const setTimeRange = useCallback((value: string) => {
@@ -100,6 +106,7 @@ export function ChatInterface({
   
   const [selectedResponseFormat, setSelectedResponseFormat] = useState<AmaResponseFormat>(AmaResponseFormat.JSON)
   const [brandsInitialized, setBrandsInitialized] = useState(false)
+  const [datasetsInitialized, setDatasetsInitialized] = useState(false)
   const [filtersInitialized, setFiltersInitialized] = useState(false)
   const [useStreamingThinking, setUseStreamingThinking] = useState(true) // Enable by default to avoid timeouts
   const [useStreamlitStyleAPI, setUseStreamlitStyleAPI] = useState(true) // NEW: Toggle for Streamlit-style API
@@ -381,8 +388,28 @@ export function ChatInterface({
           setFilters(prev => ({ ...prev, selectedBrands: newBrands }))
         }
         
-        // Set the initialized flag after brands are set
+        // Update datasets - preserve existing selections if they exist in new dataset
+        if (datasetFilters.datasets) {
+          let newDatasets: string[]
+          if (isFirstLoad) {
+            // First load: select all datasets by default
+            newDatasets = datasetFilters.datasets
+          } else {
+            // Dataset change: preserve valid selections
+            const validDatasets = (selectedDatasets || []).filter(dataset => 
+              datasetFilters.datasets.includes(dataset)
+            )
+            // If no valid datasets remain, select all available
+            newDatasets = validDatasets.length > 0 ? validDatasets : datasetFilters.datasets
+          }
+          
+          // Update filters directly
+          setFilters(prev => ({ ...prev, selectedDatasets: newDatasets }))
+        }
+        
+        // Set the initialized flags
         setBrandsInitialized(true)
+        setDatasetsInitialized(true)
         
         // Update the previous dataset reference
         previousDatasetRef.current = selectedDataset
@@ -391,11 +418,12 @@ export function ChatInterface({
         setFiltersInitialized(true)
       }
     }
-  }, [datasetFilters, filtersLoading, selectedDataset, selectedCategories?.length, selectedProducts?.length, selectedBrands?.length, filtersInitialized])
+  }, [datasetFilters, filtersLoading, selectedDataset, selectedCategories?.length, selectedProducts?.length, selectedBrands?.length, selectedDatasets?.length, filtersInitialized])
   
   // Chart data query - only fetch when no messages
   const shouldFetchCharts = messages.length === 0
   const chartFilters = useMemo(() => {
+    
     const filters: any = {
       timeRange,
       sentiments: selectedSentiments || [],
@@ -416,12 +444,18 @@ export function ChatInterface({
       filters.brands = selectedBrands
     }
     
+    // Only include datasets if they are available in the dataset AND some are selected
+    if (datasetFilters?.datasets && datasetFilters.datasets.length > 0 && selectedDatasets && selectedDatasets.length > 0) {
+      filters.datasets = selectedDatasets
+    }
+    
     return filters
-  }, [timeRange, selectedSentiments, selectedCategories, selectedProducts, selectedBrands, datasetFilters])
+  }, [timeRange, selectedSentiments, selectedCategories, selectedProducts, selectedBrands, selectedDatasets, datasetFilters])
   
   // Check if all filters are properly initialized
   const allFiltersReady = useMemo(() => {
-    if (filtersLoading || !datasetFilters || !filtersInitialized || !brandsInitialized) {
+    
+    if (filtersLoading || !datasetFilters || !filtersInitialized || !brandsInitialized || !datasetsInitialized) {
       return false
     }
     
@@ -437,8 +471,14 @@ export function ChatInterface({
     const brandsReady = !datasetFilters.brands || datasetFilters.brands.length === 0 ||
                        (selectedBrands && selectedBrands.length > 0)
     
-    return categoriesReady && productsReady && brandsReady
-  }, [filtersLoading, datasetFilters, filtersInitialized, brandsInitialized, selectedCategories, selectedProducts, selectedBrands])
+    // Check if datasets are ready (either no datasets available, or some are selected)
+    const datasetsReady = !datasetFilters.datasets || datasetFilters.datasets.length === 0 ||
+                         (selectedDatasets && selectedDatasets.length > 0)
+    
+    const result = categoriesReady && productsReady && brandsReady && datasetsReady
+    
+    return result
+  }, [filtersLoading, datasetFilters, filtersInitialized, brandsInitialized, datasetsInitialized, selectedCategories, selectedProducts, selectedBrands, selectedDatasets])
 
   const { data: chartsData, isLoading: chartsLoading, error: chartsError } = useDatasetChartsQuery(chartFilters, {
     enabled: shouldFetchCharts && allFiltersReady,
@@ -670,6 +710,17 @@ export function ChatInterface({
     return []
   }, [datasetFilters?.brands])
 
+  const datasetOptions = useMemo(() => {
+    if (datasetFilters?.datasets) {
+      return datasetFilters.datasets.map(dataset => ({ 
+        label: dataset, 
+        value: dataset 
+      }))
+    }
+    // Fallback to empty array if no datasets available
+    return []
+  }, [datasetFilters?.datasets])
+
   // Helper function to extract bullet list data
   const extractBulletList = useCallback((data: unknown): string[] => {
     if (!data) return []
@@ -814,6 +865,11 @@ export function ChatInterface({
       // Only include brands if they are available in the dataset AND some are selected
       if (datasetFilters?.brands && datasetFilters.brands.length > 0 && selectedBrands.length > 0) {
         filters.brands = selectedBrands
+      }
+
+      // Only include datasets if they are available in the dataset AND some are selected
+      if (datasetFilters?.datasets && datasetFilters.datasets.length > 0 && selectedDatasets.length > 0) {
+        filters.datasets = selectedDatasets
       }
 
       const filterContext = {
@@ -1164,8 +1220,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               // Reset the mutation state to ensure isPending becomes false
               streamlitChatMutation.reset()
             },
-            onRawDataComplete: (rawData) => {
-              
+            onRawDataComplete: (rawData) => {            
               // Process the raw data using the same logic as before
               let processedData = []
               
@@ -1185,7 +1240,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   answer: item.answer || 'Analysis result',
                   UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
                   chunk_index: index
-                })).filter((item: any) => item.UIDs.length > 0)
+                }))
+                .filter((item: any) => item.UIDs.length > 0)
                 
                 setPendingRelatedData(tableData)
               }
@@ -1213,7 +1269,13 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 const errorMessage: Message = {
                   id: (Date.now() + 1).toString(),
                   role: 'assistant',
-                  content: `I encountered an error while processing your request: ${error.message || error}. Please try again.`,
+                  content: (() => {
+                    const errorMsg = error.message || error;
+                    if (errorMsg.includes('No data found with current filters')) {
+                      return 'No data found with current filters. Please try adjusting your filter settings to include more data.';
+                    }
+                    return `I encountered an error while processing your request: ${errorMsg}. Please try again.`;
+                  })(),
                   createdAt: new Date(),
                 }
                 setMessages(prev => [...prev, errorMessage])
@@ -1240,7 +1302,13 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
           const errorMessage: Message = {
             id: (Date.now() + 1).toString(),
             role: 'assistant',
-            content: 'I encountered an error while processing your request. Please try again.',
+            content: (() => {
+              const errorMsg = (error as any)?.message || error?.toString() || 'Unknown error';
+              if (errorMsg.includes('No data found with current filters')) {
+                return 'No data found with current filters. Please try adjusting your filter settings to include more data.';
+              }
+              return 'I encountered an error while processing your request. Please try again.';
+            })(),
             createdAt: new Date(),
           }
           setMessages(prev => [...prev, errorMessage])
@@ -1453,7 +1521,13 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
           const errorMessage: Message = {
             id: (Date.now() + 1).toString(),
             role: 'assistant',
-            content: 'I encountered an error while processing your request. Please try again.',
+            content: (() => {
+              const errorMsg = (error as any)?.message || error?.toString() || 'Unknown error';
+              if (errorMsg.includes('No data found with current filters')) {
+                return 'No data found with current filters. Please try adjusting your filter settings to include more data.';
+              }
+              return 'I encountered an error while processing your request. Please try again.';
+            })(),
             createdAt: new Date(),
           }
           setMessages(prev => [...prev, errorMessage])
@@ -2532,7 +2606,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               </Select>
             </div> */}
             
-            {/* Brand Filter - Primary filter, shown first */}
+            {/* Datasets Filter - Primary filter, shown first */}
             {filtersLoading ? (
               <div className="flex flex-col space-y-2 w-full">
                 <label className="text-sm font-medium text-foreground">
@@ -2542,10 +2616,48 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   <span className="text-sm text-muted-foreground">{'Loading dataset(s)...'}</span>
                 </div>
               </div>
-            ) : datasetFilters?.brands && datasetFilters.brands.length > 0 && (
+            ) : datasetFilters?.datasets && datasetFilters.datasets.length > 0 && (
               <div className="flex flex-col space-y-2 w-full">
                 <label className="text-sm font-medium text-foreground">
                   Datasets (Primary Filter) <span className="text-red-500">*</span>
+                </label>
+                {datasetsInitialized ? (
+                  <>
+                    <MultiSelect
+                      options={datasetOptions}
+                      onValueChange={setSelectedDatasets}
+                      defaultValue={selectedDatasets}
+                      placeholder="Select datasets (required)"
+                      maxCount={4}
+                      disabled={isProcessing}
+                      className={`w-full ${(!selectedDatasets || selectedDatasets.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    />
+                    {(!selectedDatasets || selectedDatasets.length === 0) && (
+                      <p className="text-xs text-red-500">At least 1 dataset must be selected</p>
+                    )}
+                  </>
+                ) : (
+                  <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                    <span className="text-sm text-muted-foreground">Initializing datasets...</span>
+                  </div>
+                )}
+              </div>
+            )}
+            
+            {/* Brand Filter - Secondary filter, shown second */}
+            {filtersLoading ? (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">
+                  Brands (Secondary Filter) <span className="text-red-500">*</span>
+                </label>
+                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                  <span className="text-sm text-muted-foreground">{'Loading dataset(s)...'}</span>
+                </div>
+              </div>
+            ) : datasetFilters?.brands && datasetFilters.brands.length > 0 && (
+              <div className="flex flex-col space-y-2 w-full">
+                <label className="text-sm font-medium text-foreground">
+                Brands (Secondary Filter) <span className="text-red-500">*</span>
                 </label>
                 {brandsInitialized ? (
                   <>

@@ -108,24 +108,24 @@ export function RelatedDataDisplay({ className = '' }: RelatedDataDisplayProps) 
                     <Hash className="h-3 w-3" />
                     Database Record UIDs ({item.UIDs.length} total):
                   </div>
-                  <ScrollArea className="h-20 w-full">
-                    <div className="flex flex-wrap gap-1">
+                  <div className="h-20 w-full overflow-x-auto overflow-y-auto border rounded p-2">
+                    <div className="flex flex-nowrap gap-1 min-w-max">
                       {item.UIDs.slice(0, 50).map((uid, uidIndex) => (
                         <Badge 
                           key={uidIndex} 
                           variant="outline" 
-                          className="text-xs font-mono px-2 py-0.5"
+                          className="text-xs font-mono px-2 py-0.5 whitespace-nowrap flex-shrink-0"
                         >
                           {uid}
                         </Badge>
                       ))}
                       {item.UIDs.length > 50 && (
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="secondary" className="text-xs whitespace-nowrap flex-shrink-0">
                           +{item.UIDs.length - 50} more
                         </Badge>
                       )}
                     </div>
-                  </ScrollArea>
+                  </div>
                 </div>
               </div>
             ))}

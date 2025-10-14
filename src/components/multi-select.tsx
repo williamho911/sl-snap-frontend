@@ -27,7 +27,9 @@ import 'react-virtualized/styles.css';
  * Uses class-variance-authority (cva) to define different styles based on "variant" prop.
  */
 const multiSelectVariants = cva(
-  'm-1 transition ease-in-out delay-150 hover:-translate-y-1 hover:scale-110 duration-300',
+  process.env.NODE_ENV === 'development' 
+    ? 'm-1' // No heavy animations in development for better performance
+    : 'm-1 transition ease-in-out delay-150 hover:-translate-y-1 hover:scale-110 duration-300',
   {
     variants: {
       variant: {
@@ -107,7 +109,7 @@ interface MultiSelectProps
   className?: string
 }
 
-export const MultiSelect = React.forwardRef<
+export const MultiSelect = React.memo(React.forwardRef<
   HTMLButtonElement,
   MultiSelectProps
 >(
@@ -130,36 +132,58 @@ export const MultiSelect = React.forwardRef<
       React.useState<string[]>(defaultValue)
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false)
 
-    React.useEffect(() => {
-      setOptions(initialOptions)
-    }, [isPopoverOpen])
+    // 🚀 Performance: Memoize options lookup map for O(1) access
+    const optionsMap = React.useMemo(() => 
+      new Map(options.map(opt => [opt.value, opt])), 
+      [options]
+    )
 
-    const toggleOption = (option: string) => {
+    // 🚀 Performance: Memoize selected options for rendering
+    const selectedOptionsForDisplay = React.useMemo(() => 
+      selectedValues.slice(0, maxCount).map(value => optionsMap.get(value)).filter((option): option is NonNullable<typeof option> => Boolean(option)),
+      [selectedValues, maxCount, optionsMap]
+    )
+
+    const handleInputKeyDown = (
+      event: React.KeyboardEvent<HTMLInputElement>
+    ) => {
+      if (event.key === 'Enter') {
+        setIsPopoverOpen(true)
+      } else if (event.key === 'Backspace' && !event.currentTarget.value) {
+        const newSelectedValues = [...selectedValues]
+        newSelectedValues.pop()
+        setSelectedValues(newSelectedValues)
+        onValueChange(newSelectedValues)
+      }
+    }
+
+    // 🚀 Performance: Memoize event handlers to prevent unnecessary re-renders
+    const toggleOption = React.useCallback((option: string) => {
       const newSelectedValues = selectedValues.includes(option)
         ? selectedValues.filter((value) => value !== option)
         : [...selectedValues, option]
       setSelectedValues(newSelectedValues)
       onValueChange(newSelectedValues)
-    }
+    }, [selectedValues, onValueChange])
 
-    const handleClear = () => {
+    const handleClear = React.useCallback(() => {
       setSelectedValues([])
       onValueChange([])
-    }
+    }, [onValueChange])
 
-    const handleTogglePopover = () => {
+    const handleTogglePopover = React.useCallback(() => {
       if (!props.disabled) {
         setIsPopoverOpen((prev) => !prev)
       }
-    }
+    }, [props.disabled])
 
-    const clearExtraOptions = () => {
+    const clearExtraOptions = React.useCallback(() => {
       const newSelectedValues = selectedValues.slice(0, maxCount)
       setSelectedValues(newSelectedValues)
       onValueChange(newSelectedValues)
-    }
+    }, [selectedValues, maxCount, onValueChange])
 
-    const toggleAll = () => {
+    const toggleAll = React.useCallback(() => {
       if (selectedValues.length === options.length) {
         handleClear()
       } else {
@@ -167,7 +191,7 @@ export const MultiSelect = React.forwardRef<
         setSelectedValues(allValues)
         onValueChange(allValues)
       }
-    }
+    }, [selectedValues.length, options.length, options, handleClear, onValueChange])
 
     const handleSearchChange = (value: string) => {
       const filtered = initialOptions.filter(opt => opt.label.toLowerCase().includes(value.toLowerCase()))
@@ -227,12 +251,11 @@ export const MultiSelect = React.forwardRef<
             {selectedValues.length > 0 ? (
               <div className='flex justify-between items-center w-full'>
                 <div className='flex flex-wrap items-center'>
-                  {selectedValues.slice(0, maxCount).map((value) => {
-                    const option = initialOptions.find((o) => o.value === value)
+                  {selectedOptionsForDisplay.map((option) => {
                     const IconComponent = option?.icon
                     return (
                       <Badge
-                        key={value}
+                        key={option.value}
                         className={cn(multiSelectVariants({ variant }), 'font-normal max-w-[200px]')}
                       >
                         {IconComponent && (
@@ -244,7 +267,7 @@ export const MultiSelect = React.forwardRef<
                           onClick={(event) => {
                             if (!props.disabled) {
                               event.stopPropagation()
-                              toggleOption(value)
+                              toggleOption(option.value)
                             }
                           }}
                         />
@@ -367,6 +390,6 @@ export const MultiSelect = React.forwardRef<
       </Popover>
     )
   }
-)
+))
 
 MultiSelect.displayName = 'MultiSelect'
