@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { ResponseProcessor, ProcessedResponse } from '../../utils/ResponseProcessor';
 import GPT5NanoRenderer from './GPT5NanoRenderer';
@@ -23,6 +23,9 @@ interface ChatMessageProps {
 }
 
 const SmartChatMessage: React.FC<ChatMessageProps> = ({ message, className = '' }) => {
+  // State to manage collapsible sections
+  const [isRelatedDataOpen, setIsRelatedDataOpen] = useState(false);
+  
   // Process the response using our smart processor
   const processedResponse: ProcessedResponse = ResponseProcessor.processResponse(message);
 
@@ -135,7 +138,7 @@ const SmartChatMessage: React.FC<ChatMessageProps> = ({ message, className = '' 
 
     return (
       <div className="mt-6">
-        <Collapsible defaultOpen={false}>
+        <Collapsible open={isRelatedDataOpen} onOpenChange={setIsRelatedDataOpen}>
           <CollapsibleTrigger className="flex items-center gap-2 text-sm font-medium py-2 group">
             <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
             <span>Related data ({Array.isArray(processedResponse.findings) ? processedResponse.findings.length : 1} rows)</span>

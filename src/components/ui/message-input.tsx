@@ -195,7 +195,7 @@ export function MessageInput({
         onStopRecording={stopRecording}
       />
 
-      <div className="relative flex w-full items-center space-x-2">
+      <div className="relative flex w-full">
         <div className="relative flex-1">
           <textarea
             aria-label="Write your prompt here"
@@ -204,7 +204,7 @@ export function MessageInput({
             onPaste={onPaste}
             onKeyDown={onKeyDown}
             className={cn(
-              "z-10 w-full grow resize-none rounded-xl border border-input bg-background p-3 pr-24 text-sm ring-offset-background transition-[border] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+              "z-10 w-full grow resize-none rounded-xl border border-input bg-background p-3 pr-16 text-sm ring-offset-background transition-[border] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
               showFileList && "pb-16",
               className
             )}
@@ -241,15 +241,14 @@ export function MessageInput({
             </div>
           )}
         </div>
-      </div>
 
-      <div className="absolute right-3 top-3 z-20 flex gap-2">
+      <div className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex gap-2">
         {props.allowAttachments && (
           <Button
             type="button"
             size="icon"
-            variant="outline"
-            className="h-8 w-8"
+            variant="ghost"
+            className="h-8 w-8 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg"
             aria-label="Attach a file"
             onClick={async () => {
               const files = await showFileUploadDialog()
@@ -262,8 +261,13 @@ export function MessageInput({
         {isSpeechSupported && (
           <Button
             type="button"
-            variant="outline"
-            className={cn("h-8 w-8", isListening && "text-primary")}
+            variant="ghost"
+            className={cn(
+              "h-8 w-8 rounded-lg",
+              isListening 
+                ? "text-blue-600 bg-blue-50 hover:bg-blue-100" 
+                : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+            )}
             aria-label="Voice input"
             size="icon"
             onClick={toggleListening}
@@ -275,7 +279,7 @@ export function MessageInput({
           <Button
             type="button"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg transition-all duration-200"
             aria-label="Stop generating"
             onClick={stop}
           >
@@ -285,13 +289,19 @@ export function MessageInput({
           <Button
             type="submit"
             size="icon"
-            className="h-8 w-8 transition-opacity"
+            className={cn(
+              "h-8 w-8 transition-all duration-200 rounded-lg",
+              props.value === "" || isGenerating || props.disabled
+                ? "bg-gray-100 hover:bg-gray-200 text-gray-400"
+                : "bg-black hover:bg-gray-800 text-white shadow-sm hover:shadow-md"
+            )}
             aria-label="Send message"
             disabled={props.value === "" || isGenerating || props.disabled}
           >
-            <ArrowUp className="h-5 w-5" />
+            <ArrowUp className="h-4 w-4" />
           </Button>
         )}
+      </div>
       </div>
 
       {props.allowAttachments && <FileUploadOverlay isDragging={isDragging} />}

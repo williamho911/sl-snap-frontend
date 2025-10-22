@@ -1,3 +1,5 @@
 export * from './tenant.hooks'
 export * from './tenant.service'
 export * from './tenant.types'
+export * from './tenant.quota.service'
+export * from './tenant.quota.hooks'

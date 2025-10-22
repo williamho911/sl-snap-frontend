@@ -19,8 +19,6 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
-import { List, ListRowProps } from 'react-virtualized'
-import 'react-virtualized/styles.css';
 
 /**
  * Variants for the multi-select component to handle different styles.
@@ -28,8 +26,8 @@ import 'react-virtualized/styles.css';
  */
 const multiSelectVariants = cva(
   process.env.NODE_ENV === 'development' 
-    ? 'm-1' // No heavy animations in development for better performance
-    : 'm-1 transition ease-in-out delay-150 hover:-translate-y-1 hover:scale-110 duration-300',
+    ? 'mx-1 my-0.5' // Reduced margins for better space utilization
+    : 'mx-1 my-0.5 transition ease-in-out delay-150 hover:-translate-y-1 hover:scale-110 duration-300',
   {
     variants: {
       variant: {
@@ -131,6 +129,7 @@ export const MultiSelect = React.memo(React.forwardRef<
     const [selectedValues, setSelectedValues] =
       React.useState<string[]>(defaultValue)
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false)
+    const [searchValue, setSearchValue] = React.useState('')
 
     // 🚀 Performance: Memoize options lookup map for O(1) access
     const optionsMap = React.useMemo(() => 
@@ -194,39 +193,16 @@ export const MultiSelect = React.memo(React.forwardRef<
     }, [selectedValues.length, options.length, options, handleClear, onValueChange])
 
     const handleSearchChange = (value: string) => {
+      setSearchValue(value)
       const filtered = initialOptions.filter(opt => opt.label.toLowerCase().includes(value.toLowerCase()))
       setOptions(filtered)
     }
 
-    function rowRenderer(props: ListRowProps) {
-      const { index, key, style } = props
-      const option = options[index]
-      const isSelected = selectedValues.includes(option.value)
-      return (
-        <CommandItem
-          key={key}
-          style={style}
-          onSelect={() => toggleOption(option.value)}
-          className='cursor-pointer'
-        >
-          <div
-            className={cn(
-              'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary',
-              isSelected
-                ? 'bg-primary text-primary-foreground'
-                : 'opacity-50 [&_svg]:invisible'
-            )}
-          >
-            <CheckIcon className='h-4 w-4' />
-          </div>
-          {option.icon && (
-            <option.icon className='mr-2 h-4 w-4 text-muted-foreground' />
-          )}
-          <span>{option.label}</span>
-        </CommandItem>
-      )
-
+    const clearSearch = () => {
+      setSearchValue('')
+      setOptions(initialOptions)
     }
+
 
     return (
       <Popover
@@ -234,6 +210,9 @@ export const MultiSelect = React.memo(React.forwardRef<
         onOpenChange={(open) => {
           if (!props.disabled) {
             setIsPopoverOpen(open)
+            if (!open) {
+              clearSearch() // Clear search when popup closes
+            }
           }
         }}
         modal={modalPopover}
@@ -322,43 +301,63 @@ export const MultiSelect = React.memo(React.forwardRef<
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className='w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-trigger-width)] p-0'
+          className='w-[var(--radix-popover-trigger-width)] min-w-[200px] max-w-[400px] p-0'
           align='start'
           onEscapeKeyDown={() => setIsPopoverOpen(false)}
         >
           <Command shouldFilter={false}>
             <CommandInput
               placeholder='Search...'
+              value={searchValue}
               onValueChange={handleSearchChange}
             />
-            <CommandList>
+            <div className="max-h-80 overflow-hidden flex flex-col">
               <CommandEmpty>No results found.</CommandEmpty>
-              <CommandGroup>
-                <CommandItem
-                  key='all'
-                  onSelect={toggleAll}
-                  className='cursor-pointer'
+              <CommandItem
+                key='all'
+                onSelect={toggleAll}
+                className='cursor-pointer flex-shrink-0'
+              >
+                <div
+                  className={cn(
+                    'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary',
+                    selectedValues.length === options.length
+                      ? 'bg-primary text-primary-foreground'
+                      : 'opacity-50 [&_svg]:invisible'
+                  )}
                 >
-                  <div
-                    className={cn(
-                      'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary',
-                      selectedValues.length === options.length
-                        ? 'bg-primary text-primary-foreground'
-                        : 'opacity-50 [&_svg]:invisible'
-                    )}
-                  >
-                    <CheckIcon className='h-4 w-4' />
-                  </div>
-                  <span>(Select All)</span>
-                </CommandItem>
-                <List
-                  width={500}
-                  height={200}
-                  rowCount={options.length}
-                  rowHeight={100}
-                  rowRenderer={rowRenderer}
-                />
-              </CommandGroup>
+                  <CheckIcon className='h-4 w-4' />
+                </div>
+                <span>(Select All)</span>
+              </CommandItem>
+              <div className="flex-1 overflow-y-auto">
+                {options.map((option, index) => {
+                  const isSelected = selectedValues.includes(option.value)
+                  return (
+                    <CommandItem
+                      key={option.value}
+                      onSelect={() => toggleOption(option.value)}
+                      className='cursor-pointer px-2 py-2 text-sm flex items-center'
+                    >
+                      <div
+                        className={cn(
+                          'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary flex-shrink-0',
+                          isSelected
+                            ? 'bg-primary text-primary-foreground'
+                            : 'opacity-50 [&_svg]:invisible'
+                        )}
+                      >
+                        <CheckIcon className='h-4 w-4' />
+                      </div>
+                      {option.icon && (
+                        <option.icon className='mr-2 h-4 w-4 text-muted-foreground flex-shrink-0' />
+                      )}
+                      <span className="truncate flex-1">{option.label}</span>
+                    </CommandItem>
+                  )
+                })}
+              </div>
+            </div>
               <CommandSeparator />
               <CommandGroup>
                 <div className='flex items-center justify-between'>
@@ -377,14 +376,16 @@ export const MultiSelect = React.memo(React.forwardRef<
                     </>
                   )}
                   <CommandItem
-                    onSelect={() => setIsPopoverOpen(false)}
+                    onSelect={() => {
+                      clearSearch() // Clear search when closing
+                      setIsPopoverOpen(false)
+                    }}
                     className='flex-1 justify-center cursor-pointer max-w-full'
                   >
                     Close
                   </CommandItem>
                 </div>
               </CommandGroup>
-            </CommandList>
           </Command>
         </PopoverContent>
       </Popover>

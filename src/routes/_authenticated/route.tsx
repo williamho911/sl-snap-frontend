@@ -21,7 +21,7 @@ export const Route = createFileRoute('/_authenticated')({
 })
 
 function RouteComponent() {
-  const defaultOpen = Cookies.get('sidebar:state') !== 'false'
+  const defaultOpen = false // Set sidebar collapsed by default
   const { isFetching, data } = useGetTenantSubscriptionQuery()
   if (isFetching) return
 

@@ -43,7 +43,7 @@ export const useAmaDatasetsQuery = () => {
 
 export const useAskQuestionMutation = () => {
   const queryClient = useQueryClient()
-  
+
   return useMutation<AmaResponse, Error, AskQuestionRequest>({
     mutationFn: (request: AskQuestionRequest) => amaApiService.askQuestion(request),
     onSuccess: () => {
@@ -54,7 +54,7 @@ export const useAskQuestionMutation = () => {
 
 export const useChatMutation = () => {
   const queryClient = useQueryClient()
-  
+
   return useMutation<AmaResponse, Error, ChatRequest>({
     mutationFn: (request: ChatRequest) => amaApiService.chat(request),
     onSuccess: () => {
@@ -65,7 +65,7 @@ export const useChatMutation = () => {
 
 export const useEnhancedChatMutation = () => {
   const queryClient = useQueryClient()
-  
+
   return useMutation<EnhancedChatResponse, Error, ChatRequest>({
     mutationFn: (request: ChatRequest) => amaApiService.chatEnhanced(request),
     onSuccess: () => {
@@ -76,7 +76,7 @@ export const useEnhancedChatMutation = () => {
 
 export const useThinkingMutation = () => {
   const queryClient = useQueryClient()
-  
+
   return useMutation<{ success: boolean; thinking?: string; error?: string; processingTime?: number; model?: string }, Error, ChatRequest>({
     mutationFn: (request: ChatRequest) => amaApiService.getThinking(request),
     onSuccess: () => {
@@ -87,7 +87,7 @@ export const useThinkingMutation = () => {
 
 export const useGenerateSummaryMutation = () => {
   const queryClient = useQueryClient()
-  
+
   return useMutation<
     { success: boolean; header?: string; footer?: string; error?: string; processingTime?: number; model?: string },
     Error,
@@ -102,7 +102,7 @@ export const useGenerateSummaryMutation = () => {
 
 export const useGenerateStructuredTextMutation = () => {
   const queryClient = useQueryClient()
-  
+
   return useMutation<
     { success: boolean; text?: string; error?: string; processingTime?: number; model?: string },
     Error,
@@ -120,7 +120,7 @@ export const useDatasetChartsQuery = (filters: ChartFilters, options?: any) => {
     queryKey: ['dataset-charts', filters],
     queryFn: async () => {
       const result = await amaApiService.getDatasetCharts(filters)
-      
+
       return result
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -143,9 +143,41 @@ export const useUIDLookupQuery = (uids: string[], dataset: string, options?: any
 export const useDatasetFiltersQuery = (datasetName: string, options?: any) => {
   return useQuery<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }>({
     queryKey: ['dataset-filters', datasetName],
-    queryFn: async () => { 
+    queryFn: async () => {
       const result = await amaApiService.getDatasetFilters(datasetName)
-      
+
+      // Filter datasets to show only those starting with "CN_C25_" or "HK_C25_"
+      if (result.datasets) {
+        result.datasets = result.datasets.filter(dataset =>
+          dataset.startsWith('CN_C25_') || dataset.startsWith('HK_C25_')
+        )
+      }
+
+      // Filter brands to show only specific allowed brands
+      if (result.brands) {
+        const allowedBrands = [
+          'HASE',
+          'HSBC',
+          'SC',
+          '渣打银行香港',
+          '香港恒生银行',
+          '香港汇丰银行'
+        ]
+        result.brands = result.brands.filter(brand =>
+          allowedBrands.includes(brand)
+        )
+      }
+
+      if (result.categories) {
+        const excludedCategories = ["Unsure", "None", "Irrelevant"];
+        result.categories = [...result.categories.filter(category => !excludedCategories.includes(category))]
+      }
+
+      if (result.products) {
+        const excludedProducts = ["HASE Bank", "匯豐綜合理財戶口", "汇丰ONE平替攻略"];
+        result.products = [...result.products.filter(product => !excludedProducts.includes(product))]
+      }
+
       return result
     },
     enabled: !!datasetName,
@@ -158,7 +190,7 @@ export const useDatasetFiltersQuery = (datasetName: string, options?: any) => {
 // NEW STREAMLIT-STYLE HOOKS
 export const useStreamlitStyleChatMutation = () => {
   const queryClient = useQueryClient()
-  
+
   return useMutation<any, Error, ChatRequest>({
     mutationFn: (request: ChatRequest) => amaApiService.chatStreamlitStyle(request),
     onSuccess: () => {
@@ -196,43 +228,43 @@ export const useStreamlitStyleStreaming = () => {
       // Try normal parsing first
       return JSON.parse(jsonStr)
     } catch (error) {
-      
+
       // Try to fix common issues with large payloads
       try {
         // Remove any trailing commas before closing brackets/braces
         let cleaned = jsonStr.replace(/,(\s*[}\]])/g, '$1')
-        
+
         // Fix unescaped quotes in string values (basic attempt)
         // This is a simplified approach - for production, you might need more sophisticated parsing
         cleaned = cleaned.replace(/("(?:[^"\\]|\\.)*")|"/g, (match, capture) => {
           return capture || '\\"'
         })
-        
+
         return JSON.parse(cleaned)
-      } catch (secondError) {    
+      } catch (secondError) {
         // Try to extract just the type and basic info for recovery
         try {
           const typeMatch = jsonStr.match(/"type":\s*"([^"]*)"/)
           const messageMatch = jsonStr.match(/"message":\s*"([^"]*)"/)
-          
+
           if (typeMatch) {
             const recoveredEvent: any = {
               type: typeMatch[1],
               message: messageMatch?.[1] || 'Data processing event',
               _recovered: true
             }
-            
+
             // Try to extract progress info for segment_progress events
             if (typeMatch[1] === 'segment_progress') {
               const progressMatch = jsonStr.match(/"progress":\s*(\d+)/)
               const totalMatch = jsonStr.match(/"total":\s*(\d+)/)
-              
+
               if (progressMatch && totalMatch) {
                 recoveredEvent.progress = parseInt(progressMatch[1], 10)
                 recoveredEvent.total = parseInt(totalMatch[1], 10)
               }
             }
-            
+
             // For answer_complete events, try to recover data
             if (typeMatch[1] === 'answer_complete') {
               // Look for main_text in the malformed JSON
@@ -244,13 +276,13 @@ export const useStreamlitStyleStreaming = () => {
                 }
               }
             }
-            
+
             return recoveredEvent
           }
         } catch (recoveryError) {
           console.error('🔧 Event recovery failed:', recoveryError)
         }
-        
+
         // Last resort: return generic error event
         return {
           type: 'error',
@@ -262,7 +294,7 @@ export const useStreamlitStyleStreaming = () => {
   }
 
   const startStreaming = (request: ChatRequest, callbacks: StreamlitStyleStreamingCallbacks) => {
-    let cleanup = () => {}
+    let cleanup = () => { }
 
     const startStream = async () => {
       try {
@@ -277,7 +309,7 @@ export const useStreamlitStyleStreaming = () => {
 
         const reader = response.body.getReader()
         const decoder = new TextDecoder()
-        
+
         cleanup = () => {
           reader.cancel()
           reader.releaseLock()
@@ -352,12 +384,12 @@ export const useStreamlitStyleStreaming = () => {
                     case 'raw_data_chunk':
                       break
 
-                    case 'raw_data_complete':                   
+                    case 'raw_data_complete':
                       // Backend sends raw data in the content field as JSON string
                       if (eventData.content) {
                         try {
                           let rawDataItems = []
-                          
+
                           // Parse the JSON string from content field
                           if (typeof eventData.content === 'string') {
                             rawDataItems = JSON.parse(eventData.content)
@@ -366,7 +398,7 @@ export const useStreamlitStyleStreaming = () => {
                           } else {
                             rawDataItems = [eventData.content]
                           }
-                          
+
                           // Convert to expected format
                           const processedData = rawDataItems.map((item: any, index: number) => ({
                             answer: item.answer || 'Analysis result',
@@ -374,10 +406,10 @@ export const useStreamlitStyleStreaming = () => {
                             chunk_index: item.chunk_index ?? index,
                             record_count: item.record_count || item.UIDs?.length || 0
                           }))
-                          .filter((item: any) => item.UIDs.length > 0)
-                          
+                            .filter((item: any) => item.UIDs.length > 0)
+
                           if (processedData.length > 0) {
-                            callbacks.onRawDataComplete?.({ 
+                            callbacks.onRawDataComplete?.({
                               data: processedData,
                               total_records: processedData.reduce((sum, item) => sum + (item.record_count || 0), 0),
                               total_chunks: processedData.length
@@ -391,19 +423,19 @@ export const useStreamlitStyleStreaming = () => {
                       }
                       break
 
-                    case 'complete':                   
+                    case 'complete':
                       // End the stream
-                      callbacks.onAnswerComplete?.({ 
+                      callbacks.onAnswerComplete?.({
                         main_text: eventData.content || 'Analysis completed successfully',
-                        _complete: true 
+                        _complete: true
                       })
                       return // End streaming
-                      
-                    case 'stream_end':                
+
+                    case 'stream_end':
                       // Handle stream_end the same way as complete
-                      callbacks.onAnswerComplete?.({ 
+                      callbacks.onAnswerComplete?.({
                         main_text: eventData.content || 'Stream completed',
-                        _stream_end: true 
+                        _stream_end: true
                       })
                       return // End streaming
 
@@ -411,9 +443,9 @@ export const useStreamlitStyleStreaming = () => {
                       if (eventData.data) {
                         callbacks.onAnswerComplete?.(eventData.data)
                       } else {
-                        callbacks.onAnswerComplete?.({ 
+                        callbacks.onAnswerComplete?.({
                           main_text: eventData.content || 'Analysis completed',
-                          _legacy_complete: true 
+                          _legacy_complete: true
                         })
                       }
                       return // End streaming
@@ -423,7 +455,7 @@ export const useStreamlitStyleStreaming = () => {
                       return // End streaming
 
                     default:
-                      //console.log('❓ Unknown SSE event type:', eventData.type)
+                    //console.log('❓ Unknown SSE event type:', eventData.type)
                   }
                 } catch (error) {
                   console.error('Failed to parse Streamlit-style SSE event:', error)
@@ -438,7 +470,7 @@ export const useStreamlitStyleStreaming = () => {
               if (jsonStr.trim()) {
                 try {
                   const eventData = parseStreamlitSSEEvent(jsonStr)
-                  
+
                   if (eventData.type === 'answer_complete' && eventData.data) {
                     callbacks.onAnswerComplete?.(eventData.data)
                   }
@@ -535,7 +567,7 @@ export const useStreamingThinking = () => {
                 if (line.startsWith('data: ')) {
                   try {
                     const eventData = JSON.parse(line.substring(6)) as StreamingThinkingEvent
-                    
+
                     switch (eventData.type) {
                       case 'thinking_title':
                         callbacks.onThinkingTitle?.(eventData.content)

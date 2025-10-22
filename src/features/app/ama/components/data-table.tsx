@@ -46,146 +46,140 @@ interface DataTableProps {
   dataset?: string
 }
 
+// UID Lookup Component with real data fetching
+const UIDDataTable = ({ uids, dataset }: { uids: string[], dataset: string }) => {
+  const { data: uidData, isLoading, error } = useUIDLookupQuery(uids, dataset)
+  
+  if (isLoading) {
+    return (
+      <div className="text-center py-6 text-gray-500 dark:text-gray-400">
+        <Loader2 className="h-6 w-6 mx-auto mb-3 animate-spin" />
+        <p className="text-sm">Loading data for {uids.length} UID{uids.length !== 1 ? 's' : ''}...</p>
+      </div>
+    )
+  }
+  
+  if (error) {
+    return (
+      <div className="text-center py-6 text-red-500 dark:text-red-400">
+        <FileText className="h-8 w-8 mx-auto mb-3 opacity-50" />
+        <p className="text-sm font-medium mb-2">Error Loading Data</p>
+        <p className="text-xs text-red-400 dark:text-red-500 max-w-md mx-auto">
+          Failed to load data for UIDs: {uids.join(', ')}
+        </p>
+      </div>
+    )
+  }
+  
+  if (!uidData?.success || !uidData?.data || uidData.data.length === 0) {
+    return (
+      <div className="text-center py-6 text-gray-500 dark:text-gray-400">
+        <FileText className="h-8 w-8 mx-auto mb-3 opacity-50" />
+        <p className="text-sm font-medium mb-2">No Data Found</p>
+        <p className="text-xs text-gray-400 dark:text-gray-500 max-w-md mx-auto">
+          No data found for UIDs: {uids.join(', ')}
+        </p>
+      </div>
+    )
+  }
+  
+  // Render the actual data in a table
+  const rowData = uidData.data
+  const columns = Object.keys(rowData[0] || {})
+  
+  return (
+    <div className="border rounded-lg overflow-hidden">
+      <div className="max-h-64 overflow-x-auto overflow-y-auto">
+        <Table className="text-xs">
+          <TableHeader>
+            <TableRow>
+              {columns.map((column) => (
+                <TableHead key={column} className="px-3 py-2 font-medium text-gray-700 dark:text-gray-300 text-xs whitespace-nowrap">
+                  {column.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rowData.map((row: UIDTableData, index: number) => (
+              <TableRow key={index} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                {columns.map((column) => (
+                  <TableCell key={column} className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap max-w-xs truncate">
+                    {typeof row[column] === 'object' && row[column] !== null 
+                      ? JSON.stringify(row[column]) 
+                      : String(row[column] || '')}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  )
+}
+
+// Enhanced UID Content Renderer - moved outside DataTable to prevent state reset
+const ExpandableUIDContent = ({ item, index, dataset }: { item: RelatedDataItem; index: number; dataset: string }) => {
+  const [isExpanded, setIsExpanded] = useState(false)
+  
+  if (!item.UIDs || item.UIDs.length === 0) return null
+
+  const validUIDs = item.UIDs ? item.UIDs.filter(uid => uid !== null && uid !== undefined && uid.toString().trim() !== '') : []
+  
+  if (validUIDs.length === 0) return null
+
+  return (
+    <div key={index} className="border rounded-lg p-4 bg-white dark:bg-gray-900/50 shadow-sm">
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <div className="flex-1">
+          <div className="text-gray-800 dark:text-gray-200 text-sm leading-relaxed italic">
+            <MarkdownRenderer>
+              {(() => {
+                if (typeof item.answer === 'string') {
+                  return item.answer.replace(/::/g, ':')
+                } else if (typeof item.answer === 'object' && item.answer !== null) {
+                  // Handle different object structures
+                  const answerObj = item.answer as any
+                  return answerObj.executive_summary || 
+                         answerObj.insight || 
+                         answerObj.headline ||
+                         answerObj.summary ||
+                         answerObj.main_text ||
+                         JSON.stringify(answerObj).substring(0, 200) + '...'
+                } else {
+                  return 'Analysis insight'
+                }
+              })()}
+            </MarkdownRenderer>
+          </div>
+        </div>
+      </div>
+      
+      <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+        <CollapsibleTrigger asChild>
+          <Button variant="ghost" size="sm" className="w-full justify-start h-8">
+            <ChevronRight className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+            <Eye className="h-4 w-4 ml-1 mr-2" />
+            <span>{isExpanded ? 'Hide' : 'Show'} Related Data</span>
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="mt-3">
+            <UIDDataTable uids={validUIDs} dataset={dataset} />
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
+  )
+}
+
 export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, dataset = '2025-06-16 SC Data' }: DataTableProps) {
   // Convert single object to array
   const tableData = Array.isArray(data) ? data : [data]
   
   if (tableData.length === 0) {
     return null
-  }
-
-  // UID Lookup Component with real data fetching
-  const UIDDataTable = ({ uids, dataset }: { uids: string[], dataset: string }) => {
-    const { data: uidData, isLoading, error } = useUIDLookupQuery(uids, dataset)
-    
-    if (isLoading) {
-      return (
-        <div className="text-center py-6 text-gray-500 dark:text-gray-400">
-          <Loader2 className="h-6 w-6 mx-auto mb-3 animate-spin" />
-          <p className="text-sm">Loading data for {uids.length} UID{uids.length !== 1 ? 's' : ''}...</p>
-        </div>
-      )
-    }
-    
-    if (error) {
-      return (
-        <div className="text-center py-6 text-red-500 dark:text-red-400">
-          <FileText className="h-8 w-8 mx-auto mb-3 opacity-50" />
-          <p className="text-sm font-medium mb-2">Error Loading Data</p>
-          <p className="text-xs text-red-400 dark:text-red-500 max-w-md mx-auto">
-            Failed to load data for UIDs: {uids.join(', ')}
-          </p>
-        </div>
-      )
-    }
-    
-    if (!uidData?.success || !uidData?.data || uidData.data.length === 0) {
-      return (
-        <div className="text-center py-6 text-gray-500 dark:text-gray-400">
-          <FileText className="h-8 w-8 mx-auto mb-3 opacity-50" />
-          <p className="text-sm font-medium mb-2">No Data Found</p>
-          <p className="text-xs text-gray-400 dark:text-gray-500 max-w-md mx-auto">
-            No data found for UIDs: {uids.join(', ')}
-          </p>
-        </div>
-      )
-    }
-    
-    // Render the actual data in a table
-    const rowData = uidData.data
-    const columns = Object.keys(rowData[0] || {})
-    
-    return (
-      <div className="border rounded-lg overflow-hidden">
-        <div className="max-h-64 overflow-x-auto overflow-y-auto">
-          <Table className="w-max min-w-full">
-            <TableHeader className="sticky top-0 bg-background z-10">
-              <TableRow>
-                {columns.map((column) => (
-                  <TableHead key={column} className="font-medium text-xs whitespace-nowrap px-4">
-                    {column.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rowData.map((row: any, index: number) => (
-                <TableRow key={index}>
-                  {columns.map((column) => (
-                    <TableCell key={column} className="font-mono text-xs whitespace-nowrap px-4">
-                      <div className="whitespace-nowrap">
-                        {String(row[column] || '').replace(/::/g, ':')}
-                      </div>
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
-    )
-  }
-
-  // Enhanced UID Content Renderer
-  const ExpandableUIDContent = ({ item, index }: { item: RelatedDataItem; index: number }) => {
-    const [isExpanded, setIsExpanded] = useState(false)
-    
-    if (!item.UIDs || item.UIDs.length === 0) return null
-
-    const validUIDs = item.UIDs ? item.UIDs.filter(uid => uid !== null && uid !== undefined && uid.toString().trim() !== '') : []
-    
-    if (validUIDs.length === 0) return null
-
-    return (
-      <div key={index} className="border rounded-lg p-4 bg-white dark:bg-gray-900/50 shadow-sm">
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex-1">
-            {/* <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
-              <span className="text-gray-500 dark:text-gray-400">Supporting Data for:</span>
-            </p> */}
-            <div className="text-gray-800 dark:text-gray-200 text-sm leading-relaxed italic">
-              <MarkdownRenderer>
-                {(() => {
-                  if (typeof item.answer === 'string') {
-                    return item.answer.replace(/::/g, ':')
-                  } else if (typeof item.answer === 'object' && item.answer !== null) {
-                    // Handle different object structures
-                    const answerObj = item.answer as any
-                    return answerObj.executive_summary || 
-                           answerObj.insight || 
-                           answerObj.headline ||
-                           answerObj.summary ||
-                           answerObj.main_text ||
-                           JSON.stringify(answerObj).substring(0, 200) + '...'
-                  } else {
-                    return 'Analysis insight'
-                  }
-                })()}
-              </MarkdownRenderer>
-            </div>
-          </div>
-          {/* <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
-            {validUIDs.length} row{validUIDs.length !== 1 ? 's' : ''}
-          </div> */}
-        </div>
-        
-        <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="w-full justify-start h-8">
-              <ChevronRight className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-              <Eye className="h-4 w-4 ml-1 mr-2" />
-              <span>{isExpanded ? 'Hide' : 'Show'} Related Data</span>
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="mt-3">
-              <UIDDataTable uids={validUIDs} dataset={dataset} />
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      </div>
-    )
   }
 
   // Check if data contains UID-related items (similar to Streamlit's RelatedDataItem structure)
@@ -210,7 +204,12 @@ export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, 
         )}
         <div className="space-y-4">
           {uidItems.map((item, index) => (
-            <ExpandableUIDContent key={index} item={item} index={index} />
+            <ExpandableUIDContent 
+              key={`${item.UIDs?.join('-') || index}-${index}`} 
+              item={item} 
+              index={index} 
+              dataset={dataset} 
+            />
           ))}
         </div>
       </div>
