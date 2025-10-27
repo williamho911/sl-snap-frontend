@@ -6,7 +6,7 @@ on:
       - main
 jobs:
   deploy_dev_th:
-    runs-on: oozou-eks-runner
+    runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
