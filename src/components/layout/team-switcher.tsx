@@ -24,7 +24,7 @@ import { TenantSwitchWarningDialog } from './tenant-switch-warning-dialog'
 
 export function TeamSwitcher() {
   const { user, tenant } = useStore.getState()
-  const { isMobile } = useSidebar()
+  const { isMobile, state } = useSidebar()
   const { setOpen } = useNavbar()
   const [activeTenant, setActiveTenant] = React.useState<TTenant | null>(null)
   const [showWarningDialog, setShowWarningDialog] = React.useState(false)
@@ -97,20 +97,35 @@ export function TeamSwitcher() {
                 size='lg'
                 className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
               >
-                <div className='grid flex-1 text-left text-sm leading-tight'>
-                  <span className='truncate font-semibold'>
-                    {activeTenant?.name}
-                  </span>
-                  {/*<span className='truncate text-xs'>{activeTenant.plan}</span>*/}
-                </div>
-                <ChevronsUpDown
-                  className={
-                    ['superuser', 'admin'].includes(user?.role || '') &&
-                    allTenants?.length !== 0
-                      ? 'ml-auto'
-                      : 'hidden'
-                  }
-                />
+                {state === 'collapsed' ? (
+                  // Collapsed state - show avatar with first two letters
+                  <div className='flex items-center justify-center w-8 h-8 rounded-md bg-primary/10 text-primary font-semibold text-sm'>
+                    {activeTenant?.name?.slice(0, 2).toUpperCase() || 'T'}
+                  </div>
+                ) : (
+                  // Expanded state - show full name
+                  <>
+                    <div className='flex items-center gap-2 flex-1'>
+                      <div className='flex items-center justify-center w-8 h-8 rounded-md bg-primary/10 text-primary font-semibold text-sm'>
+                        {activeTenant?.name?.slice(0, 2).toUpperCase() || 'T'}
+                      </div>
+                      <div className='grid flex-1 text-left text-sm leading-tight'>
+                        <span className='truncate font-semibold'>
+                          {activeTenant?.name}
+                        </span>
+                        {/*<span className='truncate text-xs'>{activeTenant.plan}</span>*/}
+                      </div>
+                    </div>
+                    <ChevronsUpDown
+                      className={
+                        ['superuser', 'admin'].includes(user?.role || '') &&
+                        allTenants?.length !== 0
+                          ? 'ml-auto'
+                          : 'hidden'
+                      }
+                    />
+                  </>
+                )}
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent

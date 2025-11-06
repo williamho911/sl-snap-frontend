@@ -18,7 +18,7 @@ export function CustomFieldsPrimaryButtons() {
           className='space-x-1'
           onClick={() => setOpen('add')}
         >
-          <span>Create Custom Field</span> <IconMailPlus size={18} />
+          <span>Create Classifer Field</span> <IconMailPlus size={18} />
         </Button>
       )}
     </div>

@@ -30,9 +30,9 @@ export default function CustomFieldSettings() {
       <Main>
         <div className='mb-2 flex items-center justify-between space-y-2 flex-wrap'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Custom Fields</h2>
+            <h2 className='text-2xl font-bold tracking-tight'>Classifier Fields</h2>
             <p className='text-muted-foreground'>
-              Manage your custom fields here.
+              Manage your classifier fields here.
             </p>
           </div>
           <CustomFieldsPrimaryButtons />

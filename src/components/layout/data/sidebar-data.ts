@@ -43,7 +43,7 @@ export const sidebarData: SidebarData = {
           icon: IconUsers,
         },
         {
-          title: 'Tenants',
+          title: 'Clients',
           url: '/tenants',
           icon: IconBuildings,
         },
@@ -68,14 +68,14 @@ export const sidebarData: SidebarData = {
               icon: IconFileText,
             },
             {
-              title: 'Custom Fields',
+              title: 'Classifier Fields',
               url: '/settings/custom-fields',
               icon: IconForms,
             },
           ],
         },
         {
-          title: 'Tenant Settings',
+          title: 'Client Settings',
           icon: IconBuildingStore,
           items: [
             {
@@ -137,14 +137,14 @@ export const sidebarData: SidebarData = {
               icon: IconFileText,
             },
             {
-              title: 'Custom Fields',
+              title: 'Classifier Fields',
               url: '/settings/custom-fields',
               icon: IconForms,
             },
           ],
         },
         {
-          title: 'Tenant Settings',
+          title: 'Client Settings',
           icon: IconBuildingStore,
           items: [
             {

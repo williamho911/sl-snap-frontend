@@ -26,8 +26,8 @@ export default function Tenant() {
       <Main>
         <div className='mb-2 flex items-center justify-between space-y-2 flex-wrap'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Tenant List</h2>
-            <p className='text-muted-foreground'>Manage your tenants.</p>
+            <h2 className='text-2xl font-bold tracking-tight'>Clients</h2>
+            <p className='text-muted-foreground'>Manage your clients.</p>
           </div>
         </div>
         <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>

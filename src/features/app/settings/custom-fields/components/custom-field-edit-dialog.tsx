@@ -88,9 +88,9 @@ export function CustomFieldEditDialog({
     >
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader className='text-left'>
-          <DialogTitle>Edit Custom Field</DialogTitle>
+          <DialogTitle>Edit Classifer Field</DialogTitle>
           <DialogDescription>
-            Make changes to existing custom field info.
+            Make changes to existing classifer field info.
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className='w-full pr-4 -mr-4 py-1'>

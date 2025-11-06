@@ -10,19 +10,19 @@ export default function TenantSettings() {
     <>
       <Header></Header>
       <Main fixed>
-        <div className='space-y-0.5'>
+        {/* <div className='space-y-0.5'>
           <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
-            Tenant Settings
+            Client Settings
           </h1>
           <p className='text-muted-foreground'>
-            Manage tenant-specific configurations and preferences.
+            Manage client-specific configurations and preferences.
           </p>
-        </div>
-        <Separator className='my-4 lg:my-6' />
+        </div> */}
+        {/* <Separator className='my-4 lg:my-6' /> */}
         <div className='flex flex-1 flex-col space-y-2 md:space-y-2 lg:flex-row lg:space-x-12 lg:space-y-0 min-h-0'>
-          <aside className='top-0 lg:sticky lg:w-1/5 lg:self-start'>
+          {/* <aside className='top-0 lg:sticky lg:w-1/5 lg:self-start'>
             <SidebarNav items={tenantSettingSidebarNavItems} />
-          </aside>
+          </aside> */}
           <div className='flex-1 w-full p-1 pr-4 overflow-y-auto'>
             <Outlet />
           </div>
