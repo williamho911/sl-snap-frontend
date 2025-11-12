@@ -183,12 +183,15 @@ export function UsersActionDialog({ currentRow, open, onOpenChange }: Props) {
                     <FormItem className=''>
                       <FormLabel className=''>Assigned Tenants</FormLabel>
                       <FormControl>
-                        <MultiSelect
-                          options={tenantsList}
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                          placeholder='Select tenants'
-                        />
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <MultiSelect
+                            options={tenantsList}
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            placeholder='Select tenants'
+                            modalPopover={true}
+                          />
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
