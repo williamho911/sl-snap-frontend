@@ -2,6 +2,7 @@ export enum AmaModelProvider {
   GEMINI25PRO = 'gemini-2.5-pro',
   GEMINI25FLASH = 'gemini-2.5-flash',
   GEMINI25FLASHLITE = 'gemini-2.5-flash-lite',
+  GEMINI3PROPREVIEW = 'gemini-3-pro-preview',
   GPT5 = 'gpt-5',
   GPT5MINI = 'gpt-5-mini',
   GPT5NANO = 'gpt-5-nano'
