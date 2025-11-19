@@ -315,6 +315,7 @@ export function ChatInterface({
       { value: AmaModelProvider.GEMINI25PRO, label: 'Gemini 2.5 Pro' },
       { value: AmaModelProvider.GEMINI25FLASH, label: 'Gemini 2.5 Flash' },
       { value: AmaModelProvider.GEMINI25FLASHLITE, label: 'Gemini 2.5 Flash Lite' },
+      { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Gemini 3 Pro Preview' },
       // { value: 'gemini-2.5-flash-no-thinking', label: 'Gemini 2.5 Flash (No Thinking)' },
       // { value: 'gemini-2.5-flash-lite-no-thinking', label: 'Gemini 2.5 Flash Lite' },
       // { value: AmaModelProvider.GPT5, label: 'GPT-5' },
