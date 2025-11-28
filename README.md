@@ -64,7 +64,7 @@ Key libs: React, Vite, TypeScript, TailwindCSS + ShadcnUI, TanStack Router, @tan
 
 ## Environment
 
-Vite envs (import.meta.env). Sample `.env.development`:
+Vite envs (import.meta.env). Sample `.env.example`:
 
 ```
 VITE_API_URL=https://api.cmrs.oozou.network/
