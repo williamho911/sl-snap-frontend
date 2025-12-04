@@ -64,6 +64,12 @@ Key libs: React, Vite, TypeScript, TailwindCSS + ShadcnUI, TanStack Router, @tan
 
 ## Environment
 
+> **Note:** `NODE_ENV` and Vite build modes are two different concepts.
+>
+> - `NODE_ENV` controls build optimizations ("production"/"development")
+> - Vite modes control which env files are loaded and can be custom ("development", "staging", "production", etc.)
+>   See: https://vite.dev/guide/env-and-mode#node-env-and-modes
+
 Vite envs (import.meta.env). Sample `.env.example`:
 
 ```

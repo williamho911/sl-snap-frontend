@@ -33,8 +33,6 @@ jobs:
       - name: Install Dependencies
         run: yarn install --immutable
       - name: Build Application
-        env:
-          VITE_API_URL: https://api.cmrs.oozou.network/
         run: yarn build:development
       - name: Deploy static site to S3 bucket
         run: aws s3 sync ./dist/ s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6 --delete --region ap-southeast-7
