@@ -39,3 +39,6 @@ jobs:
         run: yarn build
       - name: Deploy static site to S3 bucket
         run: aws s3 sync ./dist/ s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6 --delete --region ap-southeast-7
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation --distribution-id "E2AXD1QRZCFOWS" --paths "/index.html" --region us-east-1
