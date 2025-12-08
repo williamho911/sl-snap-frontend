@@ -64,13 +64,24 @@ Key libs: React, Vite, TypeScript, TailwindCSS + ShadcnUI, TanStack Router, @tan
 
 ## Environment
 
-Environment variables are managed through `.env` files for local development:
+> **Note:** `NODE_ENV` and Vite build modes are two different concepts.
+>
+> - `NODE_ENV` controls build optimizations ("production"/"development")
+> - Vite modes control which env files are loaded and can be custom ("development", "staging", "production", etc.)
+>   See: https://vite.dev/guide/env-and-mode#node-env-and-modes
 
-1. Copy the template: `cp .env.example .env`
-2. Update `VITE_API_URL` to point to your backend (default: `http://localhost:3000`)
-3. Run `yarn dev`
+Vite envs (import.meta.env). Sample `.env.example`:
 
-For CI/CD deployments, pass `VITE_*` variables directly as environment variables in your workflow configuration.
+```
+VITE_API_URL=https://api.cmrs.oozou.network/
+```
+
+Set env in shell:
+
+```bash
+export VITE_API_URL='https://my-local-api:7000'
+yarn dev
+```
 
 ## Streaming (AMA / real-time)
 
