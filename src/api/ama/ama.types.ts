@@ -121,6 +121,10 @@ export interface ChartFilters {
   dataset?: string
   datasets?: string[]
   timeRange?: string
+  dateRange?: {
+    from?: string;
+    to?: string;
+  }
   sentiments?: string[]
   categories?: string[]
   products?: string[]

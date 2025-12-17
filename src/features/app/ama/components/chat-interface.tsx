@@ -17,6 +17,8 @@ import { DataTable } from './data-table'
 import { DatasetCharts } from '@/components/charts/dataset-charts'
 import { setGlobalStreamingState } from '@/components/ui/related-data-display'
 import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
+import DateRangePicker, { type DateRange } from '@/components/ui/date-range-picker'
+import { format } from 'date-fns'
 
 export interface ChatInterfaceProps {
   initialMessages?: AmaMessage[]
@@ -72,7 +74,18 @@ export function ChatInterface({
   }, [])
 
   // Filter state - resets on page refresh
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<{
+    selectedDataset: string
+    selectedSentiments: string[]
+    selectedCategories: string[]
+    selectedProducts: string[]
+    selectedBrands: string[]
+    selectedDatasets: string[]
+    timeRange: string
+    dateRange?: DateRange
+    selectedAnswerStyle: string
+    selectedWorkerOption: string
+  }>({
     selectedDataset: '2025-05-07 Data',
     selectedSentiments: ['Positive', 'Neutral', 'Negative'],
     selectedCategories: [],
@@ -80,6 +93,7 @@ export function ChatInterface({
     selectedBrands: [],
     selectedDatasets: [],
     timeRange: 'all-time',
+    dateRange: undefined,
     selectedAnswerStyle: 'Standard',
     selectedWorkerOption: 'Default x10'
   })
@@ -92,6 +106,7 @@ export function ChatInterface({
   const selectedBrands = filters.selectedBrands
   const selectedDatasets = filters.selectedDatasets
   const timeRange = filters.timeRange
+  const dateRange = filters.dateRange
   const selectedAnswerStyle = filters.selectedAnswerStyle
   const selectedWorkerOption = filters.selectedWorkerOption
 
@@ -118,6 +133,10 @@ export function ChatInterface({
 
   const setTimeRange = useCallback((value: string) => {
     setFilters(prev => ({ ...prev, timeRange: value }))
+  }, [])
+
+  const setDateRange = useCallback((value?: DateRange) => {
+    setFilters(prev => ({ ...prev, dateRange: value }))
   }, [])
 
   const setSelectedAnswerStyle = useCallback((value: string) => {
@@ -330,7 +349,7 @@ export function ChatInterface({
     { value: 'Standard', label: 'Standard' }
   ]
 
-  // Worker options (matching Streamlit app.py implementation)  
+  // Worker options (matching Streamlit app.py implementation)
   const workerOptions = [
     // { value: 'Dynamic', label: 'Dynamic' },
     { value: 'Standard', label: 'Standard (1x)' },
@@ -465,6 +484,16 @@ export function ChatInterface({
 
     const filters: any = {
       timeRange,
+      // Include explicit dateRange if user selected a calendar range
+      dateRange: dateRange
+        ? {
+            // Use local date formatting (yyyy-MM-dd) instead of toISOString which converts to UTC and
+            // can change the date for users in positive timezones. Use date-fns `format` to produce a
+            // local date-only string that the backend expects.
+            from: dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined,
+            to: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined,
+          }
+        : undefined,
       sentiments: selectedSentiments || [],
     }
 
@@ -489,7 +518,7 @@ export function ChatInterface({
     }
 
     return filters
-  }, [timeRange, selectedSentiments, selectedCategories, selectedProducts, selectedBrands, selectedDatasets, datasetFilters])
+  }, [timeRange, dateRange, selectedSentiments, selectedCategories, selectedProducts, selectedBrands, selectedDatasets, datasetFilters])
 
   // Check if all filters are properly initialized
   const allFiltersReady = useMemo(() => {
@@ -502,7 +531,7 @@ export function ChatInterface({
     const categoriesReady = !datasetFilters.categories || datasetFilters.categories.length === 0 ||
       (selectedCategories && selectedCategories.length > 0)
 
-    // Check if products are ready (either no products available, or some are selected) 
+    // Check if products are ready (either no products available, or some are selected)
     const productsReady = !datasetFilters.products || datasetFilters.products.length === 0 ||
       (selectedProducts && selectedProducts.length > 0)
 
@@ -934,6 +963,13 @@ export function ChatInterface({
         dataset: selectedDataset,
         responseFormat: selectedResponseFormat,
         timeRange,
+        // If the user selected an explicit date range provide it as a single object
+        dateRange: dateRange
+          ? {
+              from: dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined,
+              to: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined,
+            }
+          : undefined,
         sentiments: selectedSentiments,
       }
 
@@ -1135,7 +1171,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
 - Try changing the **Processing Speed** from "Default x10" to "Standard" or "Max 20x" to reduce server load
 - Lower processing speeds help avoid rate limits
 
-### 🎯 **Refine Your Filters** 
+### 🎯 **Refine Your Filters**
 - Apply more specific **Brand**, **Category**, or **Product** filters to reduce data volume
 - Use **Sentiment** filters to focus on specific feedback types
 - This reduces the amount of data being processed
@@ -1484,7 +1520,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
             })
           }
 
-          // Extract content from sequential API responses  
+          // Extract content from sequential API responses
           const finalThinkingContent = streamingThinkingContent || '' // Use the accumulated streaming content
 
           // Handle enhanced vs regular chat response format
@@ -1550,7 +1586,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
             }
           }
 
-          // Create message parts with separate thinking and content sections  
+          // Create message parts with separate thinking and content sections
           messageParts = []
 
           // Add thinking part if available (collapsible)
@@ -1965,7 +2001,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
           return
         }
 
-        // Handle markdown tables - extract content and display as clean paragraph text  
+        // Handle markdown tables - extract content and display as clean paragraph text
         if (trimmedLine.includes('|') && /^\s*\|.*\|\s*$/.test(trimmedLine)) {
           // This is a table row, collect ALL consecutive table lines from this paragraph
           const tableLines: string[] = []
@@ -2678,7 +2714,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     const newValue = !useStreamlitStyleAPI
                     console.log('Streamlit API Toggle clicked! Old value:', useStreamlitStyleAPI, 'New value:', newValue)
                     setUseStreamlitStyleAPI(newValue)
-                    
+
                     // Clear processing states when toggling
                     setStreamingThinkingContent('')
                     setIsRealTimeThinkingOpen(false)
@@ -2697,7 +2733,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 </button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Single API call with Streamlit-style progress tracking and data processing 
+                Single API call with Streamlit-style progress tracking and data processing
               </p>
             </div> */}
 
@@ -2723,21 +2759,15 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               </Select>
             </div> */}
 
-            {/* Time Range Filter */}
-            {/* <div className="space-y-3">
-              <label className="text-sm font-medium text-foreground">Time Range</label>
-              <Select value={timeRange} onValueChange={setTimeRange}>
-                <SelectTrigger className="w-full h-9">
-                  <SelectValue placeholder="Select time range" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="30-days">Last available 30 days</SelectItem>
-                  <SelectItem value="60-days">Last available 60 days</SelectItem>
-                  <SelectItem value="90-days">Last available 90 days</SelectItem>
-                  <SelectItem value="all-time">All time</SelectItem>
-                </SelectContent>
-              </Select>
-            </div> */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-foreground">Date Range</label>
+              <DateRangePicker
+                value={dateRange}
+                onChange={setDateRange}
+                placeholder="Select date range"
+                className="w-full"
+              />
+            </div>
 
             {/* Datasets Filter - Primary filter, shown first */}
             {filtersLoading ? (
@@ -3143,4 +3173,3 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     </div>
   )
 }
-

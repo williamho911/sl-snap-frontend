@@ -106,6 +106,7 @@ class AmaApiService extends ApiService {
       dataset: filters.dataset || '2025-05-07 Data',
       filters: {
         timeRange: filters.timeRange || 'all-time',
+        dateRange: filters.dateRange,
         sentiments: filters.sentiments || [],
         categories: filters.categories || [],
         products: filters.products || [],
@@ -113,26 +114,26 @@ class AmaApiService extends ApiService {
         datasets: filters.datasets || []
       }
     }
-    
+
     // Use the backend API for dataset charts
     const response = await this.post<DatasetChartsResponse, { filters?: any }>('ama/dataset-charts', requestBody)
-  
+
     return response
   }
 
   async lookupUIDs(uids: string[], dataset: string): Promise<any> {
-    
+
     const requestBody = {
       uids: uids,
       dataset: dataset
     }
-    
+
     const response = await this.post<any, { uids: string[]; dataset: string }>('ama/lookup-uids', requestBody)
-    
+
     return response
   }
 
-  async getDatasetFilters(datasetName: string): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }> { 
+  async getDatasetFilters(datasetName: string): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }> {
     const response = await this.get<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }>(`ama/datasets/${encodeURIComponent(datasetName)}/filters`)
     return response
   }
@@ -164,7 +165,7 @@ class AmaApiService extends ApiService {
     return result
   }
 
-  async streamCeleryResults(query_id: string): Promise<Response> { 
+  async streamCeleryResults(query_id: string): Promise<Response> {
     // Stream results using query_id
     const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/ask-using-celery/stream/${query_id}`, {
       method: 'GET',
@@ -186,7 +187,7 @@ class AmaApiService extends ApiService {
     // Get auth headers from the existing service configuration
     // This will include any authentication tokens
     const headers: Record<string, string> = {}
-    
+
     // Add any auth headers that are configured in the base service
     // You may need to adjust this based on your auth implementation
     return headers
