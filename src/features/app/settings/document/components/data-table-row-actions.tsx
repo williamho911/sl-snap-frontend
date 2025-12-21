@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Row } from '@tanstack/react-table'
 import { IconClipboardSearch } from '@tabler/icons-react'
+import { Activity, BarChart3 } from 'lucide-react'
 import { Button } from '@/components/ui/button.tsx'
 import {
   DropdownMenu,
@@ -39,20 +40,50 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           {documentStatus === 'pending' && (
+            <>
+              <DropdownMenuItem
+                onClick={async () => {
+                  await navigate({
+                    to: `/settings/documents/${row.original.id}/classify`,
+                  })
+                }}
+              >
+                Add Classifier
+                <DropdownMenuShortcut>
+                  <IconClipboardSearch size={16} />
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              {/* <DropdownMenuItem
+                onClick={async () => {
+                  await navigate({
+                    to: `/settings/documents/${row.original.id}/mappings`,
+                  })
+                }}
+              >
+                Create Field Mappings
+                <DropdownMenuShortcut>
+                  <IconClipboardSearch size={16} />
+                </DropdownMenuShortcut>
+              </DropdownMenuItem> */}
+            </>
+          )}
+          
+          { (documentStatus === 'processing' || documentStatus === 'completed' ) && (
             <DropdownMenuItem
               onClick={async () => {
                 await navigate({
-                  to: `/settings/documents/${row.original.id}/mappings`,
+                  to: `/settings/documents/${row.original.id}/job-results`,
                 })
               }}
             >
-              Create Field Mappings
+              View Job Results
               <DropdownMenuShortcut>
-                <IconClipboardSearch size={16} />
+                <Activity size={16} />
               </DropdownMenuShortcut>
             </DropdownMenuItem>
           )}
-          {documentStatus !== 'pending' && (
+          
+          {/* {documentStatus !== 'pending' && (
             <DropdownMenuItem
               onClick={async () => {
                 await navigate({
@@ -65,7 +96,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
                 <IconClipboardSearch size={16} />
               </DropdownMenuShortcut>
             </DropdownMenuItem>
-          )}
+          )} */}
         </DropdownMenuContent>
       </DropdownMenu>
     </>

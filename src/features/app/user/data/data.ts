@@ -24,7 +24,7 @@ export const subscriptionStatusTypes = new Map<string, string>([
 
 export const documentStatusTypes = new Map<string, string>([
   ['pending', 'bg-sky-100/30 text-sky-900 dark:text-sky-200 border-sky-200'],
-  ['completed', 'bg-red-300/40 border-red-300'],
+  ['completed', 'bg-green-100/30 text-green-900 dark:text-green-200 border-green-200'],
   ['processing', 'bg-yellow-300/40 border-yellow-300'],
 ])
 

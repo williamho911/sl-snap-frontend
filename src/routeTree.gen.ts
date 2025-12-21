@@ -31,6 +31,8 @@ import { Route as AuthenticatedSubscriptionsTenantIdHistoryImport } from './rout
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport } from './routes/_authenticated/subscription-plans/subscription-plan.create'
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport } from './routes/_authenticated/subscription-plans/subscription-plan.$planId.edit'
 import { Route as AuthenticatedSettingsDocumentsDocumentIdMappingsImport } from './routes/_authenticated/settings/documents/$documentId.mappings'
+import { Route as AuthenticatedSettingsDocumentsDocumentIdJobResultsImport } from './routes/_authenticated/settings/documents/$documentId.job-results'
+import { Route as AuthenticatedSettingsDocumentsDocumentIdClassifyImport } from './routes/_authenticated/settings/documents/$documentId.classify'
 import { Route as AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport } from './routes/_authenticated/settings/documents/$documentFieldId.values'
 
 // Create Virtual Routes
@@ -196,6 +198,20 @@ const AuthenticatedSettingsDocumentsDocumentIdMappingsRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
+const AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute =
+  AuthenticatedSettingsDocumentsDocumentIdJobResultsImport.update({
+    id: '/settings/documents/$documentId/job-results',
+    path: '/settings/documents/$documentId/job-results',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
+const AuthenticatedSettingsDocumentsDocumentIdClassifyRoute =
+  AuthenticatedSettingsDocumentsDocumentIdClassifyImport.update({
+    id: '/settings/documents/$documentId/classify',
+    path: '/settings/documents/$documentId/classify',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
 const AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute =
   AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport.update({
     id: '/settings/documents/$documentFieldId/values',
@@ -347,6 +363,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/settings/documents/$documentId/classify': {
+      id: '/_authenticated/settings/documents/$documentId/classify'
+      path: '/settings/documents/$documentId/classify'
+      fullPath: '/settings/documents/$documentId/classify'
+      preLoaderRoute: typeof AuthenticatedSettingsDocumentsDocumentIdClassifyImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/settings/documents/$documentId/job-results': {
+      id: '/_authenticated/settings/documents/$documentId/job-results'
+      path: '/settings/documents/$documentId/job-results'
+      fullPath: '/settings/documents/$documentId/job-results'
+      preLoaderRoute: typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/settings/documents/$documentId/mappings': {
       id: '/_authenticated/settings/documents/$documentId/mappings'
       path: '/settings/documents/$documentId/mappings'
@@ -399,6 +429,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsCustomFieldsIndexRoute: typeof AuthenticatedSettingsCustomFieldsIndexRoute
   AuthenticatedSettingsDocumentsIndexRoute: typeof AuthenticatedSettingsDocumentsIndexRoute
   AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute: typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
+  AuthenticatedSettingsDocumentsDocumentIdClassifyRoute: typeof AuthenticatedSettingsDocumentsDocumentIdClassifyRoute
+  AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute: typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute
   AuthenticatedSettingsDocumentsDocumentIdMappingsRoute: typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -425,6 +457,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedSettingsDocumentsIndexRoute,
   AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute:
     AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute,
+  AuthenticatedSettingsDocumentsDocumentIdClassifyRoute:
+    AuthenticatedSettingsDocumentsDocumentIdClassifyRoute,
+  AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute:
+    AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute,
   AuthenticatedSettingsDocumentsDocumentIdMappingsRoute:
     AuthenticatedSettingsDocumentsDocumentIdMappingsRoute,
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute:
@@ -455,6 +491,8 @@ export interface FileRoutesByFullPath {
   '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
   '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
   '/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
+  '/settings/documents/$documentId/classify': typeof AuthenticatedSettingsDocumentsDocumentIdClassifyRoute
+  '/settings/documents/$documentId/job-results': typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute
   '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -479,6 +517,8 @@ export interface FileRoutesByTo {
   '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
   '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
   '/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
+  '/settings/documents/$documentId/classify': typeof AuthenticatedSettingsDocumentsDocumentIdClassifyRoute
+  '/settings/documents/$documentId/job-results': typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute
   '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -505,6 +545,8 @@ export interface FileRoutesById {
   '/_authenticated/tenant-settings/classification-schemas/': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
   '/_authenticated/tenant-settings/llm-models/': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
   '/_authenticated/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
+  '/_authenticated/settings/documents/$documentId/classify': typeof AuthenticatedSettingsDocumentsDocumentIdClassifyRoute
+  '/_authenticated/settings/documents/$documentId/job-results': typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute
   '/_authenticated/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/_authenticated/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -532,6 +574,8 @@ export interface FileRouteTypes {
     | '/tenant-settings/classification-schemas'
     | '/tenant-settings/llm-models'
     | '/settings/documents/$documentFieldId/values'
+    | '/settings/documents/$documentId/classify'
+    | '/settings/documents/$documentId/job-results'
     | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -555,6 +599,8 @@ export interface FileRouteTypes {
     | '/tenant-settings/classification-schemas'
     | '/tenant-settings/llm-models'
     | '/settings/documents/$documentFieldId/values'
+    | '/settings/documents/$documentId/classify'
+    | '/settings/documents/$documentId/job-results'
     | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
   id:
@@ -579,6 +625,8 @@ export interface FileRouteTypes {
     | '/_authenticated/tenant-settings/classification-schemas/'
     | '/_authenticated/tenant-settings/llm-models/'
     | '/_authenticated/settings/documents/$documentFieldId/values'
+    | '/_authenticated/settings/documents/$documentId/classify'
+    | '/_authenticated/settings/documents/$documentId/job-results'
     | '/_authenticated/settings/documents/$documentId/mappings'
     | '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesById: FileRoutesById
@@ -631,6 +679,8 @@ export const routeTree = rootRoute
         "/_authenticated/settings/custom-fields/",
         "/_authenticated/settings/documents/",
         "/_authenticated/settings/documents/$documentFieldId/values",
+        "/_authenticated/settings/documents/$documentId/classify",
+        "/_authenticated/settings/documents/$documentId/job-results",
         "/_authenticated/settings/documents/$documentId/mappings",
         "/_authenticated/subscription-plans/subscription-plan/$planId/edit"
       ]
@@ -710,6 +760,14 @@ export const routeTree = rootRoute
     },
     "/_authenticated/settings/documents/$documentFieldId/values": {
       "filePath": "_authenticated/settings/documents/$documentFieldId.values.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/settings/documents/$documentId/classify": {
+      "filePath": "_authenticated/settings/documents/$documentId.classify.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/settings/documents/$documentId/job-results": {
+      "filePath": "_authenticated/settings/documents/$documentId.job-results.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/settings/documents/$documentId/mappings": {

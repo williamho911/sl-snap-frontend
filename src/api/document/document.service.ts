@@ -43,6 +43,13 @@ class DocumentService {
     )
   }
 
+  getDocument(documentId: string, options?: TApiServiceOptions) {
+    return apiService.get<TDocumentListSchema>(
+      `${this.rootEndpoint}/${documentId}`,
+      options
+    )
+  }
+
   getDocumentFields(documentFieldId: string, options?: TApiServiceOptions) {
     return apiService.get(
       `${this.rootEndpoint}/${documentFieldId}/fields`,
@@ -105,6 +112,50 @@ class DocumentService {
       `${this.rootEndpoint}/${documentId}/with-classification`,
       options
     )
+  }
+
+  createDocumentClassifier(
+    documentId: string,
+    payload: {
+      datasetIdentifier: string
+      templateId?: string
+      sentimentPrompt?: string
+      categoryPrompt?: string
+      productPrompt?: string
+    },
+    options?: TApiServiceOptions
+  ) {
+    return handleAsync<TApiServiceError, any>(() =>
+      apiService.post<any>(
+        `${this.rootEndpoint}/${documentId}/classifiers`,
+        payload,
+        options
+      )
+    )
+  }
+
+  getClassifierJobResults(documentId: string, options?: TApiServiceOptions) {
+    return apiService.get<{
+      document: { id: string }
+      classifier: {
+        id: string
+        taskId: string
+        datasetIdentifier: string
+        createdAt: string
+        updatedAt: string
+      }
+      jobResults: {
+        job_id?: string
+        task_id?: string
+        status?: string
+        progress?: number
+        result?: any
+        error?: string
+        created_at?: string
+        updated_at?: string
+        completed_at?: string
+      }
+    }>(`${this.rootEndpoint}/${documentId}/classifiers/job-results`, options)
   }
 }
 
