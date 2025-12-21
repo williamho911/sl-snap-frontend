@@ -16,6 +16,7 @@ export default function DocumentSettings() {
 
   const { data, isPending } = useDocumentListQuery(pagination, {
     staleTime: 0,
+    refetchInterval: 3000, // Refetch every 3 seconds
   })
   if (isPending) return <>loading...</>
 
@@ -31,18 +32,20 @@ export default function DocumentSettings() {
             Documents
           </h1>
         </div>
-        <div className='min-h-screen bg-background text-foreground'>
-          <div className='container py-10'>
-            <FileUploadEnhanced />
-          </div>
-          <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
-            <DocumentTable
-              data={data?.items}
-              totalItems={data?.count || 0}
-              columns={columns}
-              pagination={pagination}
-              setPagination={setPagination}
-            />
+        <div className='min-h-screen text-foreground'>
+          <div className='container space-y-6 px-0'>
+            <div className='py-10'>
+              <FileUploadEnhanced />
+            </div>
+            <div className='pb-8'>
+              <DocumentTable
+                data={data?.items}
+                totalItems={data?.count || 0}
+                columns={columns}
+                pagination={pagination}
+                setPagination={setPagination}
+              />
+            </div>
           </div>
         </div>
       </Main>

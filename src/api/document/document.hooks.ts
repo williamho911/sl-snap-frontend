@@ -13,6 +13,7 @@ export const GET_DOCUMENT_MAPPINGS_QUERY_KEY = 'documents-mappings'
 export const GET_PAGINATED_DOCUMENT_FIELD_VALUE_QUERY_KEY =
   'paginated-document-field-values'
 export const GET_DOCUMENT_WITH_CLASSIFICATION_QUERY_KEY = 'document-with-classification'
+export const GET_CLASSIFIER_JOB_RESULTS_QUERY_KEY = 'classifier-job-results'
 
 export type TCreateDocumentMutationOptions = UseMutationOptions<
   void,
@@ -129,6 +130,46 @@ export const useDocumentWithClassificationSchemaQuery = (
   return useQuery({
     queryKey: [GET_DOCUMENT_WITH_CLASSIFICATION_QUERY_KEY, documentId],
     queryFn: () => documentService.getDocumentWithClassificationSchema(documentId),
+    ...options,
+  })
+}
+
+export const useCreateDocumentClassifierMutation = (
+  options?: TCreateDocumentMutationOptions
+) => {
+  return useMutation({
+    mutationFn: async (payload: {
+      documentId: string
+      datasetIdentifier: string
+      templateId?: string
+      sentimentPrompt?: string
+      categoryPrompt?: string
+      productPrompt?: string
+    }): Promise<unknown> =>
+      documentService.createDocumentClassifier(
+        payload.documentId,
+        {
+          datasetIdentifier: payload.datasetIdentifier,
+          templateId: payload.templateId,
+          sentimentPrompt: payload.sentimentPrompt,
+          categoryPrompt: payload.categoryPrompt,
+          productPrompt: payload.productPrompt,
+        }
+      ),
+    ...options,
+  })
+}
+
+export const useClassifierJobResultsQuery = (
+  documentId: string,
+  options?: Omit<
+    UseQueryOptions<any, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: [GET_CLASSIFIER_JOB_RESULTS_QUERY_KEY, documentId],
+    queryFn: () => documentService.getClassifierJobResults(documentId),
     ...options,
   })
 }

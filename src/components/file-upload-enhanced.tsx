@@ -68,7 +68,7 @@ const FileItem = ({ task }: { task: UploadTask }) => {
   }
 
   return (
-    <div className='flex items-center space-x-3 p-3 bg-gray-50 rounded-lg'>
+    <div className='flex items-center space-x-3 p-3 border rounded-lg'>
       <div className='flex-shrink-0'>{getStatusIcon()}</div>
 
       <div className='flex-1 min-w-0'>
@@ -204,7 +204,7 @@ export default function FileUploadEnhanced({
         className={cn(
           'border-2 border-dashed rounded-lg p-8 text-center transition-colors',
           isDragOver
-            ? 'border-blue-400 bg-blue-50'
+            ? 'border-blue-400 bg-blue-50/20'
             : 'border-gray-300 hover:border-gray-400'
         )}
         onDragOver={handleDragOver}
@@ -245,7 +245,7 @@ export default function FileUploadEnhanced({
 
       {/* Upload Stats */}
       {recentUploads.length > 0 && (
-        <div className='bg-gray-50 rounded-lg p-4'>
+        <div className='border rounded-lg p-4'>
           <div className='flex items-center justify-between mb-3'>
             <h3 className='text-sm font-medium text-gray-900'>
               Recent Uploads ({recentUploads.length})

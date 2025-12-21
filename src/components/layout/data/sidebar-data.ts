@@ -67,11 +67,11 @@ export const sidebarData: SidebarData = {
               url: '/settings/documents',
               icon: IconFileText,
             },
-            {
-              title: 'Classifier Fields',
-              url: '/settings/custom-fields',
-              icon: IconForms,
-            },
+            // {
+            //   title: 'Classifier Fields',
+            //   url: '/settings/custom-fields',
+            //   icon: IconForms,
+            // },
           ],
         },
         {
@@ -83,11 +83,11 @@ export const sidebarData: SidebarData = {
               url: '/tenant-settings/llm-models',
               icon: IconRobotFace,
             },
-            {
-              title: 'Classification Schemas',
-              url: '/tenant-settings/classification-schemas',
-              icon: IconRobotFace,
-            },
+            // {
+            //   title: 'Classification Schemas',
+            //   url: '/tenant-settings/classification-schemas',
+            //   icon: IconRobotFace,
+            // },
           ],
         },
       ],
@@ -136,11 +136,11 @@ export const sidebarData: SidebarData = {
               url: '/settings/documents',
               icon: IconFileText,
             },
-            {
-              title: 'Classifier Fields',
-              url: '/settings/custom-fields',
-              icon: IconForms,
-            },
+            // {
+            //   title: 'Classifier Fields',
+            //   url: '/settings/custom-fields',
+            //   icon: IconForms,
+            // },
           ],
         },
         {

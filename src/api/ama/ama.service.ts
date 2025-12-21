@@ -147,7 +147,7 @@ class AmaApiService extends ApiService {
   // NEW CELERY-BASED TWO-API APPROACH
   async askUsingCelery(request: ChatRequest): Promise<{ query_id: string; status: string }> {
     // Submit question to get query_id
-    const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/ask-using-celery`, {
+    const response = await fetch(`http://localhost:8000/classifier/v1/ama/ask`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -167,7 +167,7 @@ class AmaApiService extends ApiService {
 
   async streamCeleryResults(query_id: string): Promise<Response> {
     // Stream results using query_id
-    const response = await fetch(`https://socialink-alpha.cmrs.oozou.network/api/ask-using-celery/stream/${query_id}`, {
+    const response = await fetch(`http://localhost:8000/classifier/v1/ama/stream/${query_id}`, {
       method: 'GET',
       headers: {
         'Accept': 'text/event-stream',
