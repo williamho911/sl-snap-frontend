@@ -8,6 +8,7 @@ import {
   IconWorld,
   IconFileText,
   IconForms,
+  IconTemplate,
 } from '@tabler/icons-react'
 import { type SidebarData } from '../types'
 
@@ -83,6 +84,11 @@ export const sidebarData: SidebarData = {
               url: '/tenant-settings/llm-models',
               icon: IconRobotFace,
             },
+            {
+              title: 'Classifier Templates',
+              url: '/settings/classifier-templates',
+              icon: IconTemplate,
+            },
             // {
             //   title: 'Classification Schemas',
             //   url: '/tenant-settings/classification-schemas',
@@ -152,6 +158,11 @@ export const sidebarData: SidebarData = {
               url: '/tenant-settings/llm-models',
               icon: IconRobotFace,
             },
+            {
+              title: 'Classifier Templates',
+              url: '/settings/classifier-templates',
+              icon: IconTemplate,
+            },
             // {
             //   title: 'Classification Schemas',
             //   url: '/tenant-settings/classification-schemas',
@@ -189,6 +200,33 @@ export const sidebarData: SidebarData = {
           title: 'Users',
           url: '/users',
           icon: IconUsers,
+        },
+      ],
+    },
+    {
+      role: 'user_admin',
+      title: 'Other',
+      items: [
+        {
+          title: 'Client Settings',
+          icon: IconBuildingStore,
+          items: [
+            {
+              title: 'LLM Models',
+              url: '/tenant-settings/llm-models',
+              icon: IconRobotFace,
+            },
+            {
+              title: 'Classifier Templates',
+              url: '/settings/classifier-templates',
+              icon: IconTemplate,
+            },
+            // {
+            //   title: 'Classification Schemas',
+            //   url: '/tenant-settings/classification-schemas',
+            //   icon: IconRobotFace,
+            // },
+          ],
         },
       ],
     },

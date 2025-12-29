@@ -3,13 +3,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Row } from '@tanstack/react-table'
 import { IconClipboardSearch } from '@tabler/icons-react'
-import { Activity, BarChart3 } from 'lucide-react'
+import { Activity, BarChart3, Columns } from 'lucide-react'
 import { Button } from '@/components/ui/button.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuShortcut,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.tsx'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
@@ -40,32 +41,33 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           {documentStatus === 'pending' && (
-            <>
-              <DropdownMenuItem
-                onClick={async () => {
-                  await navigate({
-                    to: `/settings/documents/${row.original.id}/classify`,
-                  })
-                }}
-              >
-                Add Classifier
-                <DropdownMenuShortcut>
-                  <IconClipboardSearch size={16} />
-                </DropdownMenuShortcut>
-              </DropdownMenuItem>
-              {/* <DropdownMenuItem
-                onClick={async () => {
-                  await navigate({
-                    to: `/settings/documents/${row.original.id}/mappings`,
-                  })
-                }}
-              >
-                Create Field Mappings
-                <DropdownMenuShortcut>
-                  <IconClipboardSearch size={16} />
-                </DropdownMenuShortcut>
-              </DropdownMenuItem> */}
-            </>
+            <DropdownMenuItem
+              onClick={async () => {
+                await navigate({
+                  to: `/settings/documents/${row.original.id}/map-columns`,
+                })
+              }}
+            >
+              Map Columns
+              <DropdownMenuShortcut>
+                <Columns size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
+
+          {documentStatus === 'mapped' && (
+            <DropdownMenuItem
+              onClick={async () => {
+                await navigate({
+                  to: `/settings/documents/${row.original.id}/classify`,
+                })
+              }}
+            >
+              Add Classifier
+              <DropdownMenuShortcut>
+                <IconClipboardSearch size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
           )}
           
           { (documentStatus === 'processing' || documentStatus === 'completed' ) && (

@@ -6,6 +6,15 @@ import {
 } from '@/api/apiService.ts'
 import { withAuthHooks } from '@/api/auth'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
+import {
+  PreviewMappingRequest,
+  PreviewMappingResponse,
+  ConfirmMappingRequest,
+  ConfirmMappingResponse,
+  GetMappingResponse,
+  FieldInfoResponse,
+  InvalidRecordsResponse,
+} from './document.types'
 
 const apiService = new ApiService({ timeout: 1000000 })
 apiService.extend({
@@ -156,6 +165,61 @@ class DocumentService {
         completed_at?: string
       }
     }>(`${this.rootEndpoint}/${documentId}/classifiers/job-results`, options)
+  }
+
+  // ============================================================================
+  // COLUMN MAPPING METHODS
+  // ============================================================================
+
+  getPreviewMapping(payload: PreviewMappingRequest, options?: TApiServiceOptions) {
+    return apiService.post<PreviewMappingResponse>(
+      `${this.rootEndpoint}/column-mapping/preview`,
+      payload,
+      options
+    )
+  }
+
+  confirmColumnMapping(payload: ConfirmMappingRequest, options?: TApiServiceOptions) {
+    return handleAsync<TApiServiceError, ConfirmMappingResponse>(() =>
+      apiService.post<ConfirmMappingResponse>(
+        `${this.rootEndpoint}/column-mapping/confirm`,
+        payload,
+        options
+      )
+    )
+  }
+
+  getColumnMapping(documentId: string, options?: TApiServiceOptions) {
+    return apiService.get<GetMappingResponse>(
+      `${this.rootEndpoint}/column-mapping/${documentId}`,
+      options
+    )
+  }
+
+  deleteColumnMapping(documentId: string, options?: TApiServiceOptions) {
+    return handleAsync<TApiServiceError, { success: boolean; deleted_count: number; message: string }>(() =>
+      apiService.delete<{ success: boolean; deleted_count: number; message: string }>(
+        `${this.rootEndpoint}/column-mapping/${documentId}`,
+        options
+      )
+    )
+  }
+
+  getColumnMappingFieldInfo(options?: TApiServiceOptions) {
+    return apiService.get<FieldInfoResponse>(
+      `${this.rootEndpoint}/column-mapping-field-info`,
+      options
+    )
+  }
+
+  getInvalidRecords(documentId: string, limit: number = 100, offset: number = 0, options?: TApiServiceOptions) {
+    return apiService.get<InvalidRecordsResponse>(
+      `${this.rootEndpoint}/${documentId}/classifiers/invalid-records`,
+      {
+        ...options,
+        searchParams: { limit, offset }
+      }
+    )
   }
 }
 

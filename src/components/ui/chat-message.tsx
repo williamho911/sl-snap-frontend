@@ -131,6 +131,7 @@ export interface Message {
   toolInvocations?: ToolInvocation[]
   parts?: MessagePart[]
   isStreaming?: boolean
+  cancelled?: boolean
 }
 
 export interface ChatMessageProps extends Message {
@@ -150,6 +151,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   toolInvocations,
   parts,
   isStreaming = false,
+  cancelled = false,
 }) => {
   const files = useMemo(() => {
     return experimental_attachments?.map((attachment) => {
@@ -184,6 +186,13 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         <div className={cn(chatBubbleVariants({ isUser, animation }))}>
           <MarkdownRenderer>{content}</MarkdownRenderer>
         </div>
+
+        {cancelled && (
+          <div className="mt-1.5 flex items-center gap-1.5 px-1 text-xs text-muted-foreground/70">
+            <Ban className="h-3 w-3" />
+            <span>Query cancelled</span>
+          </div>
+        )}
 
         {showTimeStamp && createdAt ? (
           <time

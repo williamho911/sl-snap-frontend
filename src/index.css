@@ -147,39 +147,55 @@
     scrollbar-width: none; /* Firefox */
   }
 
-  /* Slim scrollbar styles */
-  ::-webkit-scrollbar {
-    width: 2px;
-    height: 2px;
+  /* Slim scrollbar utility class */
+  .scrollbar-slim {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
   }
 
-  ::-webkit-scrollbar-track {
-    -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.1);
-    -webkit-border-radius: 10px;
-    border-radius: 10px;
-    background: hsl(var(--muted));
+  .scrollbar-slim::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
   }
 
-  ::-webkit-scrollbar-thumb {
-    -webkit-border-radius: 10px;
+  .scrollbar-slim::-webkit-scrollbar-track {
+    background: transparent;
     border-radius: 10px;
+  }
+
+  .scrollbar-slim::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.3);
-    -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.2);
-    transition: background 0.2s ease;
+    border-radius: 10px;
   }
 
-  ::-webkit-scrollbar-thumb:hover {
+  .scrollbar-slim::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.5);
   }
 
-  ::-webkit-scrollbar-thumb:window-inactive {
+  /* Global slim scrollbar styles */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.2);
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.4);
   }
 
   /* Firefox scrollbar styles */
   html {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted-foreground) / 0.1) hsl(var(--muted));
+    scrollbar-color: hsl(var(--muted-foreground) / 0.2) transparent;
   }
 
   .faded-bottom {
