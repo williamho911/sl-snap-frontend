@@ -1,5 +1,6 @@
 import { ApiService } from '../apiService'
 import { withAuthHooks } from '@/api/auth'
+import { classifierApiURL } from '@/utils/env'
 import {
   AskQuestionRequest,
   ChatRequest,
@@ -106,7 +107,8 @@ class AmaApiService extends ApiService {
       dataset: filters.dataset || '2025-05-07 Data',
       filters: {
         timeRange: filters.timeRange || 'all-time',
-        dateRange: filters.dateRange,
+        startDate: filters.dateRange?.from || null,
+        endDate: filters.dateRange?.to || null,
         sentiments: filters.sentiments || [],
         categories: filters.categories || [],
         products: filters.products || [],
@@ -147,7 +149,7 @@ class AmaApiService extends ApiService {
   // NEW CELERY-BASED TWO-API APPROACH
   async askUsingCelery(request: ChatRequest): Promise<{ query_id: string; status: string }> {
     // Submit question to get query_id
-    const response = await fetch(`http://localhost:8000/classifier/v1/ama/ask`, {
+    const response = await fetch(classifierApiURL('/classifier/v1/ama/ask').toString(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -167,7 +169,7 @@ class AmaApiService extends ApiService {
 
   async streamCeleryResults(query_id: string): Promise<Response> {
     // Stream results using query_id
-    const response = await fetch(`http://localhost:8000/classifier/v1/ama/stream/${query_id}`, {
+    const response = await fetch(classifierApiURL(`/classifier/v1/ama/stream/${query_id}`).toString(), {
       method: 'GET',
       headers: {
         'Accept': 'text/event-stream',
@@ -181,6 +183,24 @@ class AmaApiService extends ApiService {
     }
 
     return response
+  }
+
+  async cancelQuery(query_id: string): Promise<{ success: boolean; message: string }> {
+    // Cancel an ongoing query
+    const response = await fetch(classifierApiURL(`/classifier/v1/ama/cancel/${query_id}`).toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer cmrs2024',
+        ...this.getAuthHeaders(),
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+    }
+
+    return response.json()
   }
 
   private getAuthHeaders(): Record<string, string> {

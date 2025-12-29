@@ -307,25 +307,25 @@ export function ChatInterface({
 
   // NEW: Streamlit-style APIs
   const streamlitChatMutation = useStreamlitStyleChatMutation()
-  const { startStreaming } = useStreamlitStyleStreaming()
+  const { startStreaming, cancelCurrentQuery } = useStreamlitStyleStreaming()
 
   // Computed state to determine if system is currently processing
   const isProcessing = useMemo(() => {
     return isSeparateApisProcessing ||
       isStreamingThinking ||
       isStreamingAnswer ||
-      chatMutation.isLoading ||
-      enhancedChatMutation.isLoading ||
-      thinkingMutation.isLoading ||
-      streamlitChatMutation.isLoading
+      chatMutation.isPending ||
+      enhancedChatMutation.isPending ||
+      thinkingMutation.isPending ||
+      streamlitChatMutation.isPending
   }, [
     isSeparateApisProcessing,
     isStreamingThinking,
     isStreamingAnswer,
-    chatMutation.isLoading,
-    enhancedChatMutation.isLoading,
-    thinkingMutation.isLoading,
-    streamlitChatMutation.isLoading
+    chatMutation.isPending,
+    enhancedChatMutation.isPending,
+    thinkingMutation.isPending,
+    streamlitChatMutation.isPending
   ])
 
   // Enhanced model options with no-thinking variants (matching FastAPI implementation)
@@ -420,25 +420,15 @@ export function ChatInterface({
         if (datasetFilters.brands) {
           let newBrands: string[]
           if (isFirstLoad) {
-            // First load: default to BOC brand if available, otherwise first brand
-            const defaultBrand = datasetFilters.brands.find(brand => brand === 'BOC or Bank of China') ||
-              datasetFilters.brands.find(brand => brand === 'BOC') ||
-              datasetFilters.brands[0]
-            newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
+            // First load: select all brands by default
+            newBrands = datasetFilters.brands
           } else {
             // Dataset change: preserve valid selections
             const validBrands = (selectedBrands || []).filter(brand =>
               datasetFilters.brands.includes(brand)
             )
-            // If no valid brands remain, default to BOC or first available brand
-            if (validBrands.length === 0) {
-              const defaultBrand = datasetFilters.brands.find(brand => brand === 'BOC or Bank of China') ||
-                datasetFilters.brands.find(brand => brand === 'BOC') ||
-                datasetFilters.brands[0]
-              newBrands = defaultBrand ? [defaultBrand] : datasetFilters.brands
-            } else {
-              newBrands = validBrands
-            }
+            // If no valid brands remain, select all available
+            newBrands = validBrands.length > 0 ? validBrands : datasetFilters.brands
           }
 
           // Update filters directly
@@ -494,27 +484,38 @@ export function ChatInterface({
             to: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined,
           }
         : undefined,
-      sentiments: selectedSentiments || [],
+      // Use selected sentiments or all available sentiments from datasetFilters
+      sentiments: selectedSentiments && selectedSentiments.length > 0
+        ? selectedSentiments
+        : (datasetFilters?.sentiments || []),
     }
 
-    // Only include categories if they are available in the dataset AND some are selected
-    if (datasetFilters?.categories && datasetFilters.categories.length > 0 && selectedCategories && selectedCategories.length > 0) {
-      filters.categories = selectedCategories
+    // Include all categories if available (use selected or all)
+    if (datasetFilters?.categories && datasetFilters.categories.length > 0) {
+      filters.categories = selectedCategories && selectedCategories.length > 0
+        ? selectedCategories
+        : datasetFilters.categories
     }
 
-    // Only include products if they are available in the dataset AND some are selected
-    if (datasetFilters?.products && datasetFilters.products.length > 0 && selectedProducts && selectedProducts.length > 0) {
-      filters.products = selectedProducts
+    // Include all products if available (use selected or all)
+    if (datasetFilters?.products && datasetFilters.products.length > 0) {
+      filters.products = selectedProducts && selectedProducts.length > 0
+        ? selectedProducts
+        : datasetFilters.products
     }
 
-    // Only include brands if they are available in the dataset AND some are selected
-    if (datasetFilters?.brands && datasetFilters.brands.length > 0 && selectedBrands && selectedBrands.length > 0) {
-      filters.brands = selectedBrands
+    // Include all brands if available (use selected or all)
+    if (datasetFilters?.brands && datasetFilters.brands.length > 0) {
+      filters.brands = selectedBrands && selectedBrands.length > 0
+        ? selectedBrands
+        : datasetFilters.brands
     }
 
-    // Only include datasets if they are available in the dataset AND some are selected
-    if (datasetFilters?.datasets && datasetFilters.datasets.length > 0 && selectedDatasets && selectedDatasets.length > 0) {
-      filters.datasets = selectedDatasets
+    // Include all datasets if available (use selected or all)
+    if (datasetFilters?.datasets && datasetFilters.datasets.length > 0) {
+      filters.datasets = selectedDatasets && selectedDatasets.length > 0
+        ? selectedDatasets
+        : datasetFilters.datasets
     }
 
     return filters
@@ -1401,6 +1402,18 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 }
                 setMessages(prev => [...prev, errorMessage])
               }, 2000)
+            },
+            onCancelled: () => {
+              // Query was cancelled by user - clean up immediately
+              console.log('🛑 Query cancelled by user')
+              setStreamingThinkingContent('')
+              setIsSeparateApisProcessing(false)
+              setIsRealTimeThinkingOpen(false)
+              setCurrentThinkingTitle('')
+              setIsStreamingThinking(false)
+              setIsStreamingAnswer(false)
+              setStreamingAnswerContent('')
+              streamlitChatMutation.reset()
             }
           })
 
@@ -1901,21 +1914,56 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
   }, [])
 
   const stop = useCallback(() => {
-    // Stop ongoing chat mutations
+    // 1. IMMEDIATELY cancel the stream (sync - don't await)
+    cancelCurrentQuery()
+
+    // 2. Stop ongoing chat mutations
     chatMutation.reset()
     enhancedChatMutation.reset()
     thinkingMutation.reset()
     streamlitChatMutation.reset()
 
-    // Stop streaming operations
+    // 3. Stop legacy streaming operations
     stopStreaming()
 
-    // Clear processing states
+    // 4. Clear ALL processing states
     setIsSeparateApisProcessing(false)
     setIsStreamingThinking(false)
+    setIsStreamingAnswer(false)
+    setIsRealTimeThinkingOpen(false)
     setCurrentThinkingTitle('')
     setStreamingThinkingContent('')
-  }, [chatMutation, enhancedChatMutation, thinkingMutation, streamlitChatMutation, stopStreaming])
+    setStreamingAnswerContent('')
+
+    // 5. Remove any streaming message and mark the last user message as cancelled
+    setMessages(prevMessages => {
+      const filteredMessages = prevMessages.filter(msg => !msg.isStreaming)
+
+      // Find the last user message and set cancelled flag
+      const lastUserMessageIndex = filteredMessages.findLastIndex(msg => msg.role === 'user')
+      if (lastUserMessageIndex !== -1) {
+        const lastUserMessage = filteredMessages[lastUserMessageIndex]
+        // Only mark as cancelled if not already marked
+        if (!lastUserMessage.cancelled) {
+          filteredMessages[lastUserMessageIndex] = {
+            ...lastUserMessage,
+            cancelled: true,
+          }
+        }
+      }
+
+      return filteredMessages
+    })
+
+    // 6. Clear streaming message ID
+    setStreamingMessageId(null)
+
+    // 7. Clear any pending related data
+    setPendingRelatedData([])
+    setAnswerComplete(false)
+    setRawDataComplete(false)
+    setAnswerCompleteData(null)
+  }, [chatMutation, enhancedChatMutation, thinkingMutation, streamlitChatMutation, stopStreaming, cancelCurrentQuery])
 
   // LEGACY: Helper function to format main response content with proper line breaks and formatting
   // REPLACED with MarkdownRenderer for proper markdown rendering
@@ -2288,18 +2336,29 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
   }, [parseResponse])
 
   // Custom user message component with professional styling
-  const UserMessageComponent = useCallback(({ message }: { message: Message }) => {
+  const UserMessageComponent = useCallback(({ message }: { message: Message & { cancelled?: boolean } }) => {
     return (
       <div className="flex justify-end mb-8">
         <div className="w-fit">
-          <div className="flex items-start justify-end gap-4">
-            <div className="w-fit">
-              <div className="bg-white rounded-xl px-4 py-3 border border-gray-200 shadow-sm">
-                <div className="text-gray-900 leading-relaxed font-medium text-base text-right">
-                  {message.content}
+          <div className="flex flex-col items-end gap-1.5">
+            <div className="flex items-start justify-end gap-4">
+              <div className="w-fit">
+                <div className="bg-white rounded-xl px-4 py-3 border border-gray-200 shadow-sm">
+                  <div className="text-gray-900 leading-relaxed font-medium text-base text-right">
+                    {message.content}
+                  </div>
                 </div>
               </div>
             </div>
+            {message.cancelled && (
+              <div className="flex items-center gap-1.5 px-1 text-xs text-gray-400">
+                <svg className="h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="m4.9 4.9 14.2 14.2"/>
+                </svg>
+                <span>Query cancelled</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

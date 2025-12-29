@@ -27,13 +27,17 @@ import { Route as AuthenticatedSubscriptionPlansIndexImport } from './routes/_au
 import { Route as AuthenticatedPromptBotIndexImport } from './routes/_authenticated/prompt-bot/index'
 import { Route as AuthenticatedSettingsDocumentsIndexImport } from './routes/_authenticated/settings/documents/index'
 import { Route as AuthenticatedSettingsCustomFieldsIndexImport } from './routes/_authenticated/settings/custom-fields/index'
+import { Route as AuthenticatedSettingsClassifierTemplatesIndexImport } from './routes/_authenticated/settings/classifier-templates/index'
 import { Route as AuthenticatedSubscriptionsTenantIdHistoryImport } from './routes/_authenticated/subscriptions/$tenantId.history'
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport } from './routes/_authenticated/subscription-plans/subscription-plan.create'
+import { Route as AuthenticatedSettingsClassifierTemplatesNewImport } from './routes/_authenticated/settings/classifier-templates/new'
 import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport } from './routes/_authenticated/subscription-plans/subscription-plan.$planId.edit'
 import { Route as AuthenticatedSettingsDocumentsDocumentIdMappingsImport } from './routes/_authenticated/settings/documents/$documentId.mappings'
+import { Route as AuthenticatedSettingsDocumentsDocumentIdMapColumnsImport } from './routes/_authenticated/settings/documents/$documentId.map-columns'
 import { Route as AuthenticatedSettingsDocumentsDocumentIdJobResultsImport } from './routes/_authenticated/settings/documents/$documentId.job-results'
 import { Route as AuthenticatedSettingsDocumentsDocumentIdClassifyImport } from './routes/_authenticated/settings/documents/$documentId.classify'
 import { Route as AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport } from './routes/_authenticated/settings/documents/$documentFieldId.values'
+import { Route as AuthenticatedSettingsClassifierTemplatesTemplateIdEditImport } from './routes/_authenticated/settings/classifier-templates/$templateId.edit'
 
 // Create Virtual Routes
 
@@ -170,6 +174,13 @@ const AuthenticatedSettingsCustomFieldsIndexRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
+const AuthenticatedSettingsClassifierTemplatesIndexRoute =
+  AuthenticatedSettingsClassifierTemplatesIndexImport.update({
+    id: '/settings/classifier-templates/',
+    path: '/settings/classifier-templates/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
 const AuthenticatedSubscriptionsTenantIdHistoryRoute =
   AuthenticatedSubscriptionsTenantIdHistoryImport.update({
     id: '/subscriptions/$tenantId/history',
@@ -184,6 +195,13 @@ const AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
+const AuthenticatedSettingsClassifierTemplatesNewRoute =
+  AuthenticatedSettingsClassifierTemplatesNewImport.update({
+    id: '/settings/classifier-templates/new',
+    path: '/settings/classifier-templates/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
 const AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute =
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport.update({
     id: '/subscription-plans/subscription-plan/$planId/edit',
@@ -195,6 +213,13 @@ const AuthenticatedSettingsDocumentsDocumentIdMappingsRoute =
   AuthenticatedSettingsDocumentsDocumentIdMappingsImport.update({
     id: '/settings/documents/$documentId/mappings',
     path: '/settings/documents/$documentId/mappings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
+const AuthenticatedSettingsDocumentsDocumentIdMapColumnsRoute =
+  AuthenticatedSettingsDocumentsDocumentIdMapColumnsImport.update({
+    id: '/settings/documents/$documentId/map-columns',
+    path: '/settings/documents/$documentId/map-columns',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -216,6 +241,13 @@ const AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute =
   AuthenticatedSettingsDocumentsDocumentFieldIdValuesImport.update({
     id: '/settings/documents/$documentFieldId/values',
     path: '/settings/documents/$documentFieldId/values',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
+const AuthenticatedSettingsClassifierTemplatesTemplateIdEditRoute =
+  AuthenticatedSettingsClassifierTemplatesTemplateIdEditImport.update({
+    id: '/settings/classifier-templates/$templateId/edit',
+    path: '/settings/classifier-templates/$templateId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -314,6 +346,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsersIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/settings/classifier-templates/new': {
+      id: '/_authenticated/settings/classifier-templates/new'
+      path: '/settings/classifier-templates/new'
+      fullPath: '/settings/classifier-templates/new'
+      preLoaderRoute: typeof AuthenticatedSettingsClassifierTemplatesNewImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/subscription-plans/subscription-plan/create': {
       id: '/_authenticated/subscription-plans/subscription-plan/create'
       path: '/subscription-plans/subscription-plan/create'
@@ -326,6 +365,13 @@ declare module '@tanstack/react-router' {
       path: '/subscriptions/$tenantId/history'
       fullPath: '/subscriptions/$tenantId/history'
       preLoaderRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/settings/classifier-templates/': {
+      id: '/_authenticated/settings/classifier-templates/'
+      path: '/settings/classifier-templates'
+      fullPath: '/settings/classifier-templates'
+      preLoaderRoute: typeof AuthenticatedSettingsClassifierTemplatesIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
     '/_authenticated/settings/custom-fields/': {
@@ -356,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyImport
       parentRoute: typeof AuthenticatedTenantSettingsRouteLazyImport
     }
+    '/_authenticated/settings/classifier-templates/$templateId/edit': {
+      id: '/_authenticated/settings/classifier-templates/$templateId/edit'
+      path: '/settings/classifier-templates/$templateId/edit'
+      fullPath: '/settings/classifier-templates/$templateId/edit'
+      preLoaderRoute: typeof AuthenticatedSettingsClassifierTemplatesTemplateIdEditImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/settings/documents/$documentFieldId/values': {
       id: '/_authenticated/settings/documents/$documentFieldId/values'
       path: '/settings/documents/$documentFieldId/values'
@@ -375,6 +428,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/documents/$documentId/job-results'
       fullPath: '/settings/documents/$documentId/job-results'
       preLoaderRoute: typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/settings/documents/$documentId/map-columns': {
+      id: '/_authenticated/settings/documents/$documentId/map-columns'
+      path: '/settings/documents/$documentId/map-columns'
+      fullPath: '/settings/documents/$documentId/map-columns'
+      preLoaderRoute: typeof AuthenticatedSettingsDocumentsDocumentIdMapColumnsImport
       parentRoute: typeof AuthenticatedRouteImport
     }
     '/_authenticated/settings/documents/$documentId/mappings': {
@@ -424,13 +484,17 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSubscriptionsIndexRoute: typeof AuthenticatedSubscriptionsIndexRoute
   AuthenticatedTenantsIndexRoute: typeof AuthenticatedTenantsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
+  AuthenticatedSettingsClassifierTemplatesNewRoute: typeof AuthenticatedSettingsClassifierTemplatesNewRoute
   AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
   AuthenticatedSubscriptionsTenantIdHistoryRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  AuthenticatedSettingsClassifierTemplatesIndexRoute: typeof AuthenticatedSettingsClassifierTemplatesIndexRoute
   AuthenticatedSettingsCustomFieldsIndexRoute: typeof AuthenticatedSettingsCustomFieldsIndexRoute
   AuthenticatedSettingsDocumentsIndexRoute: typeof AuthenticatedSettingsDocumentsIndexRoute
+  AuthenticatedSettingsClassifierTemplatesTemplateIdEditRoute: typeof AuthenticatedSettingsClassifierTemplatesTemplateIdEditRoute
   AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute: typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   AuthenticatedSettingsDocumentsDocumentIdClassifyRoute: typeof AuthenticatedSettingsDocumentsDocumentIdClassifyRoute
   AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute: typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute
+  AuthenticatedSettingsDocumentsDocumentIdMapColumnsRoute: typeof AuthenticatedSettingsDocumentsDocumentIdMapColumnsRoute
   AuthenticatedSettingsDocumentsDocumentIdMappingsRoute: typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -447,20 +511,28 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSubscriptionsIndexRoute: AuthenticatedSubscriptionsIndexRoute,
   AuthenticatedTenantsIndexRoute: AuthenticatedTenantsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
+  AuthenticatedSettingsClassifierTemplatesNewRoute:
+    AuthenticatedSettingsClassifierTemplatesNewRoute,
   AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute:
     AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute,
   AuthenticatedSubscriptionsTenantIdHistoryRoute:
     AuthenticatedSubscriptionsTenantIdHistoryRoute,
+  AuthenticatedSettingsClassifierTemplatesIndexRoute:
+    AuthenticatedSettingsClassifierTemplatesIndexRoute,
   AuthenticatedSettingsCustomFieldsIndexRoute:
     AuthenticatedSettingsCustomFieldsIndexRoute,
   AuthenticatedSettingsDocumentsIndexRoute:
     AuthenticatedSettingsDocumentsIndexRoute,
+  AuthenticatedSettingsClassifierTemplatesTemplateIdEditRoute:
+    AuthenticatedSettingsClassifierTemplatesTemplateIdEditRoute,
   AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute:
     AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute,
   AuthenticatedSettingsDocumentsDocumentIdClassifyRoute:
     AuthenticatedSettingsDocumentsDocumentIdClassifyRoute,
   AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute:
     AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute,
+  AuthenticatedSettingsDocumentsDocumentIdMapColumnsRoute:
+    AuthenticatedSettingsDocumentsDocumentIdMapColumnsRoute,
   AuthenticatedSettingsDocumentsDocumentIdMappingsRoute:
     AuthenticatedSettingsDocumentsDocumentIdMappingsRoute,
   AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute:
@@ -484,15 +556,19 @@ export interface FileRoutesByFullPath {
   '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/settings/classifier-templates/new': typeof AuthenticatedSettingsClassifierTemplatesNewRoute
   '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
   '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/settings/classifier-templates': typeof AuthenticatedSettingsClassifierTemplatesIndexRoute
   '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/settings/documents': typeof AuthenticatedSettingsDocumentsIndexRoute
   '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
   '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
+  '/settings/classifier-templates/$templateId/edit': typeof AuthenticatedSettingsClassifierTemplatesTemplateIdEditRoute
   '/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/settings/documents/$documentId/classify': typeof AuthenticatedSettingsDocumentsDocumentIdClassifyRoute
   '/settings/documents/$documentId/job-results': typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute
+  '/settings/documents/$documentId/map-columns': typeof AuthenticatedSettingsDocumentsDocumentIdMapColumnsRoute
   '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -510,15 +586,19 @@ export interface FileRoutesByTo {
   '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/settings/classifier-templates/new': typeof AuthenticatedSettingsClassifierTemplatesNewRoute
   '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
   '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/settings/classifier-templates': typeof AuthenticatedSettingsClassifierTemplatesIndexRoute
   '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/settings/documents': typeof AuthenticatedSettingsDocumentsIndexRoute
   '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
   '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
+  '/settings/classifier-templates/$templateId/edit': typeof AuthenticatedSettingsClassifierTemplatesTemplateIdEditRoute
   '/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/settings/documents/$documentId/classify': typeof AuthenticatedSettingsDocumentsDocumentIdClassifyRoute
   '/settings/documents/$documentId/job-results': typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute
+  '/settings/documents/$documentId/map-columns': typeof AuthenticatedSettingsDocumentsDocumentIdMapColumnsRoute
   '/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -538,15 +618,19 @@ export interface FileRoutesById {
   '/_authenticated/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
   '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
+  '/_authenticated/settings/classifier-templates/new': typeof AuthenticatedSettingsClassifierTemplatesNewRoute
   '/_authenticated/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
   '/_authenticated/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/_authenticated/settings/classifier-templates/': typeof AuthenticatedSettingsClassifierTemplatesIndexRoute
   '/_authenticated/settings/custom-fields/': typeof AuthenticatedSettingsCustomFieldsIndexRoute
   '/_authenticated/settings/documents/': typeof AuthenticatedSettingsDocumentsIndexRoute
   '/_authenticated/tenant-settings/classification-schemas/': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
   '/_authenticated/tenant-settings/llm-models/': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
+  '/_authenticated/settings/classifier-templates/$templateId/edit': typeof AuthenticatedSettingsClassifierTemplatesTemplateIdEditRoute
   '/_authenticated/settings/documents/$documentFieldId/values': typeof AuthenticatedSettingsDocumentsDocumentFieldIdValuesRoute
   '/_authenticated/settings/documents/$documentId/classify': typeof AuthenticatedSettingsDocumentsDocumentIdClassifyRoute
   '/_authenticated/settings/documents/$documentId/job-results': typeof AuthenticatedSettingsDocumentsDocumentIdJobResultsRoute
+  '/_authenticated/settings/documents/$documentId/map-columns': typeof AuthenticatedSettingsDocumentsDocumentIdMapColumnsRoute
   '/_authenticated/settings/documents/$documentId/mappings': typeof AuthenticatedSettingsDocumentsDocumentIdMappingsRoute
   '/_authenticated/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
@@ -567,15 +651,19 @@ export interface FileRouteTypes {
     | '/subscriptions'
     | '/tenants'
     | '/users'
+    | '/settings/classifier-templates/new'
     | '/subscription-plans/subscription-plan/create'
     | '/subscriptions/$tenantId/history'
+    | '/settings/classifier-templates'
     | '/settings/custom-fields'
     | '/settings/documents'
     | '/tenant-settings/classification-schemas'
     | '/tenant-settings/llm-models'
+    | '/settings/classifier-templates/$templateId/edit'
     | '/settings/documents/$documentFieldId/values'
     | '/settings/documents/$documentId/classify'
     | '/settings/documents/$documentId/job-results'
+    | '/settings/documents/$documentId/map-columns'
     | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -592,15 +680,19 @@ export interface FileRouteTypes {
     | '/subscriptions'
     | '/tenants'
     | '/users'
+    | '/settings/classifier-templates/new'
     | '/subscription-plans/subscription-plan/create'
     | '/subscriptions/$tenantId/history'
+    | '/settings/classifier-templates'
     | '/settings/custom-fields'
     | '/settings/documents'
     | '/tenant-settings/classification-schemas'
     | '/tenant-settings/llm-models'
+    | '/settings/classifier-templates/$templateId/edit'
     | '/settings/documents/$documentFieldId/values'
     | '/settings/documents/$documentId/classify'
     | '/settings/documents/$documentId/job-results'
+    | '/settings/documents/$documentId/map-columns'
     | '/settings/documents/$documentId/mappings'
     | '/subscription-plans/subscription-plan/$planId/edit'
   id:
@@ -618,15 +710,19 @@ export interface FileRouteTypes {
     | '/_authenticated/subscriptions/'
     | '/_authenticated/tenants/'
     | '/_authenticated/users/'
+    | '/_authenticated/settings/classifier-templates/new'
     | '/_authenticated/subscription-plans/subscription-plan/create'
     | '/_authenticated/subscriptions/$tenantId/history'
+    | '/_authenticated/settings/classifier-templates/'
     | '/_authenticated/settings/custom-fields/'
     | '/_authenticated/settings/documents/'
     | '/_authenticated/tenant-settings/classification-schemas/'
     | '/_authenticated/tenant-settings/llm-models/'
+    | '/_authenticated/settings/classifier-templates/$templateId/edit'
     | '/_authenticated/settings/documents/$documentFieldId/values'
     | '/_authenticated/settings/documents/$documentId/classify'
     | '/_authenticated/settings/documents/$documentId/job-results'
+    | '/_authenticated/settings/documents/$documentId/map-columns'
     | '/_authenticated/settings/documents/$documentId/mappings'
     | '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesById: FileRoutesById
@@ -674,13 +770,17 @@ export const routeTree = rootRoute
         "/_authenticated/subscriptions/",
         "/_authenticated/tenants/",
         "/_authenticated/users/",
+        "/_authenticated/settings/classifier-templates/new",
         "/_authenticated/subscription-plans/subscription-plan/create",
         "/_authenticated/subscriptions/$tenantId/history",
+        "/_authenticated/settings/classifier-templates/",
         "/_authenticated/settings/custom-fields/",
         "/_authenticated/settings/documents/",
+        "/_authenticated/settings/classifier-templates/$templateId/edit",
         "/_authenticated/settings/documents/$documentFieldId/values",
         "/_authenticated/settings/documents/$documentId/classify",
         "/_authenticated/settings/documents/$documentId/job-results",
+        "/_authenticated/settings/documents/$documentId/map-columns",
         "/_authenticated/settings/documents/$documentId/mappings",
         "/_authenticated/subscription-plans/subscription-plan/$planId/edit"
       ]
@@ -734,12 +834,20 @@ export const routeTree = rootRoute
       "filePath": "_authenticated/users/index.tsx",
       "parent": "/_authenticated"
     },
+    "/_authenticated/settings/classifier-templates/new": {
+      "filePath": "_authenticated/settings/classifier-templates/new.tsx",
+      "parent": "/_authenticated"
+    },
     "/_authenticated/subscription-plans/subscription-plan/create": {
       "filePath": "_authenticated/subscription-plans/subscription-plan.create.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/subscriptions/$tenantId/history": {
       "filePath": "_authenticated/subscriptions/$tenantId.history.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/settings/classifier-templates/": {
+      "filePath": "_authenticated/settings/classifier-templates/index.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/settings/custom-fields/": {
@@ -758,6 +866,10 @@ export const routeTree = rootRoute
       "filePath": "_authenticated/tenant-settings/llm-models/index.lazy.tsx",
       "parent": "/_authenticated/tenant-settings"
     },
+    "/_authenticated/settings/classifier-templates/$templateId/edit": {
+      "filePath": "_authenticated/settings/classifier-templates/$templateId.edit.tsx",
+      "parent": "/_authenticated"
+    },
     "/_authenticated/settings/documents/$documentFieldId/values": {
       "filePath": "_authenticated/settings/documents/$documentFieldId.values.tsx",
       "parent": "/_authenticated"
@@ -768,6 +880,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/settings/documents/$documentId/job-results": {
       "filePath": "_authenticated/settings/documents/$documentId.job-results.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/settings/documents/$documentId/map-columns": {
+      "filePath": "_authenticated/settings/documents/$documentId.map-columns.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/settings/documents/$documentId/mappings": {

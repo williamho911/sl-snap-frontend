@@ -325,10 +325,10 @@ export const ChatForm = forwardRef<HTMLFormElement, ChatFormProps>(
     }
 
     return (
-      <form 
-        ref={ref} 
-        onSubmit={onSubmit} 
-        className={cn(className, isPending && "pointer-events-none opacity-75")}
+      <form
+        ref={ref}
+        onSubmit={onSubmit}
+        className={cn(className, isPending && "opacity-75")}
       >
         {children({ files, setFiles })}
       </form>

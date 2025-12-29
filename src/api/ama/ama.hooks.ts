@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { amaApiService } from './ama.service'
 import {
@@ -146,30 +147,14 @@ export const useDatasetFiltersQuery = (datasetName: string, options?: any) => {
     queryFn: async () => {
       const result = await amaApiService.getDatasetFilters(datasetName)
 
-      // Filter datasets to show only those starting with "CN_C25_" or "HK_C25_"
-      if (result.datasets) {
-        result.datasets = result.datasets.filter(dataset =>
-          dataset.startsWith('CN_C25_') || dataset.startsWith('HK_C25_')
-        )
-      }
+      // Note: Removed restrictive dataset filtering to show all datasets from API
+      // Previously filtered to only CN_C25_* and HK_C25_* which excluded valid datasets
 
-      // Filter brands to show only specific allowed brands
-      if (result.brands) {
-        const allowedBrands = [
-          'HASE',
-          'HSBC',
-          'SC',
-          '渣打银行香港',
-          '香港恒生银行',
-          '香港汇丰银行'
-        ]
-        result.brands = result.brands.filter(brand =>
-          allowedBrands.includes(brand)
-        )
-      }
+      // Note: Removed restrictive brand filtering to show all brands from API
+      // Previously filtered to specific brands which excluded valid brand names like "SC or Standard Chartered"
 
       if (result.categories) {
-        const excludedCategories = ["Unsure", "None", "Irrelevant"];
+        const excludedCategories = ["None", "Irrelevant"];
         result.categories = [...result.categories.filter(category => !excludedCategories.includes(category))]
       }
 
@@ -218,10 +203,18 @@ export interface StreamlitStyleStreamingCallbacks {
   onAnswerChunk?: (content: string) => void
   onAnswerComplete?: (data: any) => void
   onRawDataComplete?: (rawData: any) => void  // New callback for raw table data
+  onCancelled?: () => void  // Called when query is cancelled
   onError?: (error: Error) => void
 }
 
 export const useStreamlitStyleStreaming = () => {
+  // Store current query_id for cancellation - using useRef to persist across renders
+  const currentQueryIdRef = useRef<string | null>(null)
+  // Store cleanup function to close stream when cancelling
+  const cleanupRef = useRef<() => void>(() => {})
+  // Flag to prevent callbacks after cancellation
+  const isCancelledRef = useRef(false)
+
   // Helper method to parse potentially malformed JSON in SSE events
   const parseStreamlitSSEEvent = (jsonStr: string): any => {
     try {
@@ -296,11 +289,27 @@ export const useStreamlitStyleStreaming = () => {
   const startStreaming = (request: ChatRequest, callbacks: StreamlitStyleStreamingCallbacks) => {
     let cleanup = () => { }
 
+    // Reset cancelled flag for new stream
+    isCancelledRef.current = false
+
     const startStream = async () => {
       try {
+        // Check if already cancelled before starting
+        if (isCancelledRef.current) return
+
         // Use the new Celery-based two-API approach (two-step process)
         const { query_id } = await amaApiService.askUsingCelery(request)
+
+        // Check if cancelled during API call
+        if (isCancelledRef.current) return
+
+        // Store query_id for potential cancellation
+        currentQueryIdRef.current = query_id
+
         const response = await amaApiService.streamCeleryResults(query_id)
+
+        // Check if cancelled during stream setup
+        if (isCancelledRef.current) return
 
         if (!response.body) {
           callbacks.onError?.('No response body available')
@@ -314,14 +323,25 @@ export const useStreamlitStyleStreaming = () => {
           reader.cancel()
           reader.releaseLock()
         }
+        // Store cleanup for external cancellation
+        cleanupRef.current = cleanup
 
         const processStream = async () => {
           let buffer = '' // Buffer for incomplete JSON
 
           try {
             while (true) {
+              // Check if cancelled before each read
+              if (isCancelledRef.current) {
+                console.log('🛑 Stream cancelled, stopping processing')
+                return
+              }
+
               const { done, value } = await reader.read()
               if (done) break
+
+              // Check if cancelled after read
+              if (isCancelledRef.current) return
 
               // Decode the chunk and add to buffer
               const chunk = decoder.decode(value, { stream: true })
@@ -333,6 +353,9 @@ export const useStreamlitStyleStreaming = () => {
               buffer = lines.pop() || ''
 
               for (const line of lines) {
+                // Check if cancelled before processing each line
+                if (isCancelledRef.current) return
+
                 if (line.trim() === '') continue
                 if (!line.startsWith('data: ')) continue
 
@@ -342,13 +365,16 @@ export const useStreamlitStyleStreaming = () => {
                 try {
                   const eventData = parseStreamlitSSEEvent(jsonStr)
 
+                  // Helper to check if cancelled before each callback
+                  const isCancelled = () => isCancelledRef.current
+
                   switch (eventData.type) {
                     case 'thinking_start':
-                      callbacks.onThinkingStart?.(eventData.content || eventData.message || 'Starting analysis...')
+                      if (!isCancelled()) callbacks.onThinkingStart?.(eventData.content || eventData.message || 'Starting analysis...')
                       break
 
                     case 'segment_progress':
-                      callbacks.onSegmentProgress?.(
+                      if (!isCancelled()) callbacks.onSegmentProgress?.(
                         eventData.progress || 0,
                         eventData.total || 0,
                         eventData.content || eventData.message || `Processing segment ${eventData.progress}/${eventData.total}`
@@ -356,35 +382,34 @@ export const useStreamlitStyleStreaming = () => {
                       break
 
                     case 'status':
-                      // Map status events to thinking updates
-                      callbacks.onThinkingUpdate?.(eventData.content || eventData.message || 'Processing...')
+                      if (!isCancelled()) callbacks.onThinkingUpdate?.(eventData.content || eventData.message || 'Processing...')
                       break
 
                     case 'thinking_update':
-                      callbacks.onThinkingUpdate?.(eventData.content || eventData.message || 'Processing...')
+                      if (!isCancelled()) callbacks.onThinkingUpdate?.(eventData.content || eventData.message || 'Processing...')
                       break
 
                     case 'thinking_complete':
-                      callbacks.onThinkingComplete?.()
+                      if (!isCancelled()) callbacks.onThinkingComplete?.()
                       break
 
                     case 'analysis_complete':
-                      callbacks.onAnalysisComplete?.(eventData.content || eventData.message || 'Analysis complete')
+                      if (!isCancelled()) callbacks.onAnalysisComplete?.(eventData.content || eventData.message || 'Analysis complete')
                       break
 
                     case 'answer_start':
-                      callbacks.onAnswerStart?.()
+                      if (!isCancelled()) callbacks.onAnswerStart?.()
                       break
 
                     case 'answer_chunk':
-                      // Handle both old format (content) and new format with chunk_index
-                      callbacks.onAnswerChunk?.(eventData.content || '')
+                      if (!isCancelled()) callbacks.onAnswerChunk?.(eventData.content || '')
                       break
 
                     case 'raw_data_chunk':
                       break
 
                     case 'raw_data_complete':
+                      if (isCancelled()) break
                       // Backend sends raw data in the content field as JSON string
                       if (eventData.content) {
                         try {
@@ -418,13 +443,11 @@ export const useStreamlitStyleStreaming = () => {
                         } catch (e) {
                           console.error('❌ Failed to parse raw_data_complete:', e)
                         }
-                      } else {
-                        //console.log('⚠️ raw_data_complete event has no content field')
                       }
                       break
 
                     case 'complete':
-                      // End the stream
+                      if (isCancelled()) return
                       callbacks.onAnswerComplete?.({
                         main_text: eventData.content || 'Analysis completed successfully',
                         _complete: true
@@ -432,7 +455,7 @@ export const useStreamlitStyleStreaming = () => {
                       return // End streaming
 
                     case 'stream_end':
-                      // Handle stream_end the same way as complete
+                      if (isCancelled()) return
                       callbacks.onAnswerComplete?.({
                         main_text: eventData.content || 'Stream completed',
                         _stream_end: true
@@ -448,6 +471,12 @@ export const useStreamlitStyleStreaming = () => {
                           _legacy_complete: true
                         })
                       }
+                      return // End streaming
+
+                    case 'cancelled':
+                      // Query was cancelled by user
+                      callbacks.onCancelled?.()
+                      currentQueryIdRef.current = null
                       return // End streaming
 
                     case 'error':
@@ -498,7 +527,32 @@ export const useStreamlitStyleStreaming = () => {
     return cleanup
   }
 
-  return { startStreaming }
+  // Cancel the current query
+  const cancelCurrentQuery = () => {
+    console.log('🛑 Cancelling current query...')
+
+    // 1. Set cancelled flag FIRST to stop all callbacks
+    isCancelledRef.current = true
+
+    // 2. Close the stream reader to stop receiving data
+    try {
+      cleanupRef.current()
+      cleanupRef.current = () => {}
+    } catch (e) {
+      // Ignore cleanup errors
+    }
+
+    // 3. Call the cancel API to stop backend processing (fire and forget)
+    const queryId = currentQueryIdRef.current
+    if (queryId) {
+      amaApiService.cancelQuery(queryId)
+        .then(() => console.log('✅ Backend query cancelled'))
+        .catch(error => console.error('Failed to cancel query:', error))
+      currentQueryIdRef.current = null
+    }
+  }
+
+  return { startStreaming, cancelCurrentQuery, getCurrentQueryId: () => currentQueryIdRef.current }
 }
 
 // Streaming Thinking Hook

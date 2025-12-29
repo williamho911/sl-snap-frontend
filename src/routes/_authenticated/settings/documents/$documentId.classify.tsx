@@ -20,7 +20,7 @@ import {
   FormMessage,
   FormDescription,
 } from '@/components/ui/form'
-import { Plus, Trash2, Save, FileText, Upload } from 'lucide-react'
+import { Save, FileText, Upload, BarChart3, Tag, Package, Info, Search, Trash2 } from 'lucide-react'
 import { 
   useClassifierTemplatesQuery, 
   useCreateClassifierTemplateMutation,
@@ -44,6 +44,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { ClassifierConfigSection } from '@/features/app/settings/classifier-template/components/classifier-config-section'
 
 const sentimentSchema = z.object({
   name: z.string().min(1, 'Sentiment name is required'),
@@ -112,36 +113,39 @@ function RouteComponent() {
   const [templateDescription, setTemplateDescription] = useState('')
   const [useTemplateDirectly, setUseTemplateDirectly] = useState(false)
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null)
+  const [templateSearchQuery, setTemplateSearchQuery] = useState('')
 
   const form = useForm<ClassifierFormData>({
     resolver: zodResolver(classifierFormSchema),
     defaultValues: {
       datasetIdentifier: '',
-      sentiments: [{ name: 'Positive', description: '' }],
-      categories: [{ name: 'Product Related Discussion', description: '' }],
-      products: [{ name: 'Credit Card', description: '' }],
+      sentiments: [],
+      categories: [],
+      products: [],
     },
   })
 
   const createClassifierMutation = useCreateDocumentClassifierMutation({
     onSuccess: (result: any) => {
       console.log('🎉 Classifier creation successful:', result)
-      
+
       // Invalidate document list query to refresh the status
       queryClient.invalidateQueries({ queryKey: [GET_PAGINATED_DOCUMENT_QUERY_KEY] })
-      
+
       // Enhanced success message with task ID from backend response
       const taskId = result?.taskId || result?.classificationJob?.job_id || result?.classificationJob?.task_id
-      const successMessage = taskId 
+      const successMessage = taskId
         ? `Classification job queued successfully! Task ID: ${taskId}`
         : 'Document classifier created and classification job has been queued!'
-      
+
       toast({
         title: 'Success',
         description: successMessage,
         variant: 'default',
       })
-      router.history.back()
+
+      // Redirect to job results page
+      router.navigate({ to: `/settings/documents/${data.documentId}/job-results` })
     },
     onError: (error: any) => {
       console.error('❌ Classifier creation failed:', error)
@@ -156,6 +160,16 @@ function RouteComponent() {
 
   // Template hooks
   const { data: templates = [], refetch: refetchTemplates } = useClassifierTemplatesQuery({ includePublic: true })
+
+  // Filter templates based on search query
+  const filteredTemplates = templates.filter((template) => {
+    if (!templateSearchQuery.trim()) return true
+    const query = templateSearchQuery.toLowerCase()
+    return (
+      template.templateName.toLowerCase().includes(query) ||
+      (template.description?.toLowerCase().includes(query) ?? false)
+    )
+  })
 
   const saveTemplateMutation = useCreateClassifierTemplateMutation({
     onSuccess: () => {
@@ -397,41 +411,6 @@ function RouteComponent() {
     createClassifierMutation.mutate(classifierPayload)
   }
 
-  const addSentiment = () => {
-    const currentSentiments = form.getValues('sentiments')
-    form.setValue('sentiments', [...currentSentiments, { name: '', description: '' }])
-  }
-
-  const removeSentiment = (index: number) => {
-    const currentSentiments = form.getValues('sentiments')
-    if (currentSentiments.length > 1) {
-      form.setValue('sentiments', currentSentiments.filter((_, i) => i !== index))
-    }
-  }
-
-  const addCategory = () => {
-    const currentCategories = form.getValues('categories')
-    form.setValue('categories', [...currentCategories, { name: '', description: '' }])
-  }
-
-  const removeCategory = (index: number) => {
-    const currentCategories = form.getValues('categories')
-    if (currentCategories.length > 1) {
-      form.setValue('categories', currentCategories.filter((_, i) => i !== index))
-    }
-  }
-
-  const addProduct = () => {
-    const currentProducts = form.getValues('products')
-    form.setValue('products', [...currentProducts, { name: '', description: '' }])
-  }
-
-  const removeProduct = (index: number) => {
-    const currentProducts = form.getValues('products')
-    if (currentProducts.length > 1) {
-      form.setValue('products', currentProducts.filter((_, i) => i !== index))
-    }
-  }
   
   return (
     <div className="container mx-auto py-8">
@@ -463,60 +442,128 @@ function RouteComponent() {
           
           {/* Template Actions */}
           <div className="flex gap-2">
-            <Dialog open={loadTemplateDialogOpen} onOpenChange={setLoadTemplateDialogOpen}>
+            <Dialog open={loadTemplateDialogOpen} onOpenChange={(open) => {
+              setLoadTemplateDialogOpen(open)
+              if (!open) setTemplateSearchQuery('') // Clear search when closing
+            }}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="flex items-center gap-2">
                   <Upload className="w-4 h-4" />
                   Load Template
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                  <DialogTitle>Load Classifier Template</DialogTitle>
-                  <DialogDescription>
-                    Choose a saved template to load its configuration into the form.
+              <DialogContent className="sm:max-w-[600px] max-h-[75vh] overflow-hidden flex flex-col">
+                <DialogHeader className="pb-3">
+                  <DialogTitle className="text-lg font-semibold flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-primary-600" />
+                    Load Template
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-gray-600">
+                    Choose a saved template to load its configuration.
                   </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
+
+                {/* Search Input */}
+                {templates.length > 0 && (
+                  <div className="relative mb-3">
+                    <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                    <Input
+                      placeholder="Search templates..."
+                      value={templateSearchQuery}
+                      onChange={(e) => setTemplateSearchQuery(e.target.value)}
+                      className="pl-8 pr-3 h-9 text-sm"
+                    />
+                  </div>
+                )}
+
+                <div className="flex-1 overflow-y-auto py-2 pr-1 min-h-[300px]">
                   {templates.length === 0 ? (
-                    <p className="text-center text-gray-500 py-8">
-                      No templates found. Create your first template by configuring classifiers and saving.
-                    </p>
+                    <div className="flex flex-col items-center justify-center h-full text-center">
+                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                        <FileText className="w-6 h-6 text-gray-400" />
+                      </div>
+                      <h3 className="text-sm font-medium text-gray-900 mb-1">No templates found</h3>
+                      <p className="text-xs text-gray-500 max-w-sm">
+                        Create your first template by configuring classifiers and saving them.
+                      </p>
+                    </div>
+                  ) : filteredTemplates.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-center">
+                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                        <Search className="w-6 h-6 text-gray-400" />
+                      </div>
+                      <h3 className="text-sm font-medium text-gray-900 mb-1">No templates match your search</h3>
+                      <p className="text-xs text-gray-500 max-w-sm">
+                        Try adjusting your search query.
+                      </p>
+                    </div>
                   ) : (
                     <div className="space-y-2">
-                      {templates.map((template) => (
+                      {filteredTemplates.map((template) => (
                         <div
                           key={template.id}
-                          className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50"
+                          className="group relative bg-white border border-gray-200 rounded-lg p-3 hover:border-primary-300 hover:shadow-sm transition-all duration-200"
                         >
-                          <div className="flex-1">
-                            <h4 className="font-medium text-sm">{template.templateName}</h4>
-                            {template.description && (
-                              <p className="text-xs text-gray-500 mt-1">{template.description}</p>
-                            )}
-                            <div className="flex gap-4 text-xs text-gray-400 mt-2">
-                              <span>Sentiments: {template.sentimentConfig.length}</span>
-                              <span>Categories: {template.categoryConfig.length}</span>
-                              <span>Products: {template.productConfig.length}</span>
+                          {/* Header with template name and action buttons */}
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex-1 min-w-0 pr-3">
+                              <h4 className="font-medium text-sm text-gray-900 truncate">
+                                {template.templateName}
+                              </h4>
+                              {template.description && (
+                                <div className="flex items-start gap-1 mt-0.5">
+                                  <Info className="w-3 h-3 text-gray-400 mt-0.5 flex-shrink-0" />
+                                  <p className="text-xs text-gray-600 line-clamp-1">
+                                    {template.description}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex gap-1.5 flex-shrink-0">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => loadTemplate(template)}
+                                disabled={saveTemplateMutation.isPending}
+                                className="h-7 text-xs px-2"
+                              >
+                                Load
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => deleteTemplate(template.id)}
+                                disabled={deleteTemplateMutation.isPending}
+                                className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
                             </div>
                           </div>
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              onClick={() => loadTemplate(template)}
-                              disabled={saveTemplateMutation.isPending}
-                            >
-                              Load
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => deleteTemplate(template.id)}
-                              disabled={deleteTemplateMutation.isPending}
-                              className="text-red-600 hover:text-red-700"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
+
+                          {/* Configuration counts with icons */}
+                          <div className="flex items-center gap-3 pt-2 border-t border-gray-100">
+                            <div className="flex items-center gap-1 text-xs">
+                              <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
+                                <BarChart3 className="w-3 h-3 text-gray-600" />
+                              </div>
+                              <span className="font-medium text-gray-900">{template.sentimentConfig.length}</span>
+                              <span className="text-gray-500">Sentiments</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-xs">
+                              <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
+                                <Tag className="w-3 h-3 text-gray-600" />
+                              </div>
+                              <span className="font-medium text-gray-900">{template.categoryConfig.length}</span>
+                              <span className="text-gray-500">Categories</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-xs">
+                              <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
+                                <Package className="w-3 h-3 text-gray-600" />
+                              </div>
+                              <span className="font-medium text-gray-900">{template.productConfig.length}</span>
+                              <span className="text-gray-500">Products</span>
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -607,258 +654,32 @@ function RouteComponent() {
               )}
             />
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <FormLabel className="text-base font-medium">Sentiment Configuration <span className="text-red-500">*</span></FormLabel>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addSentiment}
-                  className="flex items-center gap-2"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add Sentiment
-                </Button>
-              </div>
-              <FormDescription>
-                Define sentiments for classification. Each will be automatically numbered (1, 2, 3...).
-              </FormDescription>
-              {form.formState.errors.sentiments && (
-                <p className="text-sm text-red-600">{form.formState.errors.sentiments.message}</p>
-              )}
-              
-              <div className="space-y-4">
-                {form.watch('sentiments').map((sentiment, index) => (
-                  <div key={index} className="border border-gray-200 rounded-lg p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <h4 className="font-medium text-gray-900">Sentiment #{index + 1}</h4>
-                      </div>
-                      {form.watch('sentiments').length > 1 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeSentiment(index)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
-                    </div>
-                    
-                    <FormField
-                      control={form.control}
-                      name={`sentiments.${index}.name`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">Sentiment Name <span className="text-red-500">*</span></FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="e.g., Positive"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={form.control}
-                      name={`sentiments.${index}.description`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">Sentiment Description <span className="text-red-500">*</span></FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Enter detailed description for this sentiment..."
-                              className="min-h-[100px] resize-none"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormDescription className="text-xs">
-                            Provide specific criteria and examples for this sentiment.
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
+            <ClassifierConfigSection
+              title="Sentiment Configuration"
+              description="Define sentiments for classification"
+              fieldName="sentiments"
+              items={form.watch('sentiments')}
+              form={form}
+              error={form.formState.errors.sentiments?.message}
+            />
 
-            <hr className="border-gray-300" />
+            <ClassifierConfigSection
+              title="Category Configuration"
+              description="Define categories for classification"
+              fieldName="categories"
+              items={form.watch('categories')}
+              form={form}
+              error={form.formState.errors.categories?.message}
+            />
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <FormLabel className="text-base font-medium">Category Configuration <span className="text-red-500">*</span></FormLabel>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addCategory}
-                  className="flex items-center gap-2"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add Category
-                </Button>
-              </div>
-              <FormDescription>
-                Define categories for classification. Each will be automatically numbered (1, 2, 3...).
-              </FormDescription>
-              {form.formState.errors.categories && (
-                <p className="text-sm text-red-600">{form.formState.errors.categories.message}</p>
-              )}
-              
-              <div className="space-y-4">
-                {form.watch('categories').map((category, index) => (
-                  <div key={index} className="border border-gray-200 rounded-lg p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <h4 className="font-medium text-gray-900">Category #{index + 1}</h4>
-                      </div>
-                      {form.watch('categories').length > 1 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeCategory(index)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
-                    </div>
-                    
-                    <FormField
-                      control={form.control}
-                      name={`categories.${index}.name`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">Category Name <span className="text-red-500">*</span></FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="e.g., Product Related Discussion"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={form.control}
-                      name={`categories.${index}.description`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">Category Description <span className="text-red-500">*</span></FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Enter detailed description for this category..."
-                              className="min-h-[100px] resize-none"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormDescription className="text-xs">
-                            Provide specific criteria and examples. You can use {'{brand_name}'} as a placeholder.
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <hr className="border-gray-300" />
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <FormLabel className="text-base font-medium">Product Configuration <span className="text-red-500">*</span></FormLabel>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addProduct}
-                  className="flex items-center gap-2"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add Product
-                </Button>
-              </div>
-              <FormDescription>
-                Define products for classification. Each will be automatically numbered (1, 2, 3...).
-              </FormDescription>
-              {form.formState.errors.products && (
-                <p className="text-sm text-red-600">{form.formState.errors.products.message}</p>
-              )}
-              
-              <div className="space-y-4">
-                {form.watch('products').map((product, index) => (
-                  <div key={index} className="border border-gray-200 rounded-lg p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <h4 className="font-medium text-gray-900">Product #{index + 1}</h4>
-                      </div>
-                      {form.watch('products').length > 1 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeProduct(index)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
-                    </div>
-                    
-                    <FormField
-                      control={form.control}
-                      name={`products.${index}.name`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">Product Name <span className="text-red-500">*</span></FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="e.g., Credit Card"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={form.control}
-                      name={`products.${index}.description`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">Product Description <span className="text-red-500">*</span></FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Enter detailed description for this product..."
-                              className="min-h-[100px] resize-none"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormDescription className="text-xs">
-                            Provide specific criteria and examples for this product.
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
+            <ClassifierConfigSection
+              title="Product Configuration"
+              description="Define products for classification"
+              fieldName="products"
+              items={form.watch('products')}
+              form={form}
+              error={form.formState.errors.products?.message}
+            />
             
             <div className="flex justify-end gap-3 pt-4">
               <Button 

@@ -7,6 +7,15 @@ import {
 import { TApiServiceError } from '@/api/apiService.ts'
 import { documentService } from '@/api/document/document.service.ts'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
+import {
+  PreviewMappingRequest,
+  PreviewMappingResponse,
+  ConfirmMappingRequest,
+  ConfirmMappingResponse,
+  GetMappingResponse,
+  FieldInfoResponse,
+  InvalidRecordsResponse,
+} from './document.types'
 
 export const GET_PAGINATED_DOCUMENT_QUERY_KEY = 'paginated-documents'
 export const GET_DOCUMENT_MAPPINGS_QUERY_KEY = 'documents-mappings'
@@ -14,6 +23,9 @@ export const GET_PAGINATED_DOCUMENT_FIELD_VALUE_QUERY_KEY =
   'paginated-document-field-values'
 export const GET_DOCUMENT_WITH_CLASSIFICATION_QUERY_KEY = 'document-with-classification'
 export const GET_CLASSIFIER_JOB_RESULTS_QUERY_KEY = 'classifier-job-results'
+export const GET_COLUMN_MAPPING_QUERY_KEY = 'column-mapping'
+export const GET_COLUMN_MAPPING_FIELD_INFO_QUERY_KEY = 'column-mapping-field-info'
+export const GET_INVALID_RECORDS_QUERY_KEY = 'invalid-records'
 
 export type TCreateDocumentMutationOptions = UseMutationOptions<
   void,
@@ -170,6 +182,81 @@ export const useClassifierJobResultsQuery = (
   return useQuery({
     queryKey: [GET_CLASSIFIER_JOB_RESULTS_QUERY_KEY, documentId],
     queryFn: () => documentService.getClassifierJobResults(documentId),
+    ...options,
+  })
+}
+
+// ============================================================================
+// COLUMN MAPPING HOOKS
+// ============================================================================
+
+export const usePreviewMappingMutation = (
+  options?: UseMutationOptions<PreviewMappingResponse, TApiServiceError, PreviewMappingRequest>
+) => {
+  return useMutation({
+    mutationFn: (payload: PreviewMappingRequest) => documentService.getPreviewMapping(payload),
+    ...options,
+  })
+}
+
+export const useConfirmColumnMappingMutation = (
+  options?: UseMutationOptions<[TApiServiceError | null, ConfirmMappingResponse | null], TApiServiceError, ConfirmMappingRequest>
+) => {
+  return useMutation({
+    mutationFn: (payload: ConfirmMappingRequest) => documentService.confirmColumnMapping(payload),
+    ...options,
+  })
+}
+
+export const useColumnMappingQuery = (
+  documentId: string,
+  options?: Omit<
+    UseQueryOptions<GetMappingResponse, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: [GET_COLUMN_MAPPING_QUERY_KEY, documentId],
+    queryFn: () => documentService.getColumnMapping(documentId),
+    ...options,
+  })
+}
+
+export const useDeleteColumnMappingMutation = (
+  options?: UseMutationOptions<[TApiServiceError | null, { success: boolean; deleted_count: number; message: string } | null], TApiServiceError, string>
+) => {
+  return useMutation({
+    mutationFn: (documentId: string) => documentService.deleteColumnMapping(documentId),
+    ...options,
+  })
+}
+
+export const useColumnMappingFieldInfoQuery = (
+  options?: Omit<
+    UseQueryOptions<FieldInfoResponse, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: [GET_COLUMN_MAPPING_FIELD_INFO_QUERY_KEY],
+    queryFn: () => documentService.getColumnMappingFieldInfo(),
+    ...options,
+  })
+}
+
+export const useInvalidRecordsQuery = (
+  documentId: string,
+  limit: number = 100,
+  offset: number = 0,
+  options?: Omit<
+    UseQueryOptions<InvalidRecordsResponse, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: [GET_INVALID_RECORDS_QUERY_KEY, documentId, limit, offset],
+    queryFn: () => documentService.getInvalidRecords(documentId, limit, offset),
+    enabled: !!documentId,
     ...options,
   })
 }
