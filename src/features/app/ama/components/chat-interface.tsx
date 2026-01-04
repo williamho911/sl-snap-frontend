@@ -779,28 +779,13 @@ export function ChatInterface({
   const brandOptions = useMemo(() => {
     if (!datasetFilters?.brands) return []
 
-    let filteredBrands = datasetFilters.brands
-
-    // Apply cascaded filtering based on selected datasets
-    if (selectedDatasets && selectedDatasets.length > 0) {
-      const hasHKDataset = selectedDatasets.some((dataset: string) => dataset.startsWith('HK_C25_'))
-      const hasCNDataset = selectedDatasets.some((dataset: string) => dataset.startsWith('CN_C25_'))
-
-      if (hasHKDataset && !hasCNDataset) {
-        // Only HK datasets selected -> show only HK brands
-        const hkBrands = ['HASE', 'HSBC', 'SC']
-        filteredBrands = datasetFilters.brands.filter(brand => hkBrands.includes(brand))
-      } else if (hasCNDataset && !hasHKDataset) {
-        // Only CN datasets selected -> show only CN brands
-        const cnBrands = ['渣打银行香港', '香港恒生银行', '香港汇丰银行']
-        filteredBrands = datasetFilters.brands.filter(brand => cnBrands.includes(brand))
-      }
-    }
+    // Use brands directly from API response
+    const availableBrands = datasetFilters.brands
 
     // Auto-deselect any selected brands that are no longer available
     if (selectedBrands && selectedBrands.length > 0) {
       const validSelectedBrands = selectedBrands.filter(brand =>
-        filteredBrands.includes(brand)
+        availableBrands.includes(brand)
       )
 
       // If some brands were filtered out, update the selection
@@ -813,11 +798,11 @@ export function ChatInterface({
       }
     }
 
-    return filteredBrands.map(brand => ({
+    return availableBrands.map(brand => ({
       label: brand,
       value: brand
     }))
-  }, [datasetFilters?.brands, selectedDatasets, selectedBrands, setSelectedBrands])
+  }, [datasetFilters?.brands, selectedBrands, setSelectedBrands])
 
   const datasetOptions = useMemo(() => {
     if (datasetFilters?.datasets) {
