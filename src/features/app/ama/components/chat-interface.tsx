@@ -2977,8 +2977,14 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 onClick={handleApplyFilters}
                 disabled={isApplyingFilters || !hasFilterChanges || isProcessing || filtersLoading}
               >
-                {isApplyingFilters && <Loader2 className="h-4 w-4 animate-spin" />}
-                {isApplyingFilters ? 'Applying...' : 'Update Filters'}
+                {isApplyingFilters ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Applying...</span>
+                  </span>
+                ) : (
+                  'Update Filters'
+                )}
               </Button>
             </div>
           </div>
