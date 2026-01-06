@@ -25,7 +25,7 @@ import { Separator } from '@/components/ui/separator'
  * Uses class-variance-authority (cva) to define different styles based on "variant" prop.
  */
 const multiSelectVariants = cva(
-  process.env.NODE_ENV === 'development' 
+  process.env.NODE_ENV === 'development'
     ? 'mx-1 my-0.5' // Reduced margins for better space utilization
     : 'mx-1 my-0.5 transition ease-in-out delay-150 hover:-translate-y-1 hover:scale-110 duration-300',
   {
@@ -132,13 +132,13 @@ export const MultiSelect = React.memo(React.forwardRef<
     const [searchValue, setSearchValue] = React.useState('')
 
     // 🚀 Performance: Memoize options lookup map for O(1) access
-    const optionsMap = React.useMemo(() => 
-      new Map(options.map(opt => [opt.value, opt])), 
+    const optionsMap = React.useMemo(() =>
+      new Map(options.map(opt => [opt.value, opt])),
       [options]
     )
 
     // 🚀 Performance: Memoize selected options for rendering
-    const selectedOptionsForDisplay = React.useMemo(() => 
+    const selectedOptionsForDisplay = React.useMemo(() =>
       selectedValues.slice(0, maxCount).map(value => optionsMap.get(value)).filter((option): option is NonNullable<typeof option> => Boolean(option)),
       [selectedValues, maxCount, optionsMap]
     )
