@@ -85,7 +85,8 @@ export function ChatInterface({
     timeRange: 'all-time',
     dateRange: undefined as DateRange | undefined,
     selectedAnswerStyle: 'Standard',
-    selectedWorkerOption: 'Default x10'
+    selectedWorkerOption: 'Default x10',
+    selectedModel: AmaModelProvider.GEMINI25PRO
   }), [])
 
   const [appliedFilters, setAppliedFilters] = useState(getInitialFilters)
@@ -103,6 +104,7 @@ export function ChatInterface({
   const dateRange = appliedFilters.dateRange
   const selectedAnswerStyle = appliedFilters.selectedAnswerStyle
   const selectedWorkerOption = appliedFilters.selectedWorkerOption
+  const selectedModel = appliedFilters.selectedModel
 
   // Draft values (used for UI controls)
   const draftSelectedSentiments = draftFilters.selectedSentiments
@@ -113,6 +115,7 @@ export function ChatInterface({
   const draftDateRange = draftFilters.dateRange
   const draftSelectedAnswerStyle = draftFilters.selectedAnswerStyle
   const draftSelectedWorkerOption = draftFilters.selectedWorkerOption
+  const draftSelectedModel = draftFilters.selectedModel
 
   // Helper functions to update individual draft filter values
   const setSelectedSentiments = useCallback((value: string[]) => {
@@ -147,6 +150,10 @@ export function ChatInterface({
     setDraftFilters(prev => ({ ...prev, selectedWorkerOption: value }))
   }, [])
 
+  const setSelectedModel = useCallback((value: AmaModelProvider) => {
+    setDraftFilters(prev => ({ ...prev, selectedModel: value }))
+  }, [])
+
   const hasFilterChanges = useMemo(() => {
     const normalizeFilters = (input: typeof appliedFilters) => ({
       ...input,
@@ -161,6 +168,7 @@ export function ChatInterface({
             to: input.dateRange.to ? input.dateRange.to.getTime() : null,
           }
         : null,
+      selectedModel: input.selectedModel,
     })
 
     return JSON.stringify(normalizeFilters(appliedFilters)) !== JSON.stringify(normalizeFilters(draftFilters))
@@ -329,11 +337,16 @@ export function ChatInterface({
   }, [answerComplete, rawDataComplete, finalizeStreamingMessage])
 
   const [chatSettings, setChatSettings] = useState({
-    model,
+    model: selectedModel,
     responseFormat,
     classificationSchemaIds,
     documentIds
   })
+
+  // Sync chatSettings.model with applied selectedModel
+  useEffect(() => {
+    setChatSettings(prev => ({ ...prev, model: selectedModel }))
+  }, [selectedModel])
 
   const chatMutation = useChatMutation()
   const enhancedChatMutation = useEnhancedChatMutation()
@@ -2684,8 +2697,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
             <div className="space-y-3">
               <label className="text-sm font-medium text-foreground">AI Model</label>
               <CustomSelect
-                value={chatSettings.model}
-                onValueChange={(value) => setChatSettings(prev => ({ ...prev, model: value as AmaModelProvider }))}
+                value={draftSelectedModel}
+                onValueChange={(value) => setSelectedModel(value as AmaModelProvider)}
                 options={modelsData.data}
                 placeholder="Select AI model"
                 disabled={modelsLoading || chatMutation.isPending || enhancedChatMutation.isPending}
