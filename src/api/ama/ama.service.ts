@@ -107,8 +107,7 @@ class AmaApiService extends ApiService {
       dataset: filters.dataset || '2025-05-07 Data',
       filters: {
         timeRange: filters.timeRange || 'all-time',
-        startDate: filters.dateRange?.from || null,
-        endDate: filters.dateRange?.to || null,
+        dateRange: filters.dateRange,
         sentiments: filters.sentiments || [],
         categories: filters.categories || [],
         products: filters.products || [],
