@@ -20,7 +20,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table'
-import { ArrowLeft, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Loader2 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 
 const getStatusIcon = (status: string) => {
@@ -344,10 +344,30 @@ function RouteComponent() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div>
-            <label className="text-sm font-medium text-gray-700">Task ID</label>
-            <p className="text-sm font-semibold text-gray-900 mt-1 font-mono break-all">
-              {classifier?.taskId || 'N/A'}
-            </p>
+            <label className="text-sm font-medium text-gray-700">Task Status</label>
+            <div className="mt-1">
+              {['pending', 'processing', 'running', 'progress', 'started'].includes(job?.status?.toLowerCase()) ? (
+                <div className="flex items-center space-x-2">
+                  <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
+                  <span className="text-sm font-semibold text-orange-600">Processing...</span>
+                </div>
+              ) : ['completed', 'success'].includes(job?.status?.toLowerCase()) ? (
+                <div className="flex items-center space-x-2">
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                  <span className="text-sm font-semibold text-green-600">Completed</span>
+                </div>
+              ) : ['failed', 'error', 'failure'].includes(job?.status?.toLowerCase()) ? (
+                <div className="flex items-center space-x-2">
+                  <XCircle className="w-4 h-4 text-red-500" />
+                  <span className="text-sm font-semibold text-red-600">Failed</span>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
+                  <span className="text-sm font-semibold text-orange-600">Processing...</span>
+                </div>
+              )}
+            </div>
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700">Dataset Identifier</label>

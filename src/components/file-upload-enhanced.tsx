@@ -250,7 +250,7 @@ export default function FileUploadEnhanced({
             <h3 className='text-sm font-medium text-gray-900'>
               Recent Uploads ({recentUploads.length})
             </h3>
-            <div className='flex space-x-2'>
+            <div className='flex items-center space-x-2'>
               {stats.completed > 0 && (
                 <Button
                   variant='ghost'
