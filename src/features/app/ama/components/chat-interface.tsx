@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Loader2 } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ChatMessages, ChatForm } from '@/components/ui/chat'
 import { MessageInput } from '@/components/ui/message-input'
@@ -19,6 +19,7 @@ import { setGlobalStreamingState } from '@/components/ui/related-data-display'
 import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
 import DateRangePicker, { type DateRange } from '@/components/ui/date-range-picker'
 import { format } from 'date-fns'
+import { Button } from '@/components/ui/button'
 
 export interface ChatInterfaceProps {
   initialMessages?: AmaMessage[]
@@ -73,19 +74,8 @@ export function ChatInterface({
     setAnswerCompleteData(null)
   }, [])
 
-  // Filter state - resets on page refresh
-  const [filters, setFilters] = useState<{
-    selectedDataset: string
-    selectedSentiments: string[]
-    selectedCategories: string[]
-    selectedProducts: string[]
-    selectedBrands: string[]
-    selectedDatasets: string[]
-    timeRange: string
-    dateRange?: DateRange
-    selectedAnswerStyle: string
-    selectedWorkerOption: string
-  }>({
+  // Filter state - applied vs draft (draft changes require explicit apply)
+  const getInitialFilters = useCallback(() => ({
     selectedDataset: '2025-05-07 Data',
     selectedSentiments: ['Positive', 'Neutral', 'Negative'],
     selectedCategories: [],
@@ -93,59 +83,103 @@ export function ChatInterface({
     selectedBrands: [],
     selectedDatasets: [],
     timeRange: 'all-time',
-    dateRange: undefined,
+    dateRange: undefined as DateRange | undefined,
     selectedAnswerStyle: 'Standard',
     selectedWorkerOption: 'Default x10'
-  })
+  }), [])
 
-  // Extract individual filter values
-  const selectedDataset = filters.selectedDataset
-  const selectedSentiments = filters.selectedSentiments
-  const selectedCategories = filters.selectedCategories
-  const selectedProducts = filters.selectedProducts
-  const selectedBrands = filters.selectedBrands
-  const selectedDatasets = filters.selectedDatasets
-  const timeRange = filters.timeRange
-  const dateRange = filters.dateRange
-  const selectedAnswerStyle = filters.selectedAnswerStyle
-  const selectedWorkerOption = filters.selectedWorkerOption
+  const [appliedFilters, setAppliedFilters] = useState(getInitialFilters)
+  const [draftFilters, setDraftFilters] = useState(getInitialFilters)
+  const [isApplyingFilters, setIsApplyingFilters] = useState(false)
 
-  // Helper functions to update individual filter values
+  // Extract individual filter values (applied)
+  const selectedDataset = appliedFilters.selectedDataset
+  const selectedSentiments = appliedFilters.selectedSentiments
+  const selectedCategories = appliedFilters.selectedCategories
+  const selectedProducts = appliedFilters.selectedProducts
+  const selectedBrands = appliedFilters.selectedBrands
+  const selectedDatasets = appliedFilters.selectedDatasets
+  const timeRange = appliedFilters.timeRange
+  const dateRange = appliedFilters.dateRange
+  const selectedAnswerStyle = appliedFilters.selectedAnswerStyle
+  const selectedWorkerOption = appliedFilters.selectedWorkerOption
+
+  // Draft values (used for UI controls)
+  const draftSelectedSentiments = draftFilters.selectedSentiments
+  const draftSelectedCategories = draftFilters.selectedCategories
+  const draftSelectedProducts = draftFilters.selectedProducts
+  const draftSelectedBrands = draftFilters.selectedBrands
+  const draftSelectedDatasets = draftFilters.selectedDatasets
+  const draftDateRange = draftFilters.dateRange
+  const draftSelectedAnswerStyle = draftFilters.selectedAnswerStyle
+  const draftSelectedWorkerOption = draftFilters.selectedWorkerOption
+
+  // Helper functions to update individual draft filter values
   const setSelectedSentiments = useCallback((value: string[]) => {
-    setFilters(prev => ({ ...prev, selectedSentiments: value }))
+    setDraftFilters(prev => ({ ...prev, selectedSentiments: value }))
   }, [])
 
   const setSelectedCategories = useCallback((value: string[]) => {
-    setFilters(prev => ({ ...prev, selectedCategories: value }))
+    setDraftFilters(prev => ({ ...prev, selectedCategories: value }))
   }, [])
 
   const setSelectedProducts = useCallback((value: string[]) => {
-    setFilters(prev => ({ ...prev, selectedProducts: value }))
+    setDraftFilters(prev => ({ ...prev, selectedProducts: value }))
   }, [])
 
   const setSelectedBrands = useCallback((value: string[]) => {
-    setFilters(prev => ({ ...prev, selectedBrands: value }))
+    setDraftFilters(prev => ({ ...prev, selectedBrands: value }))
   }, [])
 
   const setSelectedDatasets = useCallback((value: string[]) => {
-    setFilters(prev => ({ ...prev, selectedDatasets: value }))
-  }, [])
-
-  const setTimeRange = useCallback((value: string) => {
-    setFilters(prev => ({ ...prev, timeRange: value }))
+    setDraftFilters(prev => ({ ...prev, selectedDatasets: value }))
   }, [])
 
   const setDateRange = useCallback((value?: DateRange) => {
-    setFilters(prev => ({ ...prev, dateRange: value }))
+    setDraftFilters(prev => ({ ...prev, dateRange: value }))
   }, [])
 
   const setSelectedAnswerStyle = useCallback((value: string) => {
-    setFilters(prev => ({ ...prev, selectedAnswerStyle: value }))
+    setDraftFilters(prev => ({ ...prev, selectedAnswerStyle: value }))
   }, [])
 
   const setSelectedWorkerOption = useCallback((value: string) => {
-    setFilters(prev => ({ ...prev, selectedWorkerOption: value }))
+    setDraftFilters(prev => ({ ...prev, selectedWorkerOption: value }))
   }, [])
+
+  const hasFilterChanges = useMemo(() => {
+    const normalizeFilters = (input: typeof appliedFilters) => ({
+      ...input,
+      selectedSentiments: [...input.selectedSentiments].sort(),
+      selectedCategories: [...input.selectedCategories].sort(),
+      selectedProducts: [...input.selectedProducts].sort(),
+      selectedBrands: [...input.selectedBrands].sort(),
+      selectedDatasets: [...input.selectedDatasets].sort(),
+      dateRange: input.dateRange
+        ? {
+            from: input.dateRange.from ? input.dateRange.from.getTime() : null,
+            to: input.dateRange.to ? input.dateRange.to.getTime() : null,
+          }
+        : null,
+    })
+
+    return JSON.stringify(normalizeFilters(appliedFilters)) !== JSON.stringify(normalizeFilters(draftFilters))
+  }, [appliedFilters, draftFilters])
+
+  const handleApplyFilters = useCallback(() => {
+    if (!hasFilterChanges) {
+      return
+    }
+    setIsApplyingFilters(true)
+    setAppliedFilters({ ...draftFilters })
+  }, [draftFilters, hasFilterChanges])
+
+  useEffect(() => {
+    if (!hasFilterChanges && isApplyingFilters) {
+      const timer = setTimeout(() => setIsApplyingFilters(false), 200)
+      return () => clearTimeout(timer)
+    }
+  }, [hasFilterChanges, isApplyingFilters])
 
   const [selectedResponseFormat, setSelectedResponseFormat] = useState<AmaResponseFormat>(AmaResponseFormat.JSON)
   const [brandsInitialized, setBrandsInitialized] = useState(false)
@@ -375,98 +409,38 @@ export function ChatInterface({
 
   // Reset filters when dataset changes or when new filter options are loaded
   React.useEffect(() => {
-
     if (datasetFilters && !filtersLoading && !filtersInitialized) {
+      const applyDatasetDefaults = (prev: typeof appliedFilters) => {
+        const next = { ...prev }
 
-      // Check if dataset changed or if this is the first load (not yet initialized)
-      const isNewDataset = previousDatasetRef.current !== selectedDataset
-      const isFirstLoad = !filtersInitialized
-
-      if (isNewDataset || isFirstLoad) {
-
-        // Update categories - preserve existing selections if they exist in new dataset
         if (datasetFilters.categories) {
-          if (isFirstLoad) {
-            // First load: select all categories by default
-            setFilters(prev => ({ ...prev, selectedCategories: datasetFilters.categories }))
-          } else {
-            // Dataset change: preserve valid selections
-            const validCategories = (selectedCategories || []).filter(cat =>
-              datasetFilters.categories.includes(cat)
-            )
-            // If no valid categories remain, select all available
-            const newCategories = validCategories.length > 0 ? validCategories : datasetFilters.categories
-            setFilters(prev => ({ ...prev, selectedCategories: newCategories }))
-          }
+          next.selectedCategories = datasetFilters.categories
         }
 
-        // Update products - preserve existing selections if they exist in new dataset
         if (datasetFilters.products) {
-          if (isFirstLoad) {
-            // First load: select all products by default
-            setFilters(prev => ({ ...prev, selectedProducts: datasetFilters.products }))
-          } else {
-            // Dataset change: preserve valid selections
-            const validProducts = (selectedProducts || []).filter(prod =>
-              datasetFilters.products.includes(prod)
-            )
-            // If no valid products remain, select all available
-            const newProducts = validProducts.length > 0 ? validProducts : datasetFilters.products
-            setFilters(prev => ({ ...prev, selectedProducts: newProducts }))
-          }
+          next.selectedProducts = datasetFilters.products
         }
 
-        // Update brands - preserve existing selections if they exist in new dataset
         if (datasetFilters.brands) {
-          let newBrands: string[]
-          if (isFirstLoad) {
-            // First load: select all brands by default
-            newBrands = datasetFilters.brands
-          } else {
-            // Dataset change: preserve valid selections
-            const validBrands = (selectedBrands || []).filter(brand =>
-              datasetFilters.brands.includes(brand)
-            )
-            // If no valid brands remain, select all available
-            newBrands = validBrands.length > 0 ? validBrands : datasetFilters.brands
-          }
-
-          // Update filters directly
-          setFilters(prev => ({ ...prev, selectedBrands: newBrands }))
+          next.selectedBrands = datasetFilters.brands
         }
 
-        // Update datasets - preserve existing selections if they exist in new dataset
         if (datasetFilters.datasets) {
-          let newDatasets: string[]
-          if (isFirstLoad) {
-            // First load: select all datasets by default
-            newDatasets = datasetFilters.datasets
-          } else {
-            // Dataset change: preserve valid selections
-            const validDatasets = (selectedDatasets || []).filter(dataset =>
-              datasetFilters.datasets.includes(dataset)
-            )
-            // If no valid datasets remain, select all available
-            newDatasets = validDatasets.length > 0 ? validDatasets : datasetFilters.datasets
-          }
-
-          // Update filters directly
-          setFilters(prev => ({ ...prev, selectedDatasets: newDatasets }))
+          next.selectedDatasets = datasetFilters.datasets
         }
 
-
-        // Set the initialized flags
-        setBrandsInitialized(true)
-        setDatasetsInitialized(true)
-
-        // Update the previous dataset reference
-        previousDatasetRef.current = selectedDataset
-
-        // Mark filters as initialized to prevent multiple runs
-        setFiltersInitialized(true)
+        return next
       }
+
+      setDraftFilters(prev => applyDatasetDefaults(prev))
+      setAppliedFilters(prev => applyDatasetDefaults(prev))
+
+      setBrandsInitialized(true)
+      setDatasetsInitialized(true)
+      previousDatasetRef.current = selectedDataset
+      setFiltersInitialized(true)
     }
-  }, [datasetFilters, filtersLoading, selectedDataset, selectedCategories?.length, selectedProducts?.length, selectedBrands?.length, selectedDatasets?.length, filtersInitialized])
+  }, [datasetFilters, filtersLoading, selectedDataset, filtersInitialized])
 
   // Chart data query - only fetch when no messages
   const shouldFetchCharts = messages.length === 0
@@ -782,18 +756,13 @@ export function ChatInterface({
     // Use brands directly from API response
     const availableBrands = datasetFilters.brands
 
-    // Auto-deselect any selected brands that are no longer available
-    if (selectedBrands && selectedBrands.length > 0) {
-      const validSelectedBrands = selectedBrands.filter(brand =>
+    // Auto-deselect any selected brands that are no longer available (draft state only)
+    if (draftSelectedBrands && draftSelectedBrands.length > 0) {
+      const validSelectedBrands = draftSelectedBrands.filter(brand =>
         availableBrands.includes(brand)
       )
 
-      // If some brands were filtered out, update the selection
-      if (validSelectedBrands.length !== selectedBrands.length) {
-        console.log('Auto-deselecting invalid brands:', {
-          before: selectedBrands,
-          after: validSelectedBrands
-        })
+      if (validSelectedBrands.length !== draftSelectedBrands.length) {
         setSelectedBrands(validSelectedBrands)
       }
     }
@@ -802,7 +771,7 @@ export function ChatInterface({
       label: brand,
       value: brand
     }))
-  }, [datasetFilters?.brands, selectedBrands, setSelectedBrands])
+  }, [datasetFilters?.brands, draftSelectedBrands, setSelectedBrands])
 
   const datasetOptions = useMemo(() => {
     if (datasetFilters?.datasets) {
@@ -2729,7 +2698,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
             <div className="space-y-3">
               <label className="text-sm font-medium text-foreground">Answer Style</label>
               <CustomSelect
-                value={selectedAnswerStyle}
+                value={draftSelectedAnswerStyle}
                 onValueChange={setSelectedAnswerStyle}
                 options={answerStyleOptions}
                 placeholder="Select answer style"
@@ -2741,7 +2710,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
             <div className="space-y-3">
               <label className="text-sm font-medium text-foreground">Processing Speed</label>
               <CustomSelect
-                value={selectedWorkerOption}
+                value={draftSelectedWorkerOption}
                 onValueChange={setSelectedWorkerOption}
                 options={workerOptions}
                 placeholder="Select processing speed"
@@ -2806,7 +2775,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
             <div className="space-y-3">
               <label className="text-sm font-medium text-foreground">Date Range</label>
               <DateRangePicker
-                value={dateRange}
+                value={draftDateRange}
                 onChange={setDateRange}
                 placeholder="Select date range"
                 className="w-full"
@@ -2833,15 +2802,16 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 {datasetsInitialized ? (
                   <>
                     <MultiSelect
+                      key={`datasets-${draftSelectedDatasets?.join(',') || 'none'}`}
                       options={datasetOptions}
                       onValueChange={setSelectedDatasets}
-                      defaultValue={selectedDatasets}
+                      defaultValue={draftSelectedDatasets}
                       placeholder="Select datasets (required)"
                       maxCount={4}
                       disabled={isProcessing}
-                      className={`w-full ${(!selectedDatasets || selectedDatasets.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      className={`w-full ${(!draftSelectedDatasets || draftSelectedDatasets.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                     />
-                    {(!selectedDatasets || selectedDatasets.length === 0) && (
+                    {(!draftSelectedDatasets || draftSelectedDatasets.length === 0) && (
                       <p className="text-xs text-red-500">At least 1 dataset must be selected</p>
                     )}
                   </>
@@ -2873,17 +2843,17 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 {brandsInitialized ? (
                   <>
                     <MultiSelect
-                      key={`brands-${brandOptions.length}-${selectedDatasets?.join(',') || 'none'}`}
+                      key={`brands-${brandOptions.length}-${draftSelectedDatasets?.join(',') || 'none'}`}
                       options={brandOptions}
                       onValueChange={setSelectedBrands}
-                      defaultValue={selectedBrands}
+                      defaultValue={draftSelectedBrands}
                       placeholder="Select brands (required)"
                       maxCount={4}
                       disabled={isProcessing}
-                      className={`w-full ${(!selectedBrands || selectedBrands.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      className={`w-full ${(!draftSelectedBrands || draftSelectedBrands.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                     />
-                    {(!selectedBrands || selectedBrands.length === 0) && (
-                      <p className="text-xs text-red-500">At least 1 dataset must be selected</p>
+                    {(!draftSelectedBrands || draftSelectedBrands.length === 0) && (
+                      <p className="text-xs text-red-500">At least 1 brand must be selected</p>
                     )}
                   </>
                 ) : (
@@ -2910,15 +2880,16 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   Sentiment <span className="text-red-500">*</span>
                 </label>
                 <MultiSelect
+                  key={`sentiments-${draftSelectedSentiments?.join(',') || 'none'}`}
                   options={sentimentOptions}
                   onValueChange={setSelectedSentiments}
-                  defaultValue={selectedSentiments}
+                  defaultValue={draftSelectedSentiments}
                   placeholder="Select sentiments (required)"
                   maxCount={3}
                   disabled={isProcessing}
-                  className={`w-full block ${(!selectedSentiments || selectedSentiments.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`w-full block ${(!draftSelectedSentiments || draftSelectedSentiments.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                 />
-                {(!selectedSentiments || selectedSentiments.length === 0) && (
+                {(!draftSelectedSentiments || draftSelectedSentiments.length === 0) && (
                   <p className="text-xs text-red-500">At least 1 sentiment must be selected</p>
                 )}
               </div>
@@ -2940,15 +2911,16 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   Category <span className="text-red-500">*</span>
                 </label>
                 <MultiSelect
+                  key={`categories-${draftSelectedCategories?.join(',') || 'none'}`}
                   options={categoryOptions}
                   onValueChange={setSelectedCategories}
-                  defaultValue={selectedCategories}
+                  defaultValue={draftSelectedCategories}
                   placeholder="Select categories (required)"
                   maxCount={4}
                   disabled={isProcessing}
-                  className={`w-full ${(!selectedCategories || selectedCategories.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`w-full ${(!draftSelectedCategories || draftSelectedCategories.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                 />
-                {(!selectedCategories || selectedCategories.length === 0) && (
+                {(!draftSelectedCategories || draftSelectedCategories.length === 0) && (
                   <p className="text-xs text-red-500">At least 1 category must be selected</p>
                 )}
               </div>
@@ -2970,19 +2942,32 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   Products <span className="text-red-500">*</span>
                 </label>
                 <MultiSelect
+                  key={`products-${draftSelectedProducts?.join(',') || 'none'}`}
                   options={productOptions}
                   onValueChange={setSelectedProducts}
-                  defaultValue={selectedProducts}
+                  defaultValue={draftSelectedProducts}
                   placeholder="Select products (required)"
                   maxCount={4}
                   disabled={isProcessing}
-                  className={`w-full ${(!selectedProducts || selectedProducts.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`w-full ${(!draftSelectedProducts || draftSelectedProducts.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                 />
-                {(!selectedProducts || selectedProducts.length === 0) && (
+                {(!draftSelectedProducts || draftSelectedProducts.length === 0) && (
                   <p className="text-xs text-red-500">At least 1 product must be selected</p>
                 )}
               </div>
             )}
+
+            {/* Update Filters Button */}
+            <div className="sticky bottom-0 bg-white pt-3">
+              <Button
+                className="w-full justify-center"
+                onClick={handleApplyFilters}
+                disabled={isApplyingFilters || !hasFilterChanges || isProcessing || filtersLoading}
+              >
+                {isApplyingFilters && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isApplyingFilters ? 'Applying...' : 'Update Filters'}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
