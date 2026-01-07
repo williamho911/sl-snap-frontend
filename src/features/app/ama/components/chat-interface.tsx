@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronRight, ChevronDown, Loader2, Sparkles, Zap, Brain, Check } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { ChatMessages, ChatForm } from '@/components/ui/chat'
 import { MessageInput } from '@/components/ui/message-input'
@@ -56,6 +56,19 @@ export function ChatInterface({
   const [messages, setMessages] = useState<Message[]>(convertToMessages(initialMessages))
   const [input, setInput] = useState('')
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false)
+  const modelDropdownRef = useRef<HTMLDivElement>(null)
+
+  // Close model dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (modelDropdownRef.current && !modelDropdownRef.current.contains(event.target as Node)) {
+        setIsModelDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   // Clear chat function
   const clearChat = useCallback(() => {
@@ -84,9 +97,9 @@ export function ChatInterface({
     selectedDatasets: [],
     timeRange: 'all-time',
     dateRange: undefined as DateRange | undefined,
-    selectedAnswerStyle: 'Standard',
-    selectedWorkerOption: 'Default x10',
-    selectedModel: AmaModelProvider.GEMINI25PRO
+    selectedAnswerStyle: 'CMRS Guidelines',
+    selectedWorkerOption: 'Default 10x',
+    selectedModel: AmaModelProvider.AUTO_ROUTING
   }), [])
 
   const [appliedFilters, setAppliedFilters] = useState(getInitialFilters)
@@ -340,7 +353,10 @@ export function ChatInterface({
     model: selectedModel,
     responseFormat,
     classificationSchemaIds,
-    documentIds
+    documentIds,
+    answerStyles: ['CMRS Guidelines'],  // Default answer styles
+    maxWorkersKey: 'Default 10x',  // Default max workers
+    enableDynamicThinking: true  // Enable dynamic thinking by default
   })
 
   // Sync chatSettings.model with applied selectedModel
@@ -375,18 +391,14 @@ export function ChatInterface({
     streamlitChatMutation.isPending
   ])
 
-  // Enhanced model options with no-thinking variants (matching FastAPI implementation)
+  // Model options with aliases (matching cmrs-poc)
   const modelsData = {
     data: [
-      { value: AmaModelProvider.GEMINI25PRO, label: 'Gemini 2.5 Pro' },
-      { value: AmaModelProvider.GEMINI25FLASH, label: 'Gemini 2.5 Flash' },
-      { value: AmaModelProvider.GEMINI25FLASHLITE, label: 'Gemini 2.5 Flash Lite' },
-      { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Gemini 3 Pro Preview' },
-      // { value: 'gemini-2.5-flash-no-thinking', label: 'Gemini 2.5 Flash (No Thinking)' },
-      // { value: 'gemini-2.5-flash-lite-no-thinking', label: 'Gemini 2.5 Flash Lite' },
-      // { value: AmaModelProvider.GPT5, label: 'GPT-5' },
-      // { value: AmaModelProvider.GPT5MINI, label: 'GPT-5 Mini' },
-      // { value: AmaModelProvider.GPT5NANO, label: 'GPT-5 Nano' }
+      { value: AmaModelProvider.AUTO_ROUTING, label: 'Auto Routing' },
+      { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Advanced Thinking (preview)' },
+      { value: AmaModelProvider.GEMINI25PRO, label: 'Thinking' },
+      { value: AmaModelProvider.GEMINI25FLASH, label: 'Fast' },
+      { value: AmaModelProvider.GEMINI25FLASHLITE, label: 'Basic' },
     ]
   }
 
@@ -396,15 +408,17 @@ export function ChatInterface({
     { value: 'Standard', label: 'Standard' }
   ]
 
-  // Worker options (matching Streamlit app.py implementation)
+  // Worker options (matching cmrs-poc MAX_WORKER_OPTIONS)
   const workerOptions = [
-    // { value: 'Dynamic', label: 'Dynamic' },
+    { value: 'Dynamic', label: 'Dynamic' },
     { value: 'Standard', label: 'Standard (1x)' },
-    { value: 'Default x10', label: 'Default (10x)' },
-    { value: 'Max 20x', label: 'Max 20x' },
-    { value: 'Max 40x', label: 'Max 40x' },
-    // { value: 'Max 80x', label: 'Max 80x' },
-    // { value: 'Max 100x', label: 'Max 100x' },
+    { value: 'Default 10x', label: 'Default (10x)' },
+    { value: 'MAX 20x', label: 'MAX 20x' },
+    { value: 'MAX 40x', label: 'MAX 40x' },
+    { value: 'MAX 80x', label: 'MAX 80x' },
+    { value: 'MAX 100x', label: 'MAX 100x' },
+    { value: 'MAX 200x', label: 'MAX 200x' },
+    { value: 'MAX 400x', label: 'MAX 400x' },
   ]
   const modelsLoading = false
 
@@ -982,12 +996,14 @@ export function ChatInterface({
             documentIds: chatSettings.documentIds,
             context: {
               ...filterContext,
-              answerStyle: selectedAnswerStyle,
-              maxWorkersKey: selectedWorkerOption
+              answerStyle: chatSettings.answerStyles?.[0] || selectedAnswerStyle,
+              maxWorkersKey: chatSettings.maxWorkersKey || selectedWorkerOption
             },
             includeThinking: true,
-            answerStyle: selectedAnswerStyle,
-            maxWorkersKey: selectedWorkerOption
+            answerStyle: chatSettings.answerStyles?.[0] || selectedAnswerStyle,
+            answerStyles: chatSettings.answerStyles || [selectedAnswerStyle],  // Multi-select support
+            maxWorkersKey: chatSettings.maxWorkersKey || selectedWorkerOption,
+            enableDynamicThinking: chatSettings.enableDynamicThinking ?? true  // Dynamic thinking
           }
 
           // Use streaming version with progress callbacks
@@ -2693,19 +2709,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
         {/* Sidebar Content - Scrollable */}
         <div className="flex-1 overflow-y-auto p-2">
           <div className="space-y-6">
-            {/* Model Selection */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-foreground">AI Model</label>
-              <CustomSelect
-                value={draftSelectedModel}
-                onValueChange={(value) => setSelectedModel(value as AmaModelProvider)}
-                options={modelsData.data}
-                placeholder="Select AI model"
-                disabled={modelsLoading || chatMutation.isPending || enhancedChatMutation.isPending}
-              />
-            </div>
-
-            {/* Dataset is now fixed to "2025-05-07 Data", brands are the primary filter */}
+            {/* Model Selection & Dynamic Thinking moved to input area */}
 
             {/* Answer Style Selection */}
             <div className="space-y-3">
@@ -2730,6 +2734,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 disabled={chatMutation.isPending || enhancedChatMutation.isPending}
               />
             </div>
+
+            {/* Dynamic Thinking moved to input area */}
 
             {/* Streamlit-Style API Toggle */}
             {/* <div className="flex flex-col space-y-2 w-full pt-4 border-t border-border">
@@ -2977,14 +2983,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 onClick={handleApplyFilters}
                 disabled={isApplyingFilters || !hasFilterChanges || isProcessing || filtersLoading}
               >
-                {isApplyingFilters ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Applying...</span>
-                  </span>
-                ) : (
-                  'Update Filters'
-                )}
+                {isApplyingFilters && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isApplyingFilters ? 'Applying...' : 'Update Filters'}
               </Button>
             </div>
           </div>
@@ -3187,6 +3187,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 >
                   {({ files, setFiles }) => (
                     <div className="relative bg-white border border-gray-200 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-200">
+                      {/* Message Input */}
                       <MessageInput
                         value={input}
                         onChange={handleInputChange}
@@ -3195,14 +3196,72 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                             ? "Loading quota information..."
                             : "Ask anything..."
                         }
-                        className="border-0 bg-transparent rounded-2xl px-4 py-4 text-base focus-visible:ring-0 focus-visible:ring-offset-0 resize-none min-h-[56px] pr-14"
-                        // allowAttachments  // Commented out to disable file attachments
-                        // files={files}     // Commented out to disable file attachments
-                        // setFiles={setFiles}  // Commented out to disable file attachments
+                        className="border-0 bg-transparent rounded-t-2xl px-4 py-3 text-sm focus-visible:ring-0 focus-visible:ring-offset-0 resize-none min-h-[36px] pr-12"
                         stop={isProcessing ? stop : undefined}
                         isGenerating={isProcessing}
                         disabled={isProcessing || isQuotaLoading || (quotaData && quotaData.amaQuota <= 0)}
                       />
+
+                      {/* Bottom toolbar row */}
+                      <div className="flex items-center gap-2 px-3 pb-1.5">
+                        {/* Model Selector Dropdown */}
+                        <div className="relative" ref={modelDropdownRef}>
+                          <button
+                            type="button"
+                            onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
+                            disabled={isProcessing}
+                            className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <span>{modelsData.data.find(m => m.value === draftSelectedModel)?.label || 'Select Model'}</span>
+                            <ChevronDown className={`h-3 w-3 transition-transform ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {/* Dropdown Menu - opens upward */}
+                          {isModelDropdownOpen && (
+                            <div className="absolute left-0 bottom-full mb-1 w-56 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
+                              {modelsData.data.map((model) => (
+                                <button
+                                  key={model.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedModel(model.value as AmaModelProvider)
+                                    setIsModelDropdownOpen(false)
+                                  }}
+                                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors ${
+                                    draftSelectedModel === model.value ? 'text-primary bg-primary/5' : 'text-gray-700'
+                                  }`}
+                                >
+                                  <span>{model.label}</span>
+                                  {draftSelectedModel === model.value && <Check className="h-4 w-4" />}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Dynamic Thinking Toggle Switch */}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs text-gray-600">Dynamic Thinking</span>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={chatSettings.enableDynamicThinking ?? true}
+                            onClick={() => setChatSettings(prev => ({ ...prev, enableDynamicThinking: !(prev.enableDynamicThinking ?? true) }))}
+                            disabled={isProcessing}
+                            className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                              chatSettings.enableDynamicThinking ?? true
+                                ? 'bg-primary'
+                                : 'bg-gray-300'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform ${
+                                chatSettings.enableDynamicThinking ?? true ? 'translate-x-3.5' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </ChatForm>
