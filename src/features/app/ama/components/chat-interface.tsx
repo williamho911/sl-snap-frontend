@@ -84,9 +84,9 @@ export function ChatInterface({
     selectedDatasets: [],
     timeRange: 'all-time',
     dateRange: undefined as DateRange | undefined,
-    selectedAnswerStyle: 'Standard',
-    selectedWorkerOption: 'Default x10',
-    selectedModel: AmaModelProvider.GEMINI25PRO
+    selectedAnswerStyle: 'CMRS Guidelines',
+    selectedWorkerOption: 'Default 10x',
+    selectedModel: AmaModelProvider.AUTO_ROUTING
   }), [])
 
   const [appliedFilters, setAppliedFilters] = useState(getInitialFilters)
@@ -340,7 +340,10 @@ export function ChatInterface({
     model: selectedModel,
     responseFormat,
     classificationSchemaIds,
-    documentIds
+    documentIds,
+    answerStyles: ['CMRS Guidelines'],  // Default answer styles
+    maxWorkersKey: 'Default 10x',  // Default max workers
+    enableDynamicThinking: true  // Enable dynamic thinking by default
   })
 
   // Sync chatSettings.model with applied selectedModel
@@ -375,18 +378,14 @@ export function ChatInterface({
     streamlitChatMutation.isPending
   ])
 
-  // Enhanced model options with no-thinking variants (matching FastAPI implementation)
+  // Model options with aliases (matching cmrs-poc)
   const modelsData = {
     data: [
-      { value: AmaModelProvider.GEMINI25PRO, label: 'Gemini 2.5 Pro' },
-      { value: AmaModelProvider.GEMINI25FLASH, label: 'Gemini 2.5 Flash' },
-      { value: AmaModelProvider.GEMINI25FLASHLITE, label: 'Gemini 2.5 Flash Lite' },
-      { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Gemini 3 Pro Preview' },
-      // { value: 'gemini-2.5-flash-no-thinking', label: 'Gemini 2.5 Flash (No Thinking)' },
-      // { value: 'gemini-2.5-flash-lite-no-thinking', label: 'Gemini 2.5 Flash Lite' },
-      // { value: AmaModelProvider.GPT5, label: 'GPT-5' },
-      // { value: AmaModelProvider.GPT5MINI, label: 'GPT-5 Mini' },
-      // { value: AmaModelProvider.GPT5NANO, label: 'GPT-5 Nano' }
+      { value: AmaModelProvider.AUTO_ROUTING, label: 'Auto Routing' },
+      { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Advanced Thinking (preview)' },
+      { value: AmaModelProvider.GEMINI25PRO, label: 'Thinking' },
+      { value: AmaModelProvider.GEMINI25FLASH, label: 'Fast' },
+      { value: AmaModelProvider.GEMINI25FLASHLITE, label: 'Basic' },
     ]
   }
 
@@ -396,15 +395,17 @@ export function ChatInterface({
     { value: 'Standard', label: 'Standard' }
   ]
 
-  // Worker options (matching Streamlit app.py implementation)
+  // Worker options (matching cmrs-poc MAX_WORKER_OPTIONS)
   const workerOptions = [
-    // { value: 'Dynamic', label: 'Dynamic' },
+    { value: 'Dynamic', label: 'Dynamic' },
     { value: 'Standard', label: 'Standard (1x)' },
-    { value: 'Default x10', label: 'Default (10x)' },
-    { value: 'Max 20x', label: 'Max 20x' },
-    { value: 'Max 40x', label: 'Max 40x' },
-    // { value: 'Max 80x', label: 'Max 80x' },
-    // { value: 'Max 100x', label: 'Max 100x' },
+    { value: 'Default 10x', label: 'Default (10x)' },
+    { value: 'MAX 20x', label: 'MAX 20x' },
+    { value: 'MAX 40x', label: 'MAX 40x' },
+    { value: 'MAX 80x', label: 'MAX 80x' },
+    { value: 'MAX 100x', label: 'MAX 100x' },
+    { value: 'MAX 200x', label: 'MAX 200x' },
+    { value: 'MAX 400x', label: 'MAX 400x' },
   ]
   const modelsLoading = false
 
@@ -982,12 +983,14 @@ export function ChatInterface({
             documentIds: chatSettings.documentIds,
             context: {
               ...filterContext,
-              answerStyle: selectedAnswerStyle,
-              maxWorkersKey: selectedWorkerOption
+              answerStyle: chatSettings.answerStyles?.[0] || selectedAnswerStyle,
+              maxWorkersKey: chatSettings.maxWorkersKey || selectedWorkerOption
             },
             includeThinking: true,
-            answerStyle: selectedAnswerStyle,
-            maxWorkersKey: selectedWorkerOption
+            answerStyle: chatSettings.answerStyles?.[0] || selectedAnswerStyle,
+            answerStyles: chatSettings.answerStyles || [selectedAnswerStyle],  // Multi-select support
+            maxWorkersKey: chatSettings.maxWorkersKey || selectedWorkerOption,
+            enableDynamicThinking: chatSettings.enableDynamicThinking ?? true  // Dynamic thinking
           }
 
           // Use streaming version with progress callbacks
@@ -2729,6 +2732,21 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 placeholder="Select processing speed"
                 disabled={chatMutation.isPending || enhancedChatMutation.isPending}
               />
+            </div>
+
+            {/* Dynamic Thinking Checkbox */}
+            <div className="flex items-center space-x-2 pt-2">
+              <input
+                type="checkbox"
+                id="dynamicThinking"
+                checked={chatSettings.enableDynamicThinking ?? true}
+                onChange={(e) => setChatSettings(prev => ({ ...prev, enableDynamicThinking: e.target.checked }))}
+                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                disabled={chatMutation.isPending || enhancedChatMutation.isPending}
+              />
+              <label htmlFor="dynamicThinking" className="text-sm font-medium text-foreground cursor-pointer">
+                Dynamic Thinking
+              </label>
             </div>
 
             {/* Streamlit-Style API Toggle */}

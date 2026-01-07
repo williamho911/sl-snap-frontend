@@ -3,10 +3,10 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { useAmaResponseFormatsQuery } from '@/api/ama'
 import { useClassificationSchemaTreeQuery } from '@/api/classification-schema'
-import { AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
+import { AmaModelProvider, AmaResponseFormat, MODEL_ALIASES, MAX_WORKER_OPTIONS, ANSWER_STYLE_OPTIONS } from '@/api/ama/ama.types'
 
 interface ChatSettingsProps {
   settings: {
@@ -14,23 +14,26 @@ interface ChatSettingsProps {
     responseFormat: AmaResponseFormat
     classificationSchemaIds: string[]
     documentIds: string[]
+    answerStyles: string[]
+    maxWorkersKey: string
+    enableDynamicThinking: boolean
   }
   onSettingsChange: (settings: any) => void
 }
 
 export function ChatSettings({ settings, onSettingsChange }: ChatSettingsProps) {
-  // Use hardcoded model options instead of API call
+  // Use hardcoded model options with aliases (matching cmrs-poc)
   const modelsData = {
     data: [
-      { value: AmaModelProvider.GEMINI25PRO, label: 'Gemini 2.5 Pro' },
-      { value: AmaModelProvider.GEMINI25FLASH, label: 'Gemini 2.5 Flash' },
-      { value: AmaModelProvider.GPT5, label: 'GPT-5' },
-      { value: AmaModelProvider.GPT5MINI, label: 'GPT-5 Mini' },
-      { value: AmaModelProvider.GPT5NANO, label: 'GPT-5 Nano' }
+      { value: AmaModelProvider.AUTO_ROUTING, label: MODEL_ALIASES['Auto Routing'] },
+      { value: AmaModelProvider.GEMINI3PROPREVIEW, label: MODEL_ALIASES['gemini-3-pro-preview'] },
+      { value: AmaModelProvider.GEMINI25PRO, label: MODEL_ALIASES['gemini-2.5-pro'] },
+      { value: AmaModelProvider.GEMINI25FLASH, label: MODEL_ALIASES['gemini-2.5-flash'] },
+      { value: AmaModelProvider.GEMINI25FLASHLITE, label: MODEL_ALIASES['gemini-2.5-flash-lite'] },
     ]
   }
   const modelsLoading = false
-  
+
   const { data: formatsData, isLoading: formatsLoading } = useAmaResponseFormatsQuery()
   const { data: classificationData, isLoading: classificationLoading } = useClassificationSchemaTreeQuery()
 
@@ -51,9 +54,21 @@ export function ChatSettings({ settings, onSettingsChange }: ChatSettingsProps) 
     updateSetting('classificationSchemaIds', settings.classificationSchemaIds.filter(id => id !== schemaId))
   }
 
+  const toggleAnswerStyle = (style: string) => {
+    const currentStyles = settings.answerStyles || ['CMRS Guidelines']
+    if (currentStyles.includes(style)) {
+      // Don't allow removing if it's the last one
+      if (currentStyles.length > 1) {
+        updateSetting('answerStyles', currentStyles.filter(s => s !== style))
+      }
+    } else {
+      updateSetting('answerStyles', [...currentStyles, style])
+    }
+  }
+
   const flattenClassificationSchemas = (nodes: any[], level = 0): any[] => {
     if (!nodes) return []
-    
+
     return nodes.reduce((acc, node) => {
       acc.push({ ...node, level })
       if (node.children?.length > 0) {
@@ -86,19 +101,64 @@ export function ChatSettings({ settings, onSettingsChange }: ChatSettingsProps) 
                 {modelsLoading ? (
                   <SelectItem value="loading" disabled>Loading models...</SelectItem>
                 ) : (
-                  modelsData?.models?.map((model) => (
-                    <SelectItem key={model} value={model}>
-                      {model.replace('gemini-', '').replace('-preview-03-25', '')}
+                  modelsData?.data?.map((model) => (
+                    <SelectItem key={model.value} value={model.value}>
+                      {model.label}
                     </SelectItem>
-                  )) || [
-                    <SelectItem key={AmaModelProvider.GEMINI} value={AmaModelProvider.GEMINI}>
-                      Gemini 2.5 Pro
-                    </SelectItem>,
-                    <SelectItem key={AmaModelProvider.OPENAI} value={AmaModelProvider.OPENAI}>
-                      OpenAI o3-mini
-                    </SelectItem>
-                  ]
+                  ))
                 )}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Dynamic Thinking Checkbox */}
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="dynamicThinking"
+              checked={settings.enableDynamicThinking ?? true}
+              onCheckedChange={(checked) => updateSetting('enableDynamicThinking', checked)}
+            />
+            <Label htmlFor="dynamicThinking" className="text-sm font-normal cursor-pointer">
+              Dynamic Thinking
+            </Label>
+            <span className="text-xs text-muted-foreground">
+              (Let model adjust thinking budget based on complexity)
+            </span>
+          </div>
+
+          {/* Answer Style Selection */}
+          <div className="space-y-2">
+            <Label>Answer Style</Label>
+            <div className="flex flex-wrap gap-2">
+              {ANSWER_STYLE_OPTIONS.map((style) => (
+                <Badge
+                  key={style}
+                  variant={(settings.answerStyles || ['CMRS Guidelines']).includes(style) ? 'default' : 'outline'}
+                  className="cursor-pointer"
+                  onClick={() => toggleAnswerStyle(style)}
+                >
+                  {style}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          {/* Max Workers Selection */}
+          <div className="space-y-2">
+            <Label htmlFor="maxWorkers">Processing Speed</Label>
+            <Select
+              value={settings.maxWorkersKey || 'Default 10x'}
+              onValueChange={(value) => updateSetting('maxWorkersKey', value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select processing speed" />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.keys(MAX_WORKER_OPTIONS).map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {key}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

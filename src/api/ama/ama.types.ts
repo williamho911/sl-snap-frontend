@@ -1,12 +1,41 @@
 export enum AmaModelProvider {
+  AUTO_ROUTING = 'Auto Routing',
+  GEMINI3PROPREVIEW = 'gemini-3-pro-preview',
   GEMINI25PRO = 'gemini-2.5-pro',
   GEMINI25FLASH = 'gemini-2.5-flash',
   GEMINI25FLASHLITE = 'gemini-2.5-flash-lite',
-  GEMINI3PROPREVIEW = 'gemini-3-pro-preview',
   GPT5 = 'gpt-5',
   GPT5MINI = 'gpt-5-mini',
   GPT5NANO = 'gpt-5-nano'
 }
+
+// Model aliases for display (matching cmrs-poc)
+export const MODEL_ALIASES: Record<string, string> = {
+  'Auto Routing': 'Auto Routing',
+  'gemini-3-pro-preview': 'Advanced Thinking (preview)',
+  'gemini-2.5-pro': 'Thinking',
+  'gemini-2.5-flash': 'Fast',
+  'gemini-2.5-flash-lite': 'Basic',
+  'gpt-5': 'GPT-5',
+  'gpt-5-mini': 'GPT-5 Mini',
+  'gpt-5-nano': 'GPT-5 Nano'
+}
+
+// Max worker options (matching cmrs-poc)
+export const MAX_WORKER_OPTIONS: Record<string, string | number> = {
+  'Dynamic': 'Dynamic',
+  'Standard': 1,
+  'Default 10x': 10,
+  'MAX 20x': 20,
+  'MAX 40x': 40,
+  'MAX 80x': 80,
+  'MAX 100x': 100,
+  'MAX 200x': 200,
+  'MAX 400x': 400
+}
+
+// Answer style options (matching cmrs-poc)
+export const ANSWER_STYLE_OPTIONS = ['CMRS Guidelines', 'Standard']
 
 export enum AmaResponseFormat {
   JSON = 'JSON',
@@ -86,7 +115,9 @@ export interface ChatRequest {
   documentIds?: string[]
   context?: Record<string, any>
   answerStyle?: string
+  answerStyles?: string[]  // Multi-select support
   maxWorkersKey?: string
+  enableDynamicThinking?: boolean  // Dynamic thinking budget control
 }
 
 export interface ModelsResponse {
