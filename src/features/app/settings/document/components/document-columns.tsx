@@ -1,11 +1,8 @@
 import { ColumnDef } from '@tanstack/react-table'
-import { CircleCheckBig } from 'lucide-react'
-import { cn } from '@/lib/utils.ts'
-import { Badge } from '@/components/ui/badge.tsx'
+import { CircleCheckBig, Clock, Loader2 } from 'lucide-react'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
 import { DataTableRowActions } from '@/features/app/settings/document/components/data-table-row-actions.tsx'
 import { DataTableColumnHeader } from '@/features/app/user/components/data-table-column-header.tsx'
-import { documentStatusTypes } from '@/features/app/user/data/data.ts'
 
 // Fallback function to extract file extension from MIME type
 const getFileExtensionFromMimeType = (mimeType: string): string => {
@@ -91,17 +88,27 @@ export const columns: ColumnDef<TDocumentListSchema>[] = [
     ),
     cell: ({ row }) => {
       const { status } = row.original
-      const badgeColor = documentStatusTypes.get(status)
       return (
         <div className='flex justify-center'>
-          {status === 'completed' ? (
-            <div className="flex-shrink-0">
+          {status === 'completed' && (
+            <div className="flex-shrink-0" title="Completed">
               <CircleCheckBig className="h-4 w-4 text-green-600" />
             </div>
-          ) : (
-            <Badge variant='outline' className={cn('capitalize flex items-center gap-1', badgeColor)}>
-              {status}
-            </Badge>
+          )}
+          {status === 'pending' && (
+            <div className="flex-shrink-0" title="Pending - Map columns to proceed">
+              <Clock className="h-4 w-4 text-amber-500" />
+            </div>
+          )}
+          {status === 'processing' && (
+            <div className="flex-shrink-0" title="Processing">
+              <Loader2 className="h-4 w-4 text-blue-600 animate-spin" />
+            </div>
+          )}
+          {status === 'mapped' && (
+            <div className="flex-shrink-0" title="Mapped - Ready for classification">
+              <CircleCheckBig className="h-4 w-4 text-blue-600" />
+            </div>
           )}
         </div>
       )
