@@ -1,8 +1,11 @@
 import { ApiService, TApiServiceOptions } from '@/api/apiService.ts'
 import { withAuthHooks } from '@/api/auth'
-import { TGetAllTenantPayload } from '@/api/tenant/tenant.types.ts'
+import { TGetAllTenantPayload, TTenant } from '@/api/tenant/tenant.types.ts'
 
 const apiService = new ApiService()
+
+// Separate service for public endpoints (no auth required)
+const publicApiService = new ApiService()
 
 apiService.extend({
   hooks: {
@@ -12,6 +15,22 @@ apiService.extend({
 
 class TenantService {
   rootEndpoint = `tenants` as const
+
+  /**
+   * Validate tenant by slug (public endpoint - no auth required)
+   * Returns tenant info if valid, null if not found
+   */
+  async validateTenantBySlug(slug: string): Promise<TTenant | null> {
+    try {
+      const response = await publicApiService.get<TTenant>(
+        `${this.rootEndpoint}/validate/${slug}`
+      )
+      return response
+    } catch (error) {
+      // Return null if tenant not found (404) or any other error
+      return null
+    }
+  }
 
   getTenants(
     pagination: { pageIndex: number; pageSize: number },
