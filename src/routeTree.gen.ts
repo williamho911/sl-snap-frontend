@@ -25,6 +25,7 @@ import { Route as AuthenticatedTenantsIndexImport } from './routes/_authenticate
 import { Route as AuthenticatedSubscriptionsIndexImport } from './routes/_authenticated/subscriptions/index'
 import { Route as AuthenticatedSubscriptionPlansIndexImport } from './routes/_authenticated/subscription-plans/index'
 import { Route as AuthenticatedPromptBotIndexImport } from './routes/_authenticated/prompt-bot/index'
+import { Route as AuthenticatedAmaChatIdImport } from './routes/_authenticated/ama/$chatId'
 import { Route as AuthenticatedSettingsDocumentsIndexImport } from './routes/_authenticated/settings/documents/index'
 import { Route as AuthenticatedSettingsCustomFieldsIndexImport } from './routes/_authenticated/settings/custom-fields/index'
 import { Route as AuthenticatedSettingsClassifierTemplatesIndexImport } from './routes/_authenticated/settings/classifier-templates/index'
@@ -137,6 +138,12 @@ const AuthenticatedPromptBotIndexRoute =
     path: '/prompt-bot/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+
+const AuthenticatedAmaChatIdRoute = AuthenticatedAmaChatIdImport.update({
+  id: '/$chatId',
+  path: '/$chatId',
+  getParentRoute: () => AuthenticatedAmaRoute,
+} as any)
 
 const AuthenticatedTenantSettingsLlmModelsIndexLazyRoute =
   AuthenticatedTenantSettingsLlmModelsIndexLazyImport.update({
@@ -311,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/ama/$chatId': {
+      id: '/_authenticated/ama/$chatId'
+      path: '/$chatId'
+      fullPath: '/ama/$chatId'
+      preLoaderRoute: typeof AuthenticatedAmaChatIdImport
+      parentRoute: typeof AuthenticatedAmaImport
+    }
     '/_authenticated/prompt-bot/': {
       id: '/_authenticated/prompt-bot/'
       path: '/prompt-bot'
@@ -456,6 +470,17 @@ declare module '@tanstack/react-router' {
 
 // Create and export the route tree
 
+interface AuthenticatedAmaRouteChildren {
+  AuthenticatedAmaChatIdRoute: typeof AuthenticatedAmaChatIdRoute
+}
+
+const AuthenticatedAmaRouteChildren: AuthenticatedAmaRouteChildren = {
+  AuthenticatedAmaChatIdRoute: AuthenticatedAmaChatIdRoute,
+}
+
+const AuthenticatedAmaRouteWithChildren =
+  AuthenticatedAmaRoute._addFileChildren(AuthenticatedAmaRouteChildren)
+
 interface AuthenticatedTenantSettingsRouteLazyRouteChildren {
   AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute: typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
   AuthenticatedTenantSettingsLlmModelsIndexLazyRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
@@ -475,7 +500,7 @@ const AuthenticatedTenantSettingsRouteLazyRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAmaRoute: typeof AuthenticatedAmaRoute
+  AuthenticatedAmaRoute: typeof AuthenticatedAmaRouteWithChildren
   AuthenticatedReplyRecommendationRoute: typeof AuthenticatedReplyRecommendationRoute
   AuthenticatedTenantSettingsRouteLazyRoute: typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -500,7 +525,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAmaRoute: AuthenticatedAmaRoute,
+  AuthenticatedAmaRoute: AuthenticatedAmaRouteWithChildren,
   AuthenticatedReplyRecommendationRoute: AuthenticatedReplyRecommendationRoute,
   AuthenticatedTenantSettingsRouteLazyRoute:
     AuthenticatedTenantSettingsRouteLazyRouteWithChildren,
@@ -547,10 +572,11 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof authSignInRoute
   '/verify-email': typeof authVerifyEmailRoute
   '/verify-otp': typeof authVerifyOtpRoute
-  '/ama': typeof AuthenticatedAmaRoute
+  '/ama': typeof AuthenticatedAmaRouteWithChildren
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/': typeof AuthenticatedIndexRoute
+  '/ama/$chatId': typeof AuthenticatedAmaChatIdRoute
   '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
@@ -577,10 +603,11 @@ export interface FileRoutesByTo {
   '/sign-in': typeof authSignInRoute
   '/verify-email': typeof authVerifyEmailRoute
   '/verify-otp': typeof authVerifyOtpRoute
-  '/ama': typeof AuthenticatedAmaRoute
+  '/ama': typeof AuthenticatedAmaRouteWithChildren
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/': typeof AuthenticatedIndexRoute
+  '/ama/$chatId': typeof AuthenticatedAmaChatIdRoute
   '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
@@ -609,10 +636,11 @@ export interface FileRoutesById {
   '/(auth)/sign-in': typeof authSignInRoute
   '/(auth)/verify-email': typeof authVerifyEmailRoute
   '/(auth)/verify-otp': typeof authVerifyOtpRoute
-  '/_authenticated/ama': typeof AuthenticatedAmaRoute
+  '/_authenticated/ama': typeof AuthenticatedAmaRouteWithChildren
   '/_authenticated/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/_authenticated/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/ama/$chatId': typeof AuthenticatedAmaChatIdRoute
   '/_authenticated/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
   '/_authenticated/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/_authenticated/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
@@ -646,6 +674,7 @@ export interface FileRouteTypes {
     | '/reply-recommendation'
     | '/tenant-settings'
     | '/'
+    | '/ama/$chatId'
     | '/prompt-bot'
     | '/subscription-plans'
     | '/subscriptions'
@@ -675,6 +704,7 @@ export interface FileRouteTypes {
     | '/reply-recommendation'
     | '/tenant-settings'
     | '/'
+    | '/ama/$chatId'
     | '/prompt-bot'
     | '/subscription-plans'
     | '/subscriptions'
@@ -705,6 +735,7 @@ export interface FileRouteTypes {
     | '/_authenticated/reply-recommendation'
     | '/_authenticated/tenant-settings'
     | '/_authenticated/'
+    | '/_authenticated/ama/$chatId'
     | '/_authenticated/prompt-bot/'
     | '/_authenticated/subscription-plans/'
     | '/_authenticated/subscriptions/'
@@ -796,7 +827,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/ama": {
       "filePath": "_authenticated/ama.tsx",
-      "parent": "/_authenticated"
+      "parent": "/_authenticated",
+      "children": [
+        "/_authenticated/ama/$chatId"
+      ]
     },
     "/_authenticated/reply-recommendation": {
       "filePath": "_authenticated/reply-recommendation.tsx",
@@ -813,6 +847,10 @@ export const routeTree = rootRoute
     "/_authenticated/": {
       "filePath": "_authenticated/index.tsx",
       "parent": "/_authenticated"
+    },
+    "/_authenticated/ama/$chatId": {
+      "filePath": "_authenticated/ama/$chatId.tsx",
+      "parent": "/_authenticated/ama"
     },
     "/_authenticated/prompt-bot/": {
       "filePath": "_authenticated/prompt-bot/index.tsx",

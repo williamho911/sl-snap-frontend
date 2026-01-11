@@ -146,7 +146,7 @@ class AmaApiService extends ApiService {
   }
 
   // NEW CELERY-BASED TWO-API APPROACH
-  async askUsingCelery(request: ChatRequest): Promise<{ query_id: string; status: string }> {
+  async askUsingCelery(request: ChatRequest): Promise<{ query_id: string; status: string; chat_id?: string }> {
     // Submit question to get query_id
     const response = await fetch(classifierApiURL('/classifier/v1/ama/ask').toString(), {
       method: 'POST',

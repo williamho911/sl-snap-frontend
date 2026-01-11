@@ -1,8 +1,51 @@
+import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
 import { ChatInterface } from './components/chat-interface'
+import { ChatSidebar } from './components/chat-sidebar'
+import { useQueryClient } from '@tanstack/react-query'
+import { CHATS_QUERY_KEY } from '@/api/chat'
 
-export default function AMA() {
+interface AMAProps {
+  initialChatId?: string | null
+}
+
+export default function AMA({ initialChatId = null }: AMAProps) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  // Chat state
+  const [activeChatId, setActiveChatId] = useState<string | null>(initialChatId)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+
+  // Sync with URL when initialChatId changes
+  useEffect(() => {
+    if (initialChatId !== undefined) {
+      setActiveChatId(initialChatId)
+    }
+  }, [initialChatId])
+
+  // Handle starting a new chat
+  const handleNewChat = useCallback(() => {
+    setActiveChatId(null)
+    navigate({ to: '/ama' })
+  }, [navigate])
+
+  // Handle selecting a chat from sidebar
+  const handleSelectChat = useCallback((chatId: string) => {
+    setActiveChatId(chatId)
+    navigate({ to: '/ama/$chatId', params: { chatId } })
+  }, [navigate])
+
+  // Handle when a new chat is created (after first message)
+  const handleChatCreated = useCallback((newChatId: string) => {
+    setActiveChatId(newChatId)
+    navigate({ to: '/ama/$chatId', params: { chatId: newChatId } })
+    // Invalidate chats list to show the new chat
+    queryClient.invalidateQueries({ queryKey: [CHATS_QUERY_KEY] })
+  }, [navigate, queryClient])
+
   return (
     <>
       {/*===== Top Heading =====*/}
@@ -14,10 +57,23 @@ export default function AMA() {
         {/*</div>*/}
       </Header>
 
-      {/* ===== Main ===== */}
-      <Main className="flex flex-col h-full">
-        <div className="flex-1 min-h-0">
-          <ChatInterface />
+      {/* ===== Main with Sidebar ===== */}
+      <Main className="flex h-full p-0">
+        {/* Chat History Sidebar */}
+        <ChatSidebar
+          activeChatId={activeChatId}
+          onSelectChat={handleSelectChat}
+          onNewChat={handleNewChat}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        />
+
+        {/* Chat Interface */}
+        <div className="flex-1 min-h-0 flex flex-col">
+          <ChatInterface
+            chatId={activeChatId}
+            onChatCreated={handleChatCreated}
+          />
         </div>
       </Main>
     </>

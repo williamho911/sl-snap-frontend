@@ -1,11 +1,19 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
-import { ChevronRight, ChevronDown, Loader2, Sparkles, Zap, Brain, Check } from 'lucide-react'
+import { ChevronRight, ChevronDown, Loader2, Sparkles, Zap, Brain, Check, SlidersHorizontal, X } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from '@/components/ui/sheet'
 import { ChatMessages, ChatForm } from '@/components/ui/chat'
 import { MessageInput } from '@/components/ui/message-input'
 import { type Message, ThinkingSection } from '@/components/ui/chat-message'
 import SmartChatMessage from '@/components/ui/SmartChatMessage'
 import { useChatMutation, useEnhancedChatMutation, useThinkingMutation, useDatasetChartsQuery, useDatasetFiltersQuery, useStreamlitStyleChatMutation, useStreamlitStyleStreaming } from '@/api/ama'
+import { useChatDetailQuery } from '@/api/chat'
 import { useTenantQuota, useDecrementQuota } from '@/api/tenant'
 import { useStore } from '@/store'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
@@ -28,6 +36,8 @@ export interface ChatInterfaceProps {
   classificationSchemaIds?: string[]
   documentIds?: string[]
   context?: Record<string, unknown>
+  chatId?: string | null  // Existing chat ID for loading history
+  onChatCreated?: (chatId: string) => void  // Callback when new chat is created
 }
 
 export function ChatInterface({
@@ -36,7 +46,9 @@ export function ChatInterface({
   responseFormat = AmaResponseFormat.JSON,
   classificationSchemaIds = [],
   documentIds = [],
-  context = {}
+  context = {},
+  chatId = null,
+  onChatCreated
 }: ChatInterfaceProps) {
   // Convert AMA messages to Chat component format
   const convertToMessages = useCallback((amaMessages: AmaMessage[]): Message[] => {
@@ -48,15 +60,19 @@ export function ChatInterface({
     }))
   }, [])
 
-  // Get current tenant and quota information
-  const { tenant } = useStore()
+  // Get current tenant, user and quota information
+  const { tenant, user } = useStore()
   const { data: quotaData, isLoading: isQuotaLoading, error: quotaError } = useTenantQuota(tenant?.id)
   const decrementQuotaMutation = useDecrementQuota(tenant?.id)
+
+  // Query existing chat history when chatId is provided
+  const { data: chatDetailData, isLoading: isChatLoading } = useChatDetailQuery(chatId)
 
   const [messages, setMessages] = useState<Message[]>(convertToMessages(initialMessages))
   const [input, setInput] = useState('')
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false)
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false)
   const modelDropdownRef = useRef<HTMLDivElement>(null)
 
   // Close model dropdown when clicking outside
@@ -86,6 +102,52 @@ export function ChatInterface({
     setRawDataComplete(false)
     setAnswerCompleteData(null)
   }, [])
+
+  // Track previous chatId to detect changes (not initial mount)
+  const prevChatIdRef = useRef<string | null | undefined>(undefined)
+
+  // Load chat history when chatId changes or chat data is fetched
+  useEffect(() => {
+    const isInitialMount = prevChatIdRef.current === undefined
+    const chatIdChanged = prevChatIdRef.current !== chatId
+
+    // Update ref for next render
+    prevChatIdRef.current = chatId
+
+    if (chatId === null && chatIdChanged && !isInitialMount) {
+      // Chat ID changed to null (user clicked "New Chat") - clear messages
+      clearChat()
+    } else if (chatId && chatDetailData?.messages) {
+      // Load messages from existing chat, restoring related data for assistant messages
+      const loadedMessages = chatDetailData.messages.map((msg) => {
+        const baseMessage: Message = {
+          id: msg.id,
+          role: msg.role as 'user' | 'assistant',
+          content: msg.content,
+          createdAt: new Date(msg.created_at),
+        }
+
+        // For assistant messages, restore relatedData and messageType from metadata
+        if (msg.role === 'assistant' && msg.metadata) {
+          const metadata = msg.metadata as {
+            related_data?: Array<{ answer: string; UIDs: (string | number)[] }>
+            message_type?: string
+          }
+
+          if (metadata.related_data && metadata.related_data.length > 0) {
+            return {
+              ...baseMessage,
+              relatedData: metadata.related_data,
+              messageType: metadata.message_type || 'final_answer_with_related_data'
+            } as Message & { relatedData?: any; messageType?: string }
+          }
+        }
+
+        return baseMessage
+      })
+      setMessages(loadedMessages)
+    }
+  }, [chatId, chatDetailData, clearChat])
 
   // Filter state - applied vs draft (draft changes require explicit apply)
   const getInitialFilters = useCallback(() => ({
@@ -164,7 +226,9 @@ export function ChatInterface({
   }, [])
 
   const setSelectedModel = useCallback((value: AmaModelProvider) => {
+    // Auto-apply model selection immediately (no need to click "Update filters")
     setDraftFilters(prev => ({ ...prev, selectedModel: value }))
+    setAppliedFilters(prev => ({ ...prev, selectedModel: value }))
   }, [])
 
   const hasFilterChanges = useMemo(() => {
@@ -1003,8 +1067,17 @@ export function ChatInterface({
             answerStyle: chatSettings.answerStyles?.[0] || selectedAnswerStyle,
             answerStyles: chatSettings.answerStyles || [selectedAnswerStyle],  // Multi-select support
             maxWorkersKey: chatSettings.maxWorkersKey || selectedWorkerOption,
-            enableDynamicThinking: chatSettings.enableDynamicThinking ?? true  // Dynamic thinking
+            enableDynamicThinking: chatSettings.enableDynamicThinking ?? true,  // Dynamic thinking
+            // Chat history support
+            chatId: chatId || undefined,
+            userId: user?.id
           }
+
+          // Debug logging for chat history
+          console.log('[ChatHistory] Sending request with:', {
+            chatId: streamlitRequest.chatId,
+            userId: streamlitRequest.userId
+          })
 
           // Use streaming version with progress callbacks
           const cleanup = startStreaming(streamlitRequest, {
@@ -1385,6 +1458,12 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 }
                 setMessages(prev => [...prev, errorMessage])
               }, 2000)
+            },
+            onChatCreated: (newChatId: string) => {
+              // A new chat was created - notify parent component
+              if (onChatCreated) {
+                onChatCreated(newChatId)
+              }
             },
             onCancelled: () => {
               // Query was cancelled by user - clean up immediately
@@ -2621,17 +2700,20 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     }
 
     // Fallback to content parsing for backwards compatibility
-    const { mainContent, thinkingContent, feedbackDetails, overallAnalysis, tableData, insights } = parseStructuredContent(message.content)
+    const parsed = parseStructuredContent(message.content)
+
+    // Use relatedData from message if available (e.g., loaded from chat history), otherwise use parsed data
+    const finalTableData = extendedMessage.relatedData || parsed.tableData
 
     return (
       <AssistantMessageComponent
         message={message}
-        thinkingContent={thinkingContent}
-        feedbackDetails={feedbackDetails}
-        overallAnalysis={overallAnalysis}
-        tableData={tableData}
-        mainContent={mainContent}
-        insights={insights}
+        thinkingContent={parsed.thinkingContent}
+        feedbackDetails={parsed.feedbackDetails}
+        overallAnalysis={parsed.overallAnalysis}
+        tableData={finalTableData}
+        mainContent={parsed.mainContent}
+        insights={parsed.insights}
         isLatest={isLatest}
       />
     )
@@ -2691,305 +2773,244 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
 
   return (
     <div className="relative flex h-full overflow-hidden">
-      {/* Left Sidebar - Always Visible Filters */}
-      <div className="w-80 bg-white border-r border-border flex flex-col h-full">
-        {/* Sidebar Header - Sticky */}
-        {/* <div className="sticky top-0 z-10 bg-background flex items-center justify-between p-4 border-border">
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-foreground">Filters</h2>
-            {filtersLoading && (
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin"></div>
-                <span className="text-xs text-muted-foreground">Loading...</span>
+      {/* Filter Drawer - Slides from Right */}
+      <Sheet open={isFilterDrawerOpen} onOpenChange={setIsFilterDrawerOpen} modal={false}>
+        <SheetContent side="right" className="w-80 sm:w-96 p-0 flex flex-col">
+          <SheetHeader className="px-4 py-4 border-b">
+            <SheetTitle className="text-sm font-medium text-gray-500 uppercase tracking-wider">Filters</SheetTitle>
+            <SheetDescription className="sr-only">Configure filters for your data analysis</SheetDescription>
+          </SheetHeader>
+
+          {/* Filter Content - Scrollable */}
+          <div className="flex-1 overflow-y-auto p-4">
+            <div className="space-y-6">
+              {/* Answer Style Selection */}
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-foreground">Answer Style</label>
+                <CustomSelect
+                  value={draftSelectedAnswerStyle}
+                  onValueChange={setSelectedAnswerStyle}
+                  options={answerStyleOptions}
+                  placeholder="Select answer style"
+                  disabled={chatMutation.isPending || enhancedChatMutation.isPending}
+                />
               </div>
-            )}
-          </div>
-        </div> */}
 
-        {/* Sidebar Content - Scrollable */}
-        <div className="flex-1 overflow-y-auto p-2">
-          <div className="space-y-6">
-            {/* Model Selection & Dynamic Thinking moved to input area */}
+              {/* Worker Options Selection */}
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-foreground">Processing Speed</label>
+                <CustomSelect
+                  value={draftSelectedWorkerOption}
+                  onValueChange={setSelectedWorkerOption}
+                  options={workerOptions}
+                  placeholder="Select processing speed"
+                  disabled={chatMutation.isPending || enhancedChatMutation.isPending}
+                />
+              </div>
 
-            {/* Answer Style Selection */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-foreground">Answer Style</label>
-              <CustomSelect
-                value={draftSelectedAnswerStyle}
-                onValueChange={setSelectedAnswerStyle}
-                options={answerStyleOptions}
-                placeholder="Select answer style"
-                disabled={chatMutation.isPending || enhancedChatMutation.isPending}
-              />
-            </div>
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-foreground">Date Range</label>
+                <DateRangePicker
+                  value={draftDateRange}
+                  onChange={setDateRange}
+                  placeholder="Select date range"
+                  className="w-full"
+                />
+              </div>
 
-            {/* Worker Options Selection */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-foreground">Processing Speed</label>
-              <CustomSelect
-                value={draftSelectedWorkerOption}
-                onValueChange={setSelectedWorkerOption}
-                options={workerOptions}
-                placeholder="Select processing speed"
-                disabled={chatMutation.isPending || enhancedChatMutation.isPending}
-              />
-            </div>
+              {/* Datasets Filter - Primary filter, shown first */}
+              {filtersLoading ? (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                    Datasets (Primary Filter)
+                    <span className="text-red-500">*</span>
+                  </label>
+                  <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                    <span className="text-sm text-muted-foreground">{'Loading dataset(s)...'}</span>
+                  </div>
+                </div>
+              ) : datasetFilters?.datasets && datasetFilters.datasets.length > 0 && (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                    Datasets (Primary Filter)
+                    <span className="text-red-500">*</span>
+                  </label>
+                  {datasetsInitialized ? (
+                    <>
+                      <MultiSelect
+                        key={`datasets-${draftSelectedDatasets?.join(',') || 'none'}`}
+                        options={datasetOptions}
+                        onValueChange={setSelectedDatasets}
+                        defaultValue={draftSelectedDatasets}
+                        placeholder="Select datasets (required)"
+                        maxCount={4}
+                        disabled={isProcessing}
+                        className={`w-full ${(!draftSelectedDatasets || draftSelectedDatasets.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      />
+                      {(!draftSelectedDatasets || draftSelectedDatasets.length === 0) && (
+                        <p className="text-xs text-red-500">At least 1 dataset must be selected</p>
+                      )}
+                    </>
+                  ) : (
+                    <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                      <span className="text-sm text-muted-foreground">Initializing datasets...</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
-            {/* Dynamic Thinking moved to input area */}
+              {/* Brand Filter - Secondary filter, shown second */}
+              {filtersLoading ? (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                    Brands (Secondary Filter)
+                    <span className="text-red-500">*</span>
+                  </label>
+                  <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                    <span className="text-sm text-muted-foreground">{'Loading dataset(s)...'}</span>
+                  </div>
+                </div>
+              ) : datasetFilters?.brands && datasetFilters.brands.length > 0 && (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                    Brands (Secondary Filter)
+                    <span className="text-red-500">*</span>
+                  </label>
+                  {brandsInitialized ? (
+                    <>
+                      <MultiSelect
+                        key={`brands-${brandOptions.length}-${draftSelectedDatasets?.join(',') || 'none'}`}
+                        options={brandOptions}
+                        onValueChange={setSelectedBrands}
+                        defaultValue={draftSelectedBrands}
+                        placeholder="Select brands (required)"
+                        maxCount={4}
+                        disabled={isProcessing}
+                        className={`w-full ${(!draftSelectedBrands || draftSelectedBrands.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      />
+                      {(!draftSelectedBrands || draftSelectedBrands.length === 0) && (
+                        <p className="text-xs text-red-500">At least 1 brand must be selected</p>
+                      )}
+                    </>
+                  ) : (
+                    <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                      <span className="text-sm text-muted-foreground">Loading datasets...</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
-            {/* Streamlit-Style API Toggle */}
-            {/* <div className="flex flex-col space-y-2 w-full pt-4 border-t border-border">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-foreground">Use Streamlit-Style API</label>
-                <button
-                  onClick={() => {
-                    const newValue = !useStreamlitStyleAPI
-                    console.log('Streamlit API Toggle clicked! Old value:', useStreamlitStyleAPI, 'New value:', newValue)
-                    setUseStreamlitStyleAPI(newValue)
-
-                    // Clear processing states when toggling
-                    setStreamingThinkingContent('')
-                    setIsRealTimeThinkingOpen(false)
-                    setIsSeparateApisProcessing(false)
-                  }}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    useStreamlitStyleAPI ? 'bg-green-600' : 'bg-gray-200 dark:bg-gray-700'
-                  }`}
-                  disabled={chatMutation.isPending || enhancedChatMutation.isPending || streamlitChatMutation.isPending}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      useStreamlitStyleAPI ? 'translate-x-6' : 'translate-x-1'
-                    }`}
+              {/* Sentiment Filter - Only show if sentiments are available */}
+              {filtersLoading ? (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground">
+                    Sentiment <span className="text-red-500">*</span>
+                  </label>
+                  <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
+                    <span className="text-sm text-muted-foreground">Loading sentiments...</span>
+                  </div>
+                </div>
+              ) : datasetFilters?.sentiments && datasetFilters.sentiments.length > 0 && (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground">
+                    Sentiment <span className="text-red-500">*</span>
+                  </label>
+                  <MultiSelect
+                    key={`sentiments-${draftSelectedSentiments?.join(',') || 'none'}`}
+                    options={sentimentOptions}
+                    onValueChange={setSelectedSentiments}
+                    defaultValue={draftSelectedSentiments}
+                    placeholder="Select sentiments (required)"
+                    maxCount={3}
+                    disabled={isProcessing}
+                    className={`w-full block ${(!draftSelectedSentiments || draftSelectedSentiments.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
                   />
-                </button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Single API call with Streamlit-style progress tracking and data processing
-              </p>
-            </div> */}
-
-            {/* Response Format Selection */}
-            {/* <div className="space-y-3">
-              <label className="text-sm font-medium text-foreground">Response Format</label>
-              <Select
-                value={selectedResponseFormat}
-                onValueChange={(value) => setSelectedResponseFormat(value as AmaResponseFormat)}
-                disabled={chatMutation.isPending || enhancedChatMutation.isPending}
-              >
-                <SelectTrigger className="w-full h-9">
-                  <SelectValue placeholder="Select response format" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={AmaResponseFormat.JSON}>
-                    <span className="text-sm">JSON (Structured)</span>
-                  </SelectItem>
-                  <SelectItem value={AmaResponseFormat.TEXT}>
-                    <span className="text-sm">Text (Natural)</span>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div> */}
-
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-foreground">Date Range</label>
-              <DateRangePicker
-                value={draftDateRange}
-                onChange={setDateRange}
-                placeholder="Select date range"
-                className="w-full"
-              />
-            </div>
-
-            {/* Datasets Filter - Primary filter, shown first */}
-            {filtersLoading ? (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                  Datasets (Primary Filter)
-                  <span className="text-red-500">*</span>
-                </label>
-                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                  <span className="text-sm text-muted-foreground">{'Loading dataset(s)...'}</span>
+                  {(!draftSelectedSentiments || draftSelectedSentiments.length === 0) && (
+                    <p className="text-xs text-red-500">At least 1 sentiment must be selected</p>
+                  )}
                 </div>
-              </div>
-            ) : datasetFilters?.datasets && datasetFilters.datasets.length > 0 && (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                  Datasets (Primary Filter)
-                  <span className="text-red-500">*</span>
-                </label>
-                {datasetsInitialized ? (
-                  <>
-                    <MultiSelect
-                      key={`datasets-${draftSelectedDatasets?.join(',') || 'none'}`}
-                      options={datasetOptions}
-                      onValueChange={setSelectedDatasets}
-                      defaultValue={draftSelectedDatasets}
-                      placeholder="Select datasets (required)"
-                      maxCount={4}
-                      disabled={isProcessing}
-                      className={`w-full ${(!draftSelectedDatasets || draftSelectedDatasets.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    />
-                    {(!draftSelectedDatasets || draftSelectedDatasets.length === 0) && (
-                      <p className="text-xs text-red-500">At least 1 dataset must be selected</p>
-                    )}
-                  </>
-                ) : (
+              )}
+
+              {/* Category Filter - Only show if categories are available */}
+              {filtersLoading ? (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground">
+                    Category <span className="text-red-500">*</span>
+                  </label>
                   <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                    <span className="text-sm text-muted-foreground">Initializing datasets...</span>
+                    <span className="text-sm text-muted-foreground">Loading categories...</span>
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* Brand Filter - Secondary filter, shown second */}
-            {filtersLoading ? (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                  Brands (Secondary Filter)
-                  <span className="text-red-500">*</span>
-                </label>
-                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                  <span className="text-sm text-muted-foreground">{'Loading dataset(s)...'}</span>
                 </div>
-              </div>
-            ) : datasetFilters?.brands && datasetFilters.brands.length > 0 && (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                  Brands (Secondary Filter)
-                  <span className="text-red-500">*</span>
-                </label>
-                {brandsInitialized ? (
-                  <>
-                    <MultiSelect
-                      key={`brands-${brandOptions.length}-${draftSelectedDatasets?.join(',') || 'none'}`}
-                      options={brandOptions}
-                      onValueChange={setSelectedBrands}
-                      defaultValue={draftSelectedBrands}
-                      placeholder="Select brands (required)"
-                      maxCount={4}
-                      disabled={isProcessing}
-                      className={`w-full ${(!draftSelectedBrands || draftSelectedBrands.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    />
-                    {(!draftSelectedBrands || draftSelectedBrands.length === 0) && (
-                      <p className="text-xs text-red-500">At least 1 brand must be selected</p>
-                    )}
-                  </>
-                ) : (
+              ) : datasetFilters?.categories && datasetFilters.categories.length > 0 && filtersInitialized && (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground">
+                    Category <span className="text-red-500">*</span>
+                  </label>
+                  <MultiSelect
+                    key={`categories-${draftSelectedCategories?.join(',') || 'none'}`}
+                    options={categoryOptions}
+                    onValueChange={setSelectedCategories}
+                    defaultValue={draftSelectedCategories}
+                    placeholder="Select categories (required)"
+                    maxCount={4}
+                    disabled={isProcessing}
+                    className={`w-full ${(!draftSelectedCategories || draftSelectedCategories.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  />
+                  {(!draftSelectedCategories || draftSelectedCategories.length === 0) && (
+                    <p className="text-xs text-red-500">At least 1 category must be selected</p>
+                  )}
+                </div>
+              )}
+
+              {/* Products Filter - Only show if products are available */}
+              {filtersLoading ? (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground">
+                    Products <span className="text-red-500">*</span>
+                  </label>
                   <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                    <span className="text-sm text-muted-foreground">Loading datasets...</span>
+                    <span className="text-sm text-muted-foreground">Loading products...</span>
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* Sentiment Filter - Only show if sentiments are available */}
-            {filtersLoading ? (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">
-                  Sentiment <span className="text-red-500">*</span>
-                </label>
-                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                  <span className="text-sm text-muted-foreground">Loading sentiments...</span>
                 </div>
-              </div>
-            ) : datasetFilters?.sentiments && datasetFilters.sentiments.length > 0 && (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">
-                  Sentiment <span className="text-red-500">*</span>
-                </label>
-                <MultiSelect
-                  key={`sentiments-${draftSelectedSentiments?.join(',') || 'none'}`}
-                  options={sentimentOptions}
-                  onValueChange={setSelectedSentiments}
-                  defaultValue={draftSelectedSentiments}
-                  placeholder="Select sentiments (required)"
-                  maxCount={3}
-                  disabled={isProcessing}
-                  className={`w-full block ${(!draftSelectedSentiments || draftSelectedSentiments.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                />
-                {(!draftSelectedSentiments || draftSelectedSentiments.length === 0) && (
-                  <p className="text-xs text-red-500">At least 1 sentiment must be selected</p>
-                )}
-              </div>
-            )}
-
-            {/* Category Filter - Only show if categories are available */}
-            {filtersLoading ? (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">
-                  Category <span className="text-red-500">*</span>
-                </label>
-                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                  <span className="text-sm text-muted-foreground">Loading categories...</span>
+              ) : datasetFilters?.products && datasetFilters.products.length > 0 && filtersInitialized && (
+                <div className="flex flex-col space-y-2 w-full">
+                  <label className="text-sm font-medium text-foreground">
+                    Products <span className="text-red-500">*</span>
+                  </label>
+                  <MultiSelect
+                    key={`products-${draftSelectedProducts?.join(',') || 'none'}`}
+                    options={productOptions}
+                    onValueChange={setSelectedProducts}
+                    defaultValue={draftSelectedProducts}
+                    placeholder="Select products (required)"
+                    maxCount={4}
+                    disabled={isProcessing}
+                    className={`w-full ${(!draftSelectedProducts || draftSelectedProducts.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  />
+                  {(!draftSelectedProducts || draftSelectedProducts.length === 0) && (
+                    <p className="text-xs text-red-500">At least 1 product must be selected</p>
+                  )}
                 </div>
-              </div>
-            ) : datasetFilters?.categories && datasetFilters.categories.length > 0 && filtersInitialized && (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">
-                  Category <span className="text-red-500">*</span>
-                </label>
-                <MultiSelect
-                  key={`categories-${draftSelectedCategories?.join(',') || 'none'}`}
-                  options={categoryOptions}
-                  onValueChange={setSelectedCategories}
-                  defaultValue={draftSelectedCategories}
-                  placeholder="Select categories (required)"
-                  maxCount={4}
-                  disabled={isProcessing}
-                  className={`w-full ${(!draftSelectedCategories || draftSelectedCategories.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                />
-                {(!draftSelectedCategories || draftSelectedCategories.length === 0) && (
-                  <p className="text-xs text-red-500">At least 1 category must be selected</p>
-                )}
-              </div>
-            )}
-
-            {/* Products Filter - Only show if products are available */}
-            {filtersLoading ? (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">
-                  Products <span className="text-red-500">*</span>
-                </label>
-                <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                  <span className="text-sm text-muted-foreground">Loading products...</span>
-                </div>
-              </div>
-            ) : datasetFilters?.products && datasetFilters.products.length > 0 && filtersInitialized && (
-              <div className="flex flex-col space-y-2 w-full">
-                <label className="text-sm font-medium text-foreground">
-                  Products <span className="text-red-500">*</span>
-                </label>
-                <MultiSelect
-                  key={`products-${draftSelectedProducts?.join(',') || 'none'}`}
-                  options={productOptions}
-                  onValueChange={setSelectedProducts}
-                  defaultValue={draftSelectedProducts}
-                  placeholder="Select products (required)"
-                  maxCount={4}
-                  disabled={isProcessing}
-                  className={`w-full ${(!draftSelectedProducts || draftSelectedProducts.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                />
-                {(!draftSelectedProducts || draftSelectedProducts.length === 0) && (
-                  <p className="text-xs text-red-500">At least 1 product must be selected</p>
-                )}
-              </div>
-            )}
-
-            {/* Update Filters Button */}
-            <div className="sticky bottom-0 bg-white pt-3">
-              <Button
-                className="w-full justify-center"
-                onClick={handleApplyFilters}
-                disabled={isApplyingFilters || !hasFilterChanges || isProcessing || filtersLoading}
-              >
-                {isApplyingFilters && <Loader2 className="h-4 w-4 animate-spin" />}
-                {isApplyingFilters ? 'Applying...' : 'Update Filters'}
-              </Button>
+              )}
             </div>
           </div>
-        </div>
-      </div>
+
+          {/* Update Filters Button - Sticky at bottom */}
+          <div className="p-4 border-t bg-white">
+            <Button
+              className="w-full justify-center"
+              onClick={() => {
+                handleApplyFilters()
+                setIsFilterDrawerOpen(false)
+              }}
+              disabled={isApplyingFilters || !hasFilterChanges || isProcessing || filtersLoading}
+            >
+              {isApplyingFilters && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {isApplyingFilters ? 'Applying...' : 'Update Filters'}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col h-full min-h-0">
@@ -3018,6 +3039,14 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   Clear Chat
                 </button>
               )}
+              <button
+                onClick={() => setIsFilterDrawerOpen(true)}
+                className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-all duration-200 flex items-center gap-2"
+                title="Open filters"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                Filters
+              </button>
             </div>
           </div>
 
@@ -3035,12 +3064,12 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
         </div>
 
         {/* Chat Interface */}
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Messages Container */}
-          <div ref={messagesContainerRef} className="flex-1 overflow-y-auto">
+          <div ref={messagesContainerRef} className="flex-1 overflow-y-auto min-h-0">
             {messages.length > 0 ? (
               <ChatMessages messages={messages}>
-                <div className="space-y-6 pb-32 pt-8 px-6 max-w-6xl mx-auto">
+                <div className="space-y-6 pb-8 pt-8 px-6 max-w-6xl mx-auto">
                   {messages.map((message, index) => {
                     // Check if this is the latest assistant message
                     const isLatestAssistant = message.role === 'assistant' &&
@@ -3085,7 +3114,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 </div>
               </ChatMessages>
             ) : (
-              <div className="flex-1 overflow-y-auto pb-32">
+              <div className="h-full overflow-y-auto">
                 <div className="max-w-6xl mx-auto px-6 py-8">
                   {/* Welcome Section */}
                   <div className="text-center mb-8">
@@ -3160,8 +3189,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
           </div>
 
           {/* ChatGPT-style Input Form at bottom of main chat area */}
-          <div className="absolute bottom-0 right-0 left-80 bg-gradient-to-t from-white via-white/95 to-transparent z-10">
-            <div className="px-4 py-6">
+          <div className="flex-shrink-0 bg-white">
+            <div className="px-4 py-4">
               <div className="max-w-3xl mx-auto">
                 {/* Quota Warning Message */}
                 {isQuotaLoading && (
@@ -3240,7 +3269,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         </div>
 
                         {/* Dynamic Thinking Toggle Switch */}
-                        <div className="flex items-center gap-1.5">
+{/*                         <div className="flex items-center gap-1.5">
                           <span className="text-xs text-gray-600">Dynamic Thinking</span>
                           <button
                             type="button"
@@ -3260,7 +3289,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                               }`}
                             />
                           </button>
-                        </div>
+                        </div> */}
                       </div>
                     </div>
                   )}

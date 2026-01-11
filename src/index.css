@@ -4,6 +4,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Prevent layout shift when modals/sheets open by reserving scrollbar space */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Prevent body scroll lock from causing layout shifts */
+body[data-scroll-locked] {
+  margin-right: 0 !important;
+  overflow: visible !important;
+}
+
 @layer base {
   :root {
     --background: 210 40% 98%;

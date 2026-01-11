@@ -205,6 +205,7 @@ export interface StreamlitStyleStreamingCallbacks {
   onRawDataComplete?: (rawData: any) => void  // New callback for raw table data
   onCancelled?: () => void  // Called when query is cancelled
   onError?: (error: Error) => void
+  onChatCreated?: (chatId: string) => void  // Called when a new chat is created
 }
 
 export const useStreamlitStyleStreaming = () => {
@@ -298,10 +299,15 @@ export const useStreamlitStyleStreaming = () => {
         if (isCancelledRef.current) return
 
         // Use the new Celery-based two-API approach (two-step process)
-        const { query_id } = await amaApiService.askUsingCelery(request)
+        const { query_id, chat_id } = await amaApiService.askUsingCelery(request)
 
         // Check if cancelled during API call
         if (isCancelledRef.current) return
+
+        // If a new chat was created, notify the callback
+        if (chat_id && callbacks.onChatCreated) {
+          callbacks.onChatCreated(chat_id)
+        }
 
         // Store query_id for potential cancellation
         currentQueryIdRef.current = query_id

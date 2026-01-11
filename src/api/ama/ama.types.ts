@@ -118,6 +118,8 @@ export interface ChatRequest {
   answerStyles?: string[]  // Multi-select support
   maxWorkersKey?: string
   enableDynamicThinking?: boolean  // Dynamic thinking budget control
+  chatId?: string  // Existing chat ID for continuing conversations
+  userId?: string  // User ID for creating new chats
 }
 
 export interface ModelsResponse {
