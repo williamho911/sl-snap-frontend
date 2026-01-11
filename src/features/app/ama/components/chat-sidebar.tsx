@@ -183,9 +183,6 @@ export function ChatSidebar({
                   <div className="truncate text-sm text-gray-700 dark:text-gray-200">
                     {chat.title}
                   </div>
-                  <div className="text-xs text-gray-400 mt-0.5">
-                    {formatDistanceToNow(new Date(chat.updated_at), { addSuffix: true })}
-                  </div>
                 </button>
 
                 {/* Actions dropdown */}
