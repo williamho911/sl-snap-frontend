@@ -240,7 +240,10 @@ function RouteComponent() {
   } = useClassifierJobResultsQuery(data.documentId, {
     refetchInterval: (query) => {
       // Auto-refresh every 5 seconds if job is still running
-      const status = query.state.data?.jobResults?.status
+      // Check both job status and document status
+      const jobStatus = query.state.data?.jobResults?.status
+      const docStatus = data.documentDetail.status
+      const status = jobStatus || docStatus
       return ['pending', 'processing', 'running'].includes(status?.toLowerCase()) ? 5000 : false
     },
     staleTime: 30000, // Consider data stale after 30 seconds
@@ -300,6 +303,9 @@ function RouteComponent() {
 
   const { document, classifier, jobResults: job } = jobResults || {}
 
+  // Use job status from classifier, fallback to document status from database
+  const effectiveStatus = job?.status || data.documentDetail.status
+
   return (
     <div className="container mx-auto py-8 space-y-6">
       {/* Header */}
@@ -339,32 +345,32 @@ function RouteComponent() {
       {/* Job Status */}
       <div className="bg-white border border-gray-200 p-6">
         <div className="flex items-center space-x-2 mb-6">
-          {getStatusIcon(job?.status)}
+          {getStatusIcon(effectiveStatus)}
           <h2 className="text-lg font-semibold">Job Status</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div>
             <label className="text-sm font-medium text-gray-700">Task Status</label>
             <div className="mt-1">
-              {['pending', 'processing', 'running', 'progress', 'started'].includes(job?.status?.toLowerCase()) ? (
+              {['pending', 'processing', 'running', 'progress', 'started'].includes(effectiveStatus?.toLowerCase()) ? (
                 <div className="flex items-center space-x-2">
                   <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
                   <span className="text-sm font-semibold text-orange-600">Processing...</span>
                 </div>
-              ) : ['completed', 'success'].includes(job?.status?.toLowerCase()) ? (
+              ) : ['completed', 'success'].includes(effectiveStatus?.toLowerCase()) ? (
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="w-4 h-4 text-green-500" />
                   <span className="text-sm font-semibold text-green-600">Completed</span>
                 </div>
-              ) : ['failed', 'error', 'failure'].includes(job?.status?.toLowerCase()) ? (
+              ) : ['failed', 'error', 'failure'].includes(effectiveStatus?.toLowerCase()) ? (
                 <div className="flex items-center space-x-2">
                   <XCircle className="w-4 h-4 text-red-500" />
                   <span className="text-sm font-semibold text-red-600">Failed</span>
                 </div>
               ) : (
                 <div className="flex items-center space-x-2">
-                  <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
-                  <span className="text-sm font-semibold text-orange-600">Processing...</span>
+                  <AlertCircle className="w-4 h-4 text-yellow-500" />
+                  <span className="text-sm font-semibold text-yellow-600">Unknown</span>
                 </div>
               )}
             </div>
