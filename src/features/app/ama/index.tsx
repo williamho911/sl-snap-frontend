@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
@@ -14,10 +14,21 @@ interface AMAProps {
 export default function AMA({ initialChatId = null }: AMAProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const hasRefetchedOnMount = useRef(false)
 
   // Chat state
   const [activeChatId, setActiveChatId] = useState<string | null>(initialChatId)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+
+  // Refetch filters and charts when navigating to AMA route
+  useEffect(() => {
+    if (!hasRefetchedOnMount.current) {
+      hasRefetchedOnMount.current = true
+      // Invalidate filters and charts queries to trigger fresh refetch
+      queryClient.invalidateQueries({ queryKey: ['dataset-filters'] })
+      queryClient.invalidateQueries({ queryKey: ['dataset-charts'] })
+    }
+  }, [queryClient])
 
   // Sync with URL when initialChatId changes
   useEffect(() => {
