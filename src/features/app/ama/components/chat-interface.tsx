@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
-import { ChevronRight, ChevronDown, Loader2, Sparkles, Zap, Brain, Check, SlidersHorizontal, X } from 'lucide-react'
+import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Sheet,
@@ -18,6 +18,7 @@ import { useTenantQuota, useDecrementQuota } from '@/api/tenant'
 import { useStore } from '@/store'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/ama/ama.types'
 import { useStreamingChat } from '@/api/ama/ama.streaming'
+import { amaApiService } from '@/api/ama/ama.service'
 import { ChatSettings } from './chat-settings'
 import { MultiSelect } from '@/components/multi-select'
 import { CustomSelect } from '@/components/ui/custom-select'
@@ -28,6 +29,35 @@ import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
 import DateRangePicker, { type DateRange } from '@/components/ui/date-range-picker'
 import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
+
+const csvEscapeValue = (value: any): string => {
+  if (value === null || value === undefined) return ''
+  const str = typeof value === 'object' ? JSON.stringify(value) : String(value)
+  const escaped = str.replace(/"/g, '""').replace(/[\r\n]+/g, ' ')
+  return `"${escaped}"`
+}
+
+const convertRowsToCSV = (rows: Record<string, any>[]): string => {
+  if (!rows || rows.length === 0) return ''
+
+  const headers = Array.from(new Set(rows.flatMap(row => Object.keys(row))))
+  const headerLine = headers.map(header => csvEscapeValue(header)).join(',')
+  const dataLines = rows.map(row => headers.map(header => csvEscapeValue(row[header])).join(','))
+
+  return [headerLine, ...dataLines].join('\n')
+}
+
+const downloadCsvFile = (csvContent: string, filename: string) => {
+  const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
 
 export interface ChatInterfaceProps {
   initialMessages?: AmaMessage[]
@@ -2442,6 +2472,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     const [isThinkingOpen, setIsThinkingOpen] = useState(false)
     // For streaming messages, show related data after completion; for others show by default
     const [showRelatedData, setShowRelatedData] = useState(!isLatest || (!message.isStreaming && !!tableData))
+    const [isDownloadingRelatedData, setIsDownloadingRelatedData] = useState(false)
+    const [downloadError, setDownloadError] = useState<string | null>(null)
 
     // Check if this message is currently streaming
     const isStreaming = message.isStreaming === true
@@ -2452,6 +2484,63 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
         setShowRelatedData(true)
       }
     }, [isStreaming, tableData])
+
+    const relatedUIDs = useMemo(() => {
+      if (!tableData) return [] as string[]
+      const items = Array.isArray(tableData) ? tableData : [tableData]
+      const uidSet = new Set<string>()
+
+      items.forEach(item => {
+        const rawUIDs = (item && (item.UIDs || (item as any).uids)) as any[] | undefined
+        if (Array.isArray(rawUIDs)) {
+          rawUIDs.forEach(uid => {
+            if (uid !== null && uid !== undefined) {
+              const uidStr = String(uid).trim()
+              if (uidStr) {
+                uidSet.add(uidStr)
+              }
+            }
+          })
+        }
+      })
+
+      return Array.from(uidSet)
+    }, [tableData])
+
+    const handleDownloadAllRelatedData = useCallback(async () => {
+      if (relatedUIDs.length === 0) {
+        setDownloadError('No related records available to download yet.')
+        return
+      }
+
+      setDownloadError(null)
+      setIsDownloadingRelatedData(true)
+
+      try {
+        const datasetName = selectedDataset || '2025-05-07 Data'
+        const response = await amaApiService.lookupUIDs(relatedUIDs, datasetName)
+
+        if (!response?.success || !response?.data || response.data.length === 0) {
+          setDownloadError('No data returned for the selected UIDs.')
+          return
+        }
+
+        const csvContent = convertRowsToCSV(response.data)
+
+        if (!csvContent) {
+          setDownloadError('No data available to download.')
+          return
+        }
+
+        const normalizedDataset = datasetName.toLowerCase().replace(/\s+/g, '-')
+        const today = new Date().toISOString().split('T')[0]
+        downloadCsvFile(csvContent, `related-data-${normalizedDataset}-${today}.csv`)
+      } catch (error) {
+        setDownloadError('Failed to download related data. Please try again.')
+      } finally {
+        setIsDownloadingRelatedData(false)
+      }
+    }, [relatedUIDs, selectedDataset])
     return (
       <div className="flex justify-start mb-8">
         <div className="max-w-4xl w-full">
@@ -2609,6 +2698,33 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         <CollapsibleContent>
                           <div className="mt-3">
                             <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200 dark:border-gray-700/50">
+                              <div className="flex items-center gap-3 mb-3">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="inline-flex items-center gap-2"
+                                  onClick={handleDownloadAllRelatedData}
+                                  disabled={isDownloadingRelatedData || relatedUIDs.length === 0}
+                                >
+                                  {isDownloadingRelatedData ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                      Preparing CSV...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Download className="h-4 w-4" />
+                                      Download All Related Data
+                                    </>
+                                  )}
+                                </Button>
+                                <span className="text-xs text-muted-foreground">
+                                  {relatedUIDs.length > 0 ? `${relatedUIDs.length} UID${relatedUIDs.length === 1 ? '' : 's'} available` : 'No related records yet'}
+                                </span>
+                              </div>
+                              {downloadError && (
+                                <p className="text-xs text-red-500 mb-2">{downloadError}</p>
+                              )}
                               <DataTable
                                 data={tableData}
                                 maxRows={20}
@@ -2628,7 +2744,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
         </div>
       </div>
     )
-  }, [])
+  }, [selectedDataset])
 
   // State for thinking sections has been moved to the top of the component
 
