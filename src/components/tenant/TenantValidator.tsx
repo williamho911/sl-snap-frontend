@@ -8,6 +8,7 @@ import { tenantService } from '@/api/tenant'
 import { useStore } from '@/store'
 import { TenantNotFound } from './TenantNotFound'
 import { Loader2 } from 'lucide-react'
+import { useAuthTransfer } from '@/hooks/use-auth-transfer'
 
 interface TenantValidatorProps {
   children: ReactNode
@@ -19,6 +20,9 @@ export function TenantValidator({ children }: TenantValidatorProps) {
   const [validationState, setValidationState] = useState<ValidationState>('loading')
   const [subdomain, setSubdomain] = useState<string | null>(null)
   const setTenant = useStore((state) => state.setTenant)
+
+  // Restore auth session from URL hash if switching tenants
+  useAuthTransfer()
 
   useEffect(() => {
     async function validateTenant() {

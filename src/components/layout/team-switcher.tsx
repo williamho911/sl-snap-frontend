@@ -5,6 +5,7 @@ import { useGetUserTenantsQuery } from '@/api/tenant/tenant.hooks'
 import { TTenant } from '@/api/tenant/tenant.types.ts'
 import { USER_ROLES } from '@/api/user'
 import { useUploadManager } from '@/hooks/use-upload-manager'
+import { buildSubdomainUrl } from '@/utils/subdomain'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,17 +59,26 @@ export function TeamSwitcher() {
   }
 
   const performTenantSwitch = (selectedTenant: TTenant) => {
-    setActiveTenant(selectedTenant)
-    useStore.setState((prev) => {
-      return {
-        ...prev,
-        tenant: {
-          ...selectedTenant,
-          isBaseTenant: selectedTenant.slug === 'cmrs',
-        },
+    // Get current auth tokens from store to pass to new subdomain
+    const { accessToken, refreshToken, expiresAt, user } = useStore.getState()
+
+    // Build the new tenant's subdomain URL
+    const newUrl = buildSubdomainUrl(selectedTenant.slug, window.location.pathname)
+
+    // If we have auth tokens, pass them via URL hash so the new subdomain can restore the session
+    // Using hash instead of query params to avoid tokens being logged in server logs
+    if (accessToken && refreshToken && user) {
+      const authData = {
+        accessToken,
+        refreshToken,
+        expiresAt,
+        user,
       }
-    })
-    location.reload()
+      const encodedAuth = encodeURIComponent(btoa(JSON.stringify(authData)))
+      window.location.href = `${newUrl}#auth=${encodedAuth}`
+    } else {
+      window.location.href = newUrl
+    }
   }
 
   const handleConfirmSwitch = () => {
