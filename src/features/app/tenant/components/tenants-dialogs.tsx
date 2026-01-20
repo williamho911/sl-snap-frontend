@@ -1,11 +1,17 @@
 import { TenantsDeleteDialog } from '@/features/app/tenant/components/tenants-delete-dialog.tsx'
 import { TenantsRenewDialog } from '@/features/app/tenant/components/tenants-renew-dialog.tsx'
+import { TenantCreateDialog } from '@/components/layout/tenant-create-dialog.tsx'
 import { useTenants } from '@/features/app/tenant/context/tenants-context.tsx'
 
 export function TenantsDialogs() {
   const { open, setOpen, currentRow, setCurrentRow } = useTenants()
   return (
     <>
+      <TenantCreateDialog
+        key='tenant-add'
+        open={open === 'add'}
+        onOpenChange={() => setOpen('add')}
+      />
       {currentRow && (
         <>
           <TenantsDeleteDialog

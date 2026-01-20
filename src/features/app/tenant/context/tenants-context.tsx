@@ -3,7 +3,7 @@ import useDialogState from '@/hooks/use-dialog-state.tsx'
 import { TenantListItem } from '@/features/app/tenant/data/schema.ts'
 import { User } from '@/features/app/user/data/schema'
 
-type TenantsDialogType = 'delete' | 'renew'
+type TenantsDialogType = 'add' | 'delete' | 'renew'
 
 interface TenantsContextType {
   open: TenantsDialogType | null

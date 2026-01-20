@@ -171,7 +171,7 @@ export function TeamSwitcher() {
                       <Plus className='size-4' />
                     </div>
                     <div className='font-medium text-muted-foreground'>
-                      Add Tenant
+                      Add Client
                     </div>
                   </DropdownMenuItem>
                 </>
