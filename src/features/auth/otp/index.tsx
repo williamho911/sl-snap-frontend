@@ -25,10 +25,9 @@ export default function Otp() {
           >
             Retry again.
           </Link>
-          .
         </p>
         <h6 className='text-xs text-muted-foreground text-center'>
-          *code will expire in 2 minutes.
+          * Authentication code will expire in 15 minutes.
         </h6>
       </Card>
     </AuthLayout>
