@@ -156,7 +156,7 @@ export default function SubscriptionPlanForm({ data }) {
             </FormItem>
           )}
         />
-        <Button type='submit'>Create</Button>
+        <Button type='submit'>Create Plan</Button>
       </form>
     </Form>
   )
