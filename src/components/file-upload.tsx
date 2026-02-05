@@ -35,16 +35,14 @@ interface UploadedFile {
 const MAX_FILES = 5
 const MAX_FILE_SIZE = 70 * 1024 * 1024 // 70MB in bytes
 
-// Allowed file types
+// Allowed file types (CSV removed - only Excel files allowed)
 const ALLOWED_FILE_TYPES = [
   'application/vnd.ms-excel',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'text/csv',
-  'application/csv',
 ]
 
-// Allowed file extensions
-const ALLOWED_FILE_EXTENSIONS = ['.csv', '.xlsx', '.xls']
+// Allowed file extensions (CSV removed - only Excel files allowed)
+const ALLOWED_FILE_EXTENSIONS = ['.xlsx', '.xls']
 
 export default function FileUpload() {
   const [files, setFiles] = useState<UploadedFile[]>([])

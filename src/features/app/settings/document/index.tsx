@@ -39,7 +39,7 @@ export default function DocumentSettings() {
             </div>
             <div className='pb-8'>
               <DocumentTable
-                data={data?.items}
+                data={data?.items || []}
                 totalItems={data?.count || 0}
                 columns={columns}
                 pagination={pagination}

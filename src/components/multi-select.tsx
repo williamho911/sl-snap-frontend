@@ -313,10 +313,15 @@ export const MultiSelect = React.memo(React.forwardRef<
             />
             <div className="max-h-80 overflow-hidden flex flex-col">
               <CommandEmpty>No results found.</CommandEmpty>
-              <CommandItem
-                key='all'
-                onSelect={toggleAll}
-                className='cursor-pointer flex-shrink-0'
+              <div
+                role="option"
+                aria-selected={selectedValues.length === options.length}
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  toggleAll()
+                }}
+                className='cursor-pointer flex-shrink-0 px-2 py-2 text-sm flex items-center hover:bg-accent hover:text-accent-foreground rounded-sm'
               >
                 <div
                   className={cn(
@@ -329,15 +334,21 @@ export const MultiSelect = React.memo(React.forwardRef<
                   <CheckIcon className='h-4 w-4' />
                 </div>
                 <span>(Select All)</span>
-              </CommandItem>
+              </div>
               <div className="flex-1 overflow-y-auto">
                 {options.map((option, index) => {
                   const isSelected = selectedValues.includes(option.value)
                   return (
-                    <CommandItem
+                    <div
                       key={option.value}
-                      onSelect={() => toggleOption(option.value)}
-                      className='cursor-pointer px-2 py-2 text-sm flex items-center'
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        toggleOption(option.value)
+                      }}
+                      className='cursor-pointer px-2 py-2 text-sm flex items-center hover:bg-accent hover:text-accent-foreground rounded-sm'
                     >
                       <div
                         className={cn(
@@ -353,7 +364,7 @@ export const MultiSelect = React.memo(React.forwardRef<
                         <option.icon className='mr-2 h-4 w-4 text-muted-foreground flex-shrink-0' />
                       )}
                       <span className="truncate flex-1">{option.label}</span>
-                    </CommandItem>
+                    </div>
                   )
                 })}
               </div>

@@ -135,8 +135,15 @@ class AmaApiService extends ApiService {
     return response
   }
 
-  async getDatasetFilters(datasetName: string): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }> {
-    const response = await this.get<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }>(`ama/datasets/${encodeURIComponent(datasetName)}/filters`)
+  async getDatasetFilters(selectedDatasets?: string[]): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }> {
+    // Build query string with selected datasets for scoped filter options
+    let url = 'ama/dataset-filters'
+    if (selectedDatasets && selectedDatasets.length > 0) {
+      const params = new URLSearchParams()
+      selectedDatasets.forEach(ds => params.append('datasets', ds))
+      url += `?${params.toString()}`
+    }
+    const response = await this.get<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }>(url)
     return response
   }
 

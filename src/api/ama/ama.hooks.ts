@@ -141,11 +141,13 @@ export const useUIDLookupQuery = (uids: string[], dataset: string, options?: any
   })
 }
 
-export const useDatasetFiltersQuery = (datasetName: string, options?: any) => {
+export const useDatasetFiltersQuery = (selectedDatasets?: string[], options?: any) => {
   return useQuery<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }>({
-    queryKey: ['dataset-filters', datasetName],
+    queryKey: ['dataset-filters', selectedDatasets || []],
     queryFn: async () => {
-      const result = await amaApiService.getDatasetFilters(datasetName)
+      // Pass selected datasets to scope filter options
+      // When datasets are selected, only show categories/products/brands belonging to those datasets
+      const result = await amaApiService.getDatasetFilters(selectedDatasets)
 
       // Note: Removed restrictive dataset filtering to show all datasets from API
       // Previously filtered to only CN_C25_* and HK_C25_* which excluded valid datasets
@@ -165,7 +167,6 @@ export const useDatasetFiltersQuery = (datasetName: string, options?: any) => {
 
       return result
     },
-    enabled: !!datasetName,
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 2,
     ...options,

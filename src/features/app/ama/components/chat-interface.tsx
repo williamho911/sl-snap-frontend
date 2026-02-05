@@ -518,14 +518,21 @@ export function ChatInterface({
 
   // Removed datasetsQuery since we now use a fixed dataset with brand filtering
 
-  // Dataset filters query - fetch filter options for selected dataset
-  const { data: datasetFilters, isLoading: filtersLoading } = useDatasetFiltersQuery(selectedDataset, {
-    staleTime: 15 * 60 * 1000, // 15 minutes - filter options don't change frequently
-    cacheTime: 60 * 60 * 1000, // 1 hour - keep filter options cached longer
-    refetchOnWindowFocus: false, // Don't refetch when returning to tab
-    refetchOnMount: false, // Don't refetch on component mount
-    retry: 1, // Minimal retries for filter loading
-  })
+  // Dataset filters query - fetch filter options scoped to selected datasets
+  // When datasets are selected, categories/products/brands are filtered to only show values from those datasets
+  // Always refetch on mount to ensure fresh data when landing on AMA page
+  const { data: datasetFilters, isLoading: filtersLoading } = useDatasetFiltersQuery(
+    // Pass applied selected datasets to scope filter options
+    // Empty array = show all options, specific datasets = show only options from those datasets
+    appliedFilters.selectedDatasets.length > 0 ? appliedFilters.selectedDatasets : undefined,
+    {
+      staleTime: 5 * 60 * 1000, // 5 minutes - refetch if data is stale
+      cacheTime: 60 * 60 * 1000, // 1 hour - keep filter options cached longer
+      refetchOnWindowFocus: false, // Don't refetch when returning to tab
+      refetchOnMount: 'always', // Always refetch on component mount
+      retry: 1, // Minimal retries for filter loading
+    }
+  )
 
 
   // Reset filters when dataset changes or when new filter options are loaded
@@ -563,8 +570,9 @@ export function ChatInterface({
     }
   }, [datasetFilters, filtersLoading, selectedDataset, filtersInitialized])
 
-  // Chart data query - only fetch when no messages
-  const shouldFetchCharts = messages.length === 0
+  // Chart data query - always fetch charts when filters are ready
+  // Charts are shown in the initial view and provide context for conversations
+  const shouldFetchCharts = true
   const chartFilters = useMemo(() => {
 
     const filters: any = {
@@ -646,10 +654,10 @@ export function ChatInterface({
 
   const { data: chartsData, isLoading: chartsLoading, error: chartsError } = useDatasetChartsQuery(chartFilters, {
     enabled: shouldFetchCharts && allFiltersReady,
-    staleTime: 10 * 60 * 1000, // 10 minutes - prevent refetching on tab switch
+    staleTime: 5 * 60 * 1000, // 5 minutes - refetch if data is stale
     cacheTime: 30 * 60 * 1000, // 30 minutes - keep chart data in cache longer
     refetchOnWindowFocus: false, // Don't refetch when returning to tab
-    refetchOnMount: false, // Don't refetch on component mount
+    refetchOnMount: 'always', // Always refetch on component mount
     retry: 2, // Reduce retry attempts to avoid delays
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000), // Exponential backoff
   })
@@ -2912,8 +2920,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 />
               </div>
 
-              {/* Worker Options Selection */}
-              <div className="space-y-3">
+              {/* Worker Options Selection - Hidden for now */}
+              {/* <div className="space-y-3">
                 <label className="text-sm font-medium text-foreground">Processing Speed</label>
                 <CustomSelect
                   value={draftSelectedWorkerOption}
@@ -2922,7 +2930,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   placeholder="Select processing speed"
                   disabled={chatMutation.isPending || enhancedChatMutation.isPending}
                 />
-              </div>
+              </div> */}
 
               <div className="space-y-3">
                 <label className="text-sm font-medium text-foreground">Date Range</label>
@@ -2954,7 +2962,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   {datasetsInitialized ? (
                     <>
                       <MultiSelect
-                        key={`datasets-${draftSelectedDatasets?.join(',') || 'none'}`}
+                        key={`datasets-v2-${datasetOptions.length}`}
                         options={datasetOptions}
                         onValueChange={setSelectedDatasets}
                         defaultValue={draftSelectedDatasets}
@@ -2995,7 +3003,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   {brandsInitialized ? (
                     <>
                       <MultiSelect
-                        key={`brands-${brandOptions.length}-${draftSelectedDatasets?.join(',') || 'none'}`}
+                        key={`brands-v2-${brandOptions.length}`}
                         options={brandOptions}
                         onValueChange={setSelectedBrands}
                         defaultValue={draftSelectedBrands}
@@ -3032,7 +3040,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     Sentiment <span className="text-red-500">*</span>
                   </label>
                   <MultiSelect
-                    key={`sentiments-${draftSelectedSentiments?.join(',') || 'none'}`}
+                    key={`sentiments-v2-${sentimentOptions.length}`}
                     options={sentimentOptions}
                     onValueChange={setSelectedSentiments}
                     defaultValue={draftSelectedSentiments}
@@ -3063,7 +3071,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     Category <span className="text-red-500">*</span>
                   </label>
                   <MultiSelect
-                    key={`categories-${draftSelectedCategories?.join(',') || 'none'}`}
+                    key={`categories-v2-${categoryOptions.length}`}
                     options={categoryOptions}
                     onValueChange={setSelectedCategories}
                     defaultValue={draftSelectedCategories}
@@ -3094,7 +3102,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     Products <span className="text-red-500">*</span>
                   </label>
                   <MultiSelect
-                    key={`products-${draftSelectedProducts?.join(',') || 'none'}`}
+                    key={`products-v2-${productOptions.length}`}
                     options={productOptions}
                     onValueChange={setSelectedProducts}
                     defaultValue={draftSelectedProducts}

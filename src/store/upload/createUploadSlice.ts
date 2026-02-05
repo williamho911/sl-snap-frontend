@@ -65,8 +65,6 @@ const defaultConfig: UploadConfig = {
   allowedFileTypes: [
     'application/vnd.ms-excel',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'text/csv',
-    'application/csv',
   ],
   maxFileSize: 70 * 1024 * 1024, // 70MB
   maxFiles: 5,
@@ -110,7 +108,7 @@ const validateFile = (
 ): { valid: boolean; error?: string } => {
   // Check file type
   const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase()
-  const allowedExtensions = ['.csv', '.xlsx', '.xls']
+  const allowedExtensions = ['.xlsx', '.xls']
 
   if (
     !config.allowedFileTypes.includes(file.type) &&
@@ -118,7 +116,7 @@ const validateFile = (
   ) {
     return {
       valid: false,
-      error: `File type not supported. Allowed types: ${allowedExtensions.join(', ')}`,
+      error: `File type not supported. Allowed types: ${allowedExtensions.join(', ')} (Excel files only)`,
     }
   }
 

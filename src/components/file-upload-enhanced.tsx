@@ -227,7 +227,7 @@ export default function FileUploadEnhanced({
             </button>
           </p>
           <p className='mt-2 text-xs text-gray-500'>
-            Supports CSV, XLSX, XLS files up to{' '}
+            Supports XLSX, XLS files up to{' '}
             {Math.round(config.maxFileSize / (1024 * 1024))}MB each. Maximum{' '}
             {config.maxFiles} files.
           </p>
@@ -237,7 +237,7 @@ export default function FileUploadEnhanced({
           ref={fileInputRef}
           type='file'
           multiple
-          accept={config.allowedFileTypes.join(',') + ',.csv,.xlsx,.xls'}
+          accept={config.allowedFileTypes.join(',') + ',.xlsx,.xls'}
           onChange={handleFileInputChange}
           className='hidden'
         />
