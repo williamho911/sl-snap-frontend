@@ -290,11 +290,11 @@ export function ChatInterface({
   }, [draftFilters, hasFilterChanges])
 
   useEffect(() => {
-    if (!hasFilterChanges && isApplyingFilters) {
-      const timer = setTimeout(() => setIsApplyingFilters(false), 200)
+    if (isApplyingFilters) {
+      const timer = setTimeout(() => setIsApplyingFilters(false), 300)
       return () => clearTimeout(timer)
     }
-  }, [hasFilterChanges, isApplyingFilters])
+  }, [isApplyingFilters])
 
   const [selectedResponseFormat, setSelectedResponseFormat] = useState<AmaResponseFormat>(AmaResponseFormat.JSON)
   const [brandsInitialized, setBrandsInitialized] = useState(false)
