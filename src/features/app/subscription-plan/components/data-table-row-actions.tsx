@@ -1,24 +1,23 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { Row } from '@tanstack/react-table'
-import { IconEdit, IconTrash } from '@tabler/icons-react'
+import { IconEdit } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.tsx'
-import { useTenants } from '@/features/app/tenant/context/tenants-context.tsx'
-import { Tenant } from '@/features/app/tenant/data/schema.ts'
+import { TSubscriptionPlan } from '@/api/subscription'
+import { usePlans } from '@/features/app/subscription-plan/context/plans-context.tsx'
 
 interface DataTableRowActionsProps {
-  row: Row<Tenant>
+  row: Row<TSubscriptionPlan>
 }
 
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
-  const { setOpen, setCurrentRow } = useTenants()
+  const { setOpen, setCurrentRow } = usePlans()
 
   return (
     <>

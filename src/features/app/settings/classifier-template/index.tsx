@@ -38,7 +38,7 @@ export default function ClassifierTemplateSettings() {
             Create New Template
           </Button>
         </div>
-        <div className='min-h-screen text-foreground'>
+        <div className='text-foreground'>
           <div className='container space-y-6 px-0'>
             {templates.length === 0 ? (
               <div className='flex flex-col items-center justify-center py-16 px-6 text-center border border-dashed rounded-lg'>

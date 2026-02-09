@@ -2,10 +2,13 @@ import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   subscriptionPlanFormSchema,
   TSubscriptionPlanFormSchema,
   useCreateSubscriptionPlanMutation,
+  useUpdateSubscriptionPlanMutation,
+  GET_PAGINATED_PLANS_QUERY_KEY,
 } from '@/api/subscription'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,44 +27,67 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { MultiSelect } from '@/components/multi-select.tsx'
+import { toast } from '@/hooks/use-toast'
+type SubscriptionPlanFormValues = z.infer<typeof subscriptionPlanFormSchema>
 
-type SubscriptionPlanFormValues = z.infer<typeof TSubscriptionPlanFormSchema>
+interface SubscriptionPlanFormProps {
+  data?: Partial<SubscriptionPlanFormValues>
+  isEdit?: boolean
+  planId?: string
+  onSuccess?: () => void
+}
 
-const moduleList = [
-  { value: 'dashboard', label: 'Dashboard' },
-  { value: 'prompt_bot', label: 'Prompt Bot' },
-  { value: 'reply_recommend', label: 'Replies Recommendation' },
-  { value: 'ama', label: 'AMA' },
-]
-
-export default function SubscriptionPlanForm({ data }) {
+export default function SubscriptionPlanForm({
+  data,
+  isEdit = false,
+  planId,
+  onSuccess,
+}: SubscriptionPlanFormProps) {
   const navigate = useNavigate()
-  const form = useForm<subscriptionPlanFormSchema>({
+  const queryClient = useQueryClient()
+  const form = useForm<SubscriptionPlanFormValues>({
     resolver: zodResolver(subscriptionPlanFormSchema),
-    defaultValues: { ...data, modules: moduleList.map((m) => m.value) },
+    defaultValues: {
+      ...data,
+    },
     mode: 'onChange',
   })
 
-  const { mutateAsync } = useCreateSubscriptionPlanMutation({
+  const { mutateAsync: createPlan } = useCreateSubscriptionPlanMutation({
     onSuccess: async () => {
       await navigate({ to: '/subscription-plans/' })
     },
   })
 
+  const { mutateAsync: updatePlan } = useUpdateSubscriptionPlanMutation({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [GET_PAGINATED_PLANS_QUERY_KEY],
+      })
+      toast({
+        title: 'Plan updated',
+        description: 'Subscription plan has been updated successfully.',
+      })
+      onSuccess?.()
+    },
+  })
+
   async function onSubmit(formValues: SubscriptionPlanFormValues) {
-    const { data, error } = await mutateAsync(formValues)
-    if (error) {
-      const { code, message } = await error.response.json()
-      if (code === 'MAX_USER_LIMIT_REACHED') setOpen('warning')
-      return
+    if (isEdit && planId) {
+      await updatePlan({ id: planId, ...formValues })
+    } else {
+      await createPlan(formValues)
     }
     form.reset()
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
+      <form
+        id='subscription-plan-form'
+        onSubmit={form.handleSubmit(onSubmit)}
+        className='space-y-8'
+      >
         <FormField
           control={form.control}
           name='name'
@@ -81,7 +107,10 @@ export default function SubscriptionPlanForm({ data }) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Plan Duration</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
+              <Select
+                onValueChange={field.onChange}
+                defaultValue={String(field.value)}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder='Select a plan duration' />
@@ -140,23 +169,18 @@ export default function SubscriptionPlanForm({ data }) {
         />
         <FormField
           control={form.control}
-          name='modules'
+          name='amaQuota'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Modules</FormLabel>
+              <FormLabel>AMA Quota</FormLabel>
               <FormControl>
-                <MultiSelect
-                  options={moduleList}
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  placeholder='Select modules'
-                />
+                <Input type='number' placeholder='5' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button type='submit'>Create Plan</Button>
+        {!isEdit && <Button type='submit'>Create Plan</Button>}
       </form>
     </Form>
   )

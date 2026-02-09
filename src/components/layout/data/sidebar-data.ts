@@ -79,11 +79,11 @@ export const sidebarData: SidebarData = {
           title: 'Client Settings',
           icon: IconBuildingStore,
           items: [
-            {
-              title: 'LLM Models',
-              url: '/tenant-settings/llm-models',
-              icon: IconRobotFace,
-            },
+            // {
+            //   title: 'LLM Models',
+            //   url: '/tenant-settings/llm-models',
+            //   icon: IconRobotFace,
+            // },
             {
               title: 'Classifier Templates',
               url: '/settings/classifier-templates',
@@ -153,11 +153,11 @@ export const sidebarData: SidebarData = {
           title: 'Client Settings',
           icon: IconBuildingStore,
           items: [
-            {
-              title: 'LLM Models',
-              url: '/tenant-settings/llm-models',
-              icon: IconRobotFace,
-            },
+            // {
+            //   title: 'LLM Models',
+            //   url: '/tenant-settings/llm-models',
+            //   icon: IconRobotFace,
+            // },
             {
               title: 'Classifier Templates',
               url: '/settings/classifier-templates',
@@ -211,11 +211,11 @@ export const sidebarData: SidebarData = {
           title: 'Client Settings',
           icon: IconBuildingStore,
           items: [
-            {
-              title: 'LLM Models',
-              url: '/tenant-settings/llm-models',
-              icon: IconRobotFace,
-            },
+            // {
+            //   title: 'LLM Models',
+            //   url: '/tenant-settings/llm-models',
+            //   icon: IconRobotFace,
+            // },
             {
               title: 'Classifier Templates',
               url: '/settings/classifier-templates',

@@ -54,6 +54,18 @@ class SubscriptionService {
     return apiService.post<boolean>(`${this.rootEndpoint}/`, payload, options)
   }
 
+  updateSubscriptionPlan(
+    id: string,
+    payload: TSubscriptionPlanFormSchema,
+    options?: TApiServiceOptions
+  ) {
+    return apiService.patch<boolean>(
+      `${this.rootEndpoint}/${id}`,
+      payload,
+      options
+    )
+  }
+
   renewSubscription(
     payload: TenantRenewSubscriptionForm,
     options?: TApiServiceOptions

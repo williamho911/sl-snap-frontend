@@ -229,14 +229,12 @@ export function TenantCreateDialog({ open, onOpenChange }: Props) {
                     </PopoverContent>
                   </Popover>
                   <FormDescription>
-                    <>
-                      {selectedPlan && (
-                        <p className='text-sm text-muted-foreground'>
-                          Actual plan price: ${selectedPlan.price} for{' '}
-                          {selectedPlan.duration} month(s)
-                        </p>
-                      )}
-                    </>
+                    {selectedPlan && (
+                      <>
+                        Actual plan price: ${selectedPlan.price} for{' '}
+                        {selectedPlan.duration} month(s)
+                      </>
+                    )}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -253,9 +251,9 @@ export function TenantCreateDialog({ open, onOpenChange }: Props) {
                   </FormControl>
                   <FormDescription>
                     {calculatedPrice && (
-                      <p className='text-sm text-primary'>
+                      <span className='text-sm text-primary'>
                         Final price after discount: ${calculatedPrice}
-                      </p>
+                      </span>
                     )}
                   </FormDescription>
                   <FormMessage />

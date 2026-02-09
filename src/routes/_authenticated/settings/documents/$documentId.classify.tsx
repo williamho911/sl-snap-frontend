@@ -235,9 +235,9 @@ function RouteComponent() {
   }
 
   const loadTemplate = (template: ClassifierTemplate) => {
-    form.setValue('sentiments', template.sentimentConfig)
-    form.setValue('categories', template.categoryConfig)
-    form.setValue('products', template.productConfig)
+    form.setValue('sentiments', template.sentimentConfig, { shouldValidate: true })
+    form.setValue('categories', template.categoryConfig, { shouldValidate: true })
+    form.setValue('products', template.productConfig, { shouldValidate: true })
     
     toast({
       title: 'Success',

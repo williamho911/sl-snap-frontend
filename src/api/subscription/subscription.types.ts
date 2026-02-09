@@ -3,10 +3,12 @@ import { z } from 'zod'
 export const subscriptionPlanSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  slug: z.string().min(1),
+  slug: z.string().min(1).optional(),
   duration: z.number(),
   maxUsers: z.number(),
-  price: z.number(),
+  maxAdmins: z.number().optional(),
+  price: z.number().optional(),
+  amaQuota: z.number().optional(),
 })
 
 export const subscriptionPlanFormSchema = z.object({
@@ -15,6 +17,7 @@ export const subscriptionPlanFormSchema = z.object({
   maxUsers: z.coerce.number().min(1).max(20),
   maxUserAdmins: z.coerce.number().min(1).max(20),
   price: z.coerce.number().min(1),
+  amaQuota: z.coerce.number().min(0).optional(),
   modules: z.array(z.string()).optional(),
 })
 

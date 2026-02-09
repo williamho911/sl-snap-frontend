@@ -6,7 +6,8 @@ import { Main } from '@/components/layout/main'
 import { columns } from '@/features/app/subscription-plan/components/plans-columns'
 import { PlansPrimaryButtons } from '@/features/app/subscription-plan/components/plans-primary-buttons.tsx'
 import { PlansTable } from '@/features/app/subscription-plan/components/plans-table'
-import TenantsProvider from '@/features/app/tenant/context/tenants-context'
+import { PlansDialogs } from '@/features/app/subscription-plan/components/plans-dialogs.tsx'
+import PlansProvider from '@/features/app/subscription-plan/context/plans-context.tsx'
 
 export default function SubscriptionPlan() {
   const [pagination, setPagination] = useState<PaginationState>({
@@ -20,7 +21,7 @@ export default function SubscriptionPlan() {
   if (isPending) return <>loading...</>
 
   return (
-    <TenantsProvider>
+    <PlansProvider>
       <Header></Header>
 
       <Main>
@@ -44,6 +45,7 @@ export default function SubscriptionPlan() {
           />
         </div>
       </Main>
-    </TenantsProvider>
+      <PlansDialogs />
+    </PlansProvider>
   )
 }

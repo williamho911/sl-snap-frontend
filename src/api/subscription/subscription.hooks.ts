@@ -55,6 +55,18 @@ export const useCreateSubscriptionPlanMutation = (
   })
 }
 
+export const useUpdateSubscriptionPlanMutation = (
+  options?: TCreateSubscriptionPlanMutationOptions
+) => {
+  return useMutation({
+    mutationFn: async (payload: TSubscriptionPlanFormSchema & { id: string }) => {
+      const { id, ...data } = payload
+      return await subscriptionService.updateSubscriptionPlan(id, data)
+    },
+    ...options,
+  })
+}
+
 export const useRenewSubscriptionMutation = (
   options?: TCreateSubscriptionPlanMutationOptions
 ) => {

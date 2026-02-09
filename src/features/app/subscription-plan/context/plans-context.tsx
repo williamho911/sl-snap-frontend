@@ -1,15 +1,14 @@
 import React, { useState } from 'react'
 import { TSubscriptionPlan } from '@/api/subscription'
 import useDialogState from '@/hooks/use-dialog-state.tsx'
-import { Tenant } from '@/features/app/tenant/data/schema.ts'
 
 type PlansDialogType = 'create' | 'edit'
 
 interface PlansContextType {
   open: PlansDialogType | null
   setOpen: (str: PlansDialogType | null) => void
-  currentRow: Tenant | null
-  setCurrentRow: React.Dispatch<React.SetStateAction<Tenant | null>>
+  currentRow: TSubscriptionPlan | null
+  setCurrentRow: React.Dispatch<React.SetStateAction<TSubscriptionPlan | null>>
 }
 
 const PlansContext = React.createContext<PlansContextType | null>(null)
@@ -33,7 +32,7 @@ export const usePlans = () => {
   const plansContext = React.useContext(PlansContext)
 
   if (!plansContext) {
-    throw new Error('usePlans has to be used within <plansContext>')
+    throw new Error('usePlans has to be used within <PlansProvider>')
   }
 
   return plansContext

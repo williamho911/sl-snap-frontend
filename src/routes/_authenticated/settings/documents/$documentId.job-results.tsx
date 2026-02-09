@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect, useCallback } from 'react'
 import { useClassifierJobResultsQuery, useInvalidRecordsQuery } from '@/api/document'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema'
 import { documentService } from '@/api/document'
@@ -227,27 +227,50 @@ export const Route = createFileRoute('/_authenticated/settings/documents/$docume
   component: RouteComponent,
 })
 
+const AUTO_REFRESH_INTERVAL = 10
+
 function RouteComponent() {
   const data: { documentId: string; documentDetail: TDocumentListSchema } = Route.useLoaderData()
   const navigate = useNavigate()
+  const [countdown, setCountdown] = useState(AUTO_REFRESH_INTERVAL)
 
   const {
     data: jobResults,
     isLoading,
     error,
     refetch,
-    isRefetching
   } = useClassifierJobResultsQuery(data.documentId, {
-    refetchInterval: (query) => {
-      // Auto-refresh every 5 seconds if job is still running
-      // Check both job status and document status
-      const jobStatus = query.state.data?.jobResults?.status
-      const docStatus = data.documentDetail.status
-      const status = jobStatus || docStatus
-      return ['pending', 'processing', 'running'].includes(status?.toLowerCase()) ? 5000 : false
-    },
-    staleTime: 30000, // Consider data stale after 30 seconds
+    staleTime: 30000,
   })
+
+  const jobStatus = jobResults?.jobResults?.status || data.documentDetail.status
+  const isStillProcessing = ['pending', 'processing', 'running', 'progress', 'started'].includes(
+    jobStatus?.toLowerCase()
+  )
+
+  // Countdown timer for auto-refresh while processing
+  useEffect(() => {
+    if (!isStillProcessing) return
+
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          refetch()
+          return AUTO_REFRESH_INTERVAL
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [isStillProcessing, refetch])
+
+  // Reset countdown when status changes to processing
+  useEffect(() => {
+    if (isStillProcessing) {
+      setCountdown(AUTO_REFRESH_INTERVAL)
+    }
+  }, [isStillProcessing])
 
   const {
     data: invalidRecordsData,
@@ -330,15 +353,12 @@ function RouteComponent() {
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back
           </Button>
-          <Button 
-            onClick={() => refetch()} 
-            variant="outline" 
-            size="sm"
-            disabled={isRefetching}
-          >
-            <RefreshCw className={`w-4 h-4 mr-2 ${isRefetching ? 'animate-spin' : ''}`} />
-            {isRefetching ? 'Refreshing...' : 'Refresh'}
-          </Button>
+          {isStillProcessing && (
+            <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 px-3 py-1.5 rounded-md">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Auto refresh in <span className="font-semibold tabular-nums">{countdown}s</span></span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -356,6 +376,7 @@ function RouteComponent() {
                 <div className="flex items-center space-x-2">
                   <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
                   <span className="text-sm font-semibold text-orange-600">Processing...</span>
+                  <span className="text-xs text-gray-500">(checking in {countdown}s)</span>
                 </div>
               ) : ['completed', 'success'].includes(effectiveStatus?.toLowerCase()) ? (
                 <div className="flex items-center space-x-2">
