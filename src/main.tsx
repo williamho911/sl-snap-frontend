@@ -10,6 +10,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { UploadRecoveryService } from '@/services/upload-recovery'
 import { handleServerError } from '@/utils/handle-server-error'
 import { toast } from '@/hooks/use-toast'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 import { ThemeProvider } from './context/theme-context'
 import { TenantValidator } from '@/components/tenant'
 import './index.css'
@@ -108,13 +109,15 @@ if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement)
   root.render(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider defaultTheme='light' storageKey='ui-theme'>
-          <TenantValidator>
-            <App />
-          </TenantValidator>
-        </ThemeProvider>
-      </QueryClientProvider>
+      <ErrorBoundary level='app' name='Application'>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider defaultTheme='light' storageKey='ui-theme'>
+            <TenantValidator>
+              <App />
+            </TenantValidator>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </ErrorBoundary>
     </StrictMode>
   )
 }

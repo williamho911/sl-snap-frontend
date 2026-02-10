@@ -26,12 +26,27 @@ export const createSelectors = <S extends UseBoundStore<StoreApi<object>>>(
 
 export const createCustomStorage = <T>(): PersistStorage<T> => ({
   getItem: (name) => {
-    const str = localStorage.getItem(name)
-    if (!str) return null
-    return JSON.parse(str)
+    try {
+      const str = localStorage.getItem(name)
+      if (!str) return null
+      return JSON.parse(str)
+    } catch {
+      localStorage.removeItem(name)
+      return null
+    }
   },
   setItem: (name, value) => {
-    localStorage.setItem(name, JSON.stringify(value))
+    try {
+      localStorage.setItem(name, JSON.stringify(value))
+    } catch {
+      // Storage full or unavailable — silently ignore
+    }
   },
-  removeItem: (name) => localStorage.removeItem(name),
+  removeItem: (name) => {
+    try {
+      localStorage.removeItem(name)
+    } catch {
+      // Storage unavailable — silently ignore
+    }
+  },
 })

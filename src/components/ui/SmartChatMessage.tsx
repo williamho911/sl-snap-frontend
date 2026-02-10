@@ -5,6 +5,7 @@ import GPT5NanoRenderer from './GPT5NanoRenderer';
 import type { GPT5NanoFormatted } from '../../utils/ResponseProcessor';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible';
 import { DataTable } from '../../features/app/ama/components/data-table';
+import { ErrorBoundary } from './error-boundary';
 
 interface ChatMessageProps {
   message: {
@@ -184,4 +185,10 @@ const SmartChatMessage: React.FC<ChatMessageProps> = ({ message, className = '' 
   );
 };
 
-export default SmartChatMessage;
+const SmartChatMessageWithBoundary: React.FC<ChatMessageProps> = (props) => (
+  <ErrorBoundary level='component' name='Chat message'>
+    <SmartChatMessage {...props} />
+  </ErrorBoundary>
+);
+
+export default SmartChatMessageWithBoundary;

@@ -13,6 +13,7 @@ import {
   Legend,
 } from 'recharts'
 import { ChartData } from '@/api/ama'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 
 interface ChartCardProps {
   title: string
@@ -55,9 +56,12 @@ const ChartCard: React.FC<ChartCardProps> = ({
   }, [type, data.length])
 
   const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload
-      const value = payload[0].value
+    if (active && payload && payload.length && payload[0]) {
+      const entry = payload[0]
+      const data = entry.payload
+      const value = entry.value
+      if (data == null || value == null) return null
+
       const percentage =
         chartData.total > 0 ? ((value / chartData.total) * 100).toFixed(1) : '0'
 
@@ -264,27 +268,33 @@ export const DatasetCharts: React.FC<DatasetChartsProps> = ({
 
       {/* Charts Grid - Responsive: 1 col on mobile, 2 cols on medium (768px+), 3 cols on wide screens (1201px+) */}
       <div className='grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 3-charts:grid-cols-3 gap-3 sm:gap-4'>
-        <ChartCard
-          title='Sentiment Distribution'
-          type='bar'
-          chartData={sentimentData}
-          loading={loading}
-          error={error}
-        />
-        <ChartCard
-          title='Top Categories'
-          type='pie'
-          chartData={categoryData}
-          loading={loading}
-          error={error}
-        />
-        <ChartCard
-          title='Top Products'
-          type='pie'
-          chartData={productData}
-          loading={loading}
-          error={error}
-        />
+        <ErrorBoundary level='component' name='Sentiment chart'>
+          <ChartCard
+            title='Sentiment Distribution'
+            type='bar'
+            chartData={sentimentData}
+            loading={loading}
+            error={error}
+          />
+        </ErrorBoundary>
+        <ErrorBoundary level='component' name='Categories chart'>
+          <ChartCard
+            title='Top Categories'
+            type='pie'
+            chartData={categoryData}
+            loading={loading}
+            error={error}
+          />
+        </ErrorBoundary>
+        <ErrorBoundary level='component' name='Products chart'>
+          <ChartCard
+            title='Top Products'
+            type='pie'
+            chartData={productData}
+            loading={loading}
+            error={error}
+          />
+        </ErrorBoundary>
       </div>
     </div>
   )

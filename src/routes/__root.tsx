@@ -3,6 +3,7 @@ import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { TanStackRouterDevtools } from '@tanstack/router-devtools'
 import { Toaster } from '@/components/ui/toaster'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient
@@ -10,7 +11,9 @@ export const Route = createRootRouteWithContext<{
   component: () => {
     return (
       <>
-        <Outlet />
+        <ErrorBoundary level='feature' name='Page'>
+          <Outlet />
+        </ErrorBoundary>
         <Toaster />
         {import.meta.env.MODE === 'developmentx' && (
           <>
@@ -21,6 +24,4 @@ export const Route = createRootRouteWithContext<{
       </>
     )
   },
-  // notFoundComponent: <></>,
-  // errorComponent: <></>,
 })
