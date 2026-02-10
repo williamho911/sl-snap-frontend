@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm"
 
 import { cn } from "@/lib/utils"
 import { CopyButton } from "@/components/ui/copy-button"
+import { ErrorBoundary } from "@/components/ui/error-boundary"
 
 interface MarkdownRendererProps {
   children: string
@@ -12,13 +13,15 @@ interface MarkdownRendererProps {
 export function MarkdownRenderer({ children }: MarkdownRendererProps) {
   // Apply :: cleanup right before rendering
   const cleanedContent = children.replace(/::/g, ':');
-  
+
   return (
-    <div className="space-y-3">
-      <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
-        {cleanedContent}
-      </Markdown>
-    </div>
+    <ErrorBoundary level='component' name='Message content'>
+      <div className="space-y-3">
+        <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
+          {cleanedContent}
+        </Markdown>
+      </div>
+    </ErrorBoundary>
   )
 }
 
@@ -101,17 +104,27 @@ const CodeBlock = ({
 
   return (
     <div className="group/code relative mb-4">
-      <Suspense
+      <ErrorBoundary
+        level='component'
+        name='Code block'
         fallback={
           <pre className={preClass} {...restProps}>
             {children}
           </pre>
         }
       >
-        <HighlightedPre language={language} className={preClass}>
-          {code}
-        </HighlightedPre>
-      </Suspense>
+        <Suspense
+          fallback={
+            <pre className={preClass} {...restProps}>
+              {children}
+            </pre>
+          }
+        >
+          <HighlightedPre language={language} className={preClass}>
+            {code}
+          </HighlightedPre>
+        </Suspense>
+      </ErrorBoundary>
 
       <div className="invisible absolute right-2 top-2 flex space-x-1 rounded-lg p-1 opacity-0 transition-all duration-200 group-hover/code:visible group-hover/code:opacity-100">
         <CopyButton content={code} copyMessage="Copied code to clipboard" />

@@ -12,6 +12,7 @@ import { ChevronRight, Eye, FileText, Loader2 } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useUIDLookupQuery } from '@/api/ama/ama.hooks'
 import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 
 interface UIDTableData {
   uid: string;
@@ -86,36 +87,48 @@ const UIDDataTable = ({ uids, dataset }: { uids: string[], dataset: string }) =>
   // Render the actual data in a table
   const rowData = uidData.data
   const columns = Object.keys(rowData[0] || {})
-  
+
+  const renderCellValue = (value: any): string => {
+    if (value === null || value === undefined) return ''
+    if (typeof value === 'object') {
+      try {
+        return JSON.stringify(value)
+      } catch {
+        return '[Object]'
+      }
+    }
+    return String(value)
+  }
+
   return (
-    <div className="border rounded-lg overflow-hidden">
-      <div className="max-h-64 overflow-x-auto overflow-y-auto">
-        <Table className="text-xs">
-          <TableHeader>
-            <TableRow>
-              {columns.map((column) => (
-                <TableHead key={column} className="px-3 py-2 font-medium text-gray-700 dark:text-gray-300 text-xs whitespace-nowrap">
-                  {column.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rowData.map((row: UIDTableData, index: number) => (
-              <TableRow key={index} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+    <ErrorBoundary level='component' name='UID data table'>
+      <div className="border rounded-lg overflow-hidden">
+        <div className="max-h-64 overflow-x-auto overflow-y-auto">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
                 {columns.map((column) => (
-                  <TableCell key={column} className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap max-w-xs truncate">
-                    {typeof row[column] === 'object' && row[column] !== null 
-                      ? JSON.stringify(row[column]) 
-                      : String(row[column] || '')}
-                  </TableCell>
+                  <TableHead key={column} className="px-3 py-2 font-medium text-gray-700 dark:text-gray-300 text-xs whitespace-nowrap">
+                    {column.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </TableHead>
                 ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {rowData.map((row: UIDTableData, index: number) => (
+                <TableRow key={index} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                  {columns.map((column) => (
+                    <TableCell key={column} className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap max-w-xs truncate">
+                      {renderCellValue(row[column])}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </div>
-    </div>
+    </ErrorBoundary>
   )
 }
 
@@ -129,52 +142,66 @@ const ExpandableUIDContent = ({ item, index, dataset }: { item: RelatedDataItem;
   
   if (validUIDs.length === 0) return null
 
+  const answerText = (() => {
+    if (typeof item.answer === 'string') {
+      return item.answer.replace(/::/g, ':')
+    } else if (typeof item.answer === 'object' && item.answer !== null) {
+      const answerObj = item.answer as any
+      try {
+        return answerObj.executive_summary ||
+               answerObj.insight ||
+               answerObj.headline ||
+               answerObj.summary ||
+               answerObj.main_text ||
+               JSON.stringify(answerObj).substring(0, 200) + '...'
+      } catch {
+        return 'Analysis insight'
+      }
+    }
+    return 'Analysis insight'
+  })()
+
   return (
-    <div key={index} className="border rounded-lg p-4 bg-white dark:bg-gray-900/50 shadow-sm">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex-1">
-          <div className="text-gray-800 dark:text-gray-200 text-sm leading-relaxed italic">
-            <MarkdownRenderer>
-              {(() => {
-                if (typeof item.answer === 'string') {
-                  return item.answer.replace(/::/g, ':')
-                } else if (typeof item.answer === 'object' && item.answer !== null) {
-                  // Handle different object structures
-                  const answerObj = item.answer as any
-                  return answerObj.executive_summary || 
-                         answerObj.insight || 
-                         answerObj.headline ||
-                         answerObj.summary ||
-                         answerObj.main_text ||
-                         JSON.stringify(answerObj).substring(0, 200) + '...'
-                } else {
-                  return 'Analysis insight'
-                }
-              })()}
-            </MarkdownRenderer>
+    <ErrorBoundary level='component' name='Related data item'>
+      <div key={index} className="border rounded-lg p-4 bg-white dark:bg-gray-900/50 shadow-sm">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="flex-1">
+            <div className="text-gray-800 dark:text-gray-200 text-sm leading-relaxed italic">
+              <MarkdownRenderer>
+                {answerText}
+              </MarkdownRenderer>
+            </div>
           </div>
         </div>
+
+        <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" size="sm" className="w-full justify-start h-8">
+              <ChevronRight className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+              <Eye className="h-4 w-4 ml-1 mr-2" />
+              <span>{isExpanded ? 'Hide' : 'Show'} Related Data</span>
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="mt-3">
+              <UIDDataTable uids={validUIDs} dataset={dataset} />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
-      
-      <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
-        <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" className="w-full justify-start h-8">
-            <ChevronRight className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-            <Eye className="h-4 w-4 ml-1 mr-2" />
-            <span>{isExpanded ? 'Hide' : 'Show'} Related Data</span>
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="mt-3">
-            <UIDDataTable uids={validUIDs} dataset={dataset} />
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    </div>
+    </ErrorBoundary>
   )
 }
 
-export function DataTable({ data, title, maxRows = 10, enableUIDLookup = false, dataset = '2025-06-16 SC Data' }: DataTableProps) {
+export function DataTable(props: DataTableProps) {
+  return (
+    <ErrorBoundary level='component' name='Data table'>
+      <DataTableInner {...props} />
+    </ErrorBoundary>
+  )
+}
+
+function DataTableInner({ data, title, maxRows = 10, enableUIDLookup = false, dataset = '2025-06-16 SC Data' }: DataTableProps) {
   // Convert single object to array
   const tableData = Array.isArray(data) ? data : [data]
   

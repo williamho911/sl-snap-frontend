@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { SearchProvider } from '@/context/search-context'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 import WarningButton from '@/components/warning-button'
 
 export const Route = createFileRoute('/_authenticated')({
@@ -54,7 +55,9 @@ function RouteComponent() {
               <WarningButton message={expirationMessage} />
             </div>
           )} */}
-          <Outlet />
+          <ErrorBoundary level='feature' name='Page content'>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </SidebarProvider>
     </SearchProvider>

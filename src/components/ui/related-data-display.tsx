@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Database, FileText, Hash } from 'lucide-react'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 
 interface RelatedDataItem {
   answer: string
@@ -68,70 +69,76 @@ export function RelatedDataDisplay({ className = '' }: RelatedDataDisplayProps) 
     return null
   }
 
-  const totalUIDs = relatedData.reduce((sum, item) => sum + item.UIDs.length, 0)
+  const totalUIDs = relatedData.reduce((sum, item) => sum + (item.UIDs?.length ?? 0), 0)
 
   return (
-    <Card className={`w-full mt-4 ${className}`}>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Database className="h-5 w-5" />
-          Related Data Sources
-        </CardTitle>
-        <CardDescription>
-          Found {totalUIDs} database records across {relatedData.length} data chunk(s)
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ScrollArea className="h-[300px] w-full">
-          <div className="space-y-4">
-            {relatedData.map((item, index) => (
-              <div key={index} className="border rounded-lg p-4 space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium text-sm">
-                      Analysis Chunk {(item.chunk_index ?? index) + 1}
-                    </span>
-                  </div>
-                  <Badge variant="secondary" className="text-xs">
-                    {item.UIDs.length} records
-                  </Badge>
-                </div>
-                
-                <div className="text-sm text-muted-foreground line-clamp-3">
-                  {item.answer.substring(0, 200)}
-                  {item.answer.length > 200 && '...'}
-                </div>
-                
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    <Hash className="h-3 w-3" />
-                    Database Record UIDs ({item.UIDs.length} total):
-                  </div>
-                  <div className="h-20 w-full overflow-x-auto overflow-y-auto border rounded p-2">
-                    <div className="flex flex-nowrap gap-1 min-w-max">
-                      {item.UIDs.slice(0, 50).map((uid, uidIndex) => (
-                        <Badge 
-                          key={uidIndex} 
-                          variant="outline" 
-                          className="text-xs font-mono px-2 py-0.5 whitespace-nowrap flex-shrink-0"
-                        >
-                          {uid}
-                        </Badge>
-                      ))}
-                      {item.UIDs.length > 50 && (
-                        <Badge variant="secondary" className="text-xs whitespace-nowrap flex-shrink-0">
-                          +{item.UIDs.length - 50} more
-                        </Badge>
-                      )}
+    <ErrorBoundary level='component' name='Related data'>
+      <Card className={`w-full mt-4 ${className}`}>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Database className="h-5 w-5" />
+            Related Data Sources
+          </CardTitle>
+          <CardDescription>
+            Found {totalUIDs} database records across {relatedData.length} data chunk(s)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ScrollArea className="h-[300px] w-full">
+            <div className="space-y-4">
+              {relatedData.map((item, index) => {
+                const uids = item.UIDs ?? []
+                const answer = item.answer ?? ''
+                return (
+                  <div key={index} className="border rounded-lg p-4 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-medium text-sm">
+                          Analysis Chunk {(item.chunk_index ?? index) + 1}
+                        </span>
+                      </div>
+                      <Badge variant="secondary" className="text-xs">
+                        {uids.length} records
+                      </Badge>
+                    </div>
+
+                    <div className="text-sm text-muted-foreground line-clamp-3">
+                      {answer.substring(0, 200)}
+                      {answer.length > 200 && '...'}
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                        <Hash className="h-3 w-3" />
+                        Database Record UIDs ({uids.length} total):
+                      </div>
+                      <div className="h-20 w-full overflow-x-auto overflow-y-auto border rounded p-2">
+                        <div className="flex flex-nowrap gap-1 min-w-max">
+                          {uids.slice(0, 50).map((uid, uidIndex) => (
+                            <Badge
+                              key={uidIndex}
+                              variant="outline"
+                              className="text-xs font-mono px-2 py-0.5 whitespace-nowrap flex-shrink-0"
+                            >
+                              {uid}
+                            </Badge>
+                          ))}
+                          {uids.length > 50 && (
+                            <Badge variant="secondary" className="text-xs whitespace-nowrap flex-shrink-0">
+                              +{uids.length - 50} more
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </ScrollArea>
-      </CardContent>
-    </Card>
+                )
+              })}
+            </div>
+          </ScrollArea>
+        </CardContent>
+      </Card>
+    </ErrorBoundary>
   )
 }
