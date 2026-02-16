@@ -72,7 +72,7 @@ export interface ChatInterfaceProps {
 
 export function ChatInterface({
   initialMessages = [],
-  model = AmaModelProvider.GEMINI25PRO,
+  model = AmaModelProvider.GEMINI3FLASH,
   responseFormat = AmaResponseFormat.JSON,
   classificationSchemaIds = [],
   documentIds = [],
@@ -489,8 +489,9 @@ export function ChatInterface({
   const modelsData = {
     data: [
       { value: AmaModelProvider.AUTO_ROUTING, label: 'Auto Routing' },
-      { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Advanced Thinking (preview)' },
-      { value: AmaModelProvider.GEMINI25PRO, label: 'Thinking' },
+      // { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Advanced Thinking (preview)' },
+      // { value: AmaModelProvider.GEMINI25PRO, label: 'Thinking' },
+      { value: AmaModelProvider.GEMINI3FLASH, label: 'Thinking' },
       { value: AmaModelProvider.GEMINI25FLASH, label: 'Fast' },
       { value: AmaModelProvider.GEMINI25FLASHLITE, label: 'Basic' },
     ]

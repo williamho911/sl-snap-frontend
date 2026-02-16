@@ -1,7 +1,8 @@
 export enum AmaModelProvider {
   AUTO_ROUTING = 'Auto Routing',
-  GEMINI3PROPREVIEW = 'gemini-3-pro-preview',
-  GEMINI25PRO = 'gemini-2.5-pro',
+  // GEMINI3PROPREVIEW = 'gemini-3-pro-preview',
+  // GEMINI25PRO = 'gemini-2.5-pro',
+  GEMINI3FLASH = 'gemini-3-flash-preview',
   GEMINI25FLASH = 'gemini-2.5-flash',
   GEMINI25FLASHLITE = 'gemini-2.5-flash-lite',
   GPT5 = 'gpt-5',
@@ -12,8 +13,9 @@ export enum AmaModelProvider {
 // Model aliases for display (matching cmrs-poc)
 export const MODEL_ALIASES: Record<string, string> = {
   'Auto Routing': 'Auto Routing',
-  'gemini-3-pro-preview': 'Advanced Thinking (preview)',
-  'gemini-2.5-pro': 'Thinking',
+  // 'gemini-3-pro-preview': 'Advanced Thinking (preview)',
+  // 'gemini-2.5-pro': 'Thinking',
+  'gemini-3-flash-preview': 'Thinking',
   'gemini-2.5-flash': 'Fast',
   'gemini-2.5-flash-lite': 'Basic',
   'gpt-5': 'GPT-5',

@@ -26,8 +26,9 @@ export function ChatSettings({ settings, onSettingsChange }: ChatSettingsProps) 
   const modelsData = {
     data: [
       { value: AmaModelProvider.AUTO_ROUTING, label: MODEL_ALIASES['Auto Routing'] },
-      { value: AmaModelProvider.GEMINI3PROPREVIEW, label: MODEL_ALIASES['gemini-3-pro-preview'] },
-      { value: AmaModelProvider.GEMINI25PRO, label: MODEL_ALIASES['gemini-2.5-pro'] },
+      // { value: AmaModelProvider.GEMINI3PROPREVIEW, label: MODEL_ALIASES['gemini-3-pro-preview'] },
+      // { value: AmaModelProvider.GEMINI25PRO, label: MODEL_ALIASES['gemini-2.5-pro'] },
+      { value: AmaModelProvider.GEMINI3FLASH, label: MODEL_ALIASES['gemini-3-flash-preview'] },
       { value: AmaModelProvider.GEMINI25FLASH, label: MODEL_ALIASES['gemini-2.5-flash'] },
       { value: AmaModelProvider.GEMINI25FLASHLITE, label: MODEL_ALIASES['gemini-2.5-flash-lite'] },
     ]
