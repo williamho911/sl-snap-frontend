@@ -21,8 +21,8 @@ import {
   FormDescription,
 } from '@/components/ui/form'
 import { Save, FileText, Upload, BarChart3, Tag, Package, Info, Search, Trash2 } from 'lucide-react'
-import { 
-  useClassifierTemplatesQuery, 
+import {
+  useClassifierTemplatesQuery,
   useCreateClassifierTemplateMutation,
   useDeleteClassifierTemplateMutation,
   ClassifierTemplate,
@@ -62,7 +62,10 @@ const productSchema = z.object({
 })
 
 const classifierFormSchema = z.object({
-  datasetIdentifier: z.string().min(1, 'Dataset Identifier is required'),
+  datasetIdentifier: z.string().min(1, 'Dataset Identifier is required').regex(
+    /^[a-zA-Z0-9 _\-\.]+$/,
+    'Only letters, numbers, spaces, hyphens, underscores, and dots are allowed'
+  ),
   sentiments: z.array(sentimentSchema).min(1, 'At least one sentiment is required'),
   categories: z.array(categorySchema).min(1, 'At least one category is required'),
   products: z.array(productSchema).min(1, 'At least one product is required'),
@@ -83,7 +86,7 @@ const getFileExtensionFromMimeType = (mimeType: string): string => {
     'application/xml': 'xml',
     'text/xml': 'xml',
   }
-  
+
   return mimeToExtension[mimeType] || mimeType.split('/')[1] || mimeType
 }
 
@@ -117,6 +120,7 @@ function RouteComponent() {
 
   const form = useForm<ClassifierFormData>({
     resolver: zodResolver(classifierFormSchema),
+    mode: 'onChange',
     defaultValues: {
       datasetIdentifier: '',
       sentiments: [],
@@ -149,7 +153,7 @@ function RouteComponent() {
     },
     onError: (error: any) => {
       console.error('❌ Classifier creation failed:', error)
-      
+
       toast({
         title: 'Error',
         description: error.message || 'Failed to create document classifier',
@@ -238,13 +242,13 @@ function RouteComponent() {
     form.setValue('sentiments', template.sentimentConfig, { shouldValidate: true })
     form.setValue('categories', template.categoryConfig, { shouldValidate: true })
     form.setValue('products', template.productConfig, { shouldValidate: true })
-    
+
     toast({
       title: 'Success',
       description: `Template "${template.templateName}" loaded for editing!`,
       variant: 'default',
     })
-    
+
     setLoadTemplateDialogOpen(false)
     setUseTemplateDirectly(false)
     setSelectedTemplateId(null)
@@ -253,13 +257,13 @@ function RouteComponent() {
   const useTemplateDirectlyHandler = (template: ClassifierTemplate) => {
     setSelectedTemplateId(template.id)
     setUseTemplateDirectly(true)
-    
+
     toast({
       title: 'Template Selected',
       description: `Template "${template.templateName}" will be used directly for classification!`,
       variant: 'default',
     })
-    
+
     setLoadTemplateDialogOpen(false)
   }
 
@@ -274,9 +278,9 @@ function RouteComponent() {
       .map((sent, index) => `**${index + 1}. ${sent.name}**: ${sent.description}`)
       .join('\n    ')
 
-    
-    return `Using the data provided (each line formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), 
-    perform sentiment analysis and spaminess detection. 
+
+    return `Using the data provided (each line formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'),
+    perform sentiment analysis and spaminess detection.
 
     Return a JSON list with the following fields:
     - uid: Unique identifier
@@ -302,7 +306,7 @@ function RouteComponent() {
     const categoriesList = categories
       .map((cat, index) => `**${index + 1}. ${cat.name}**: ${cat.description}`)
       .join('\n    ')
-    
+
     return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category based on the specified financial topics and their criteria. Include the category ID for the classification. If the discussion does not fit any category, classify it as "Unsure"
 
     ### **Categories:**
@@ -328,7 +332,7 @@ function RouteComponent() {
     const productsList = products
       .map((prod, index) => `**${index + 1}. ${prod.name}**: ${prod.description}`)
       .join('\n    ')
-    
+
     return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name').
 
     **Important:** Focus on identifying whether the content involves {brand_name} Bank and its services or products.**
@@ -355,7 +359,7 @@ function RouteComponent() {
 
   const handleSubmit = async (values: ClassifierFormData) => {
     console.log('📝 Starting classifier submission with form values:', values)
-    
+
     let classifierPayload: {
       documentId: string
       datasetIdentifier: string
@@ -372,7 +376,7 @@ function RouteComponent() {
         datasetIdentifier: values.datasetIdentifier,
         templateId: selectedTemplateId,
       }
-      
+
       console.log('🚀 Submitting classifier with template:', {
         documentId: classifierPayload.documentId,
         datasetIdentifier: classifierPayload.datasetIdentifier,
@@ -388,7 +392,7 @@ function RouteComponent() {
       console.log('📊 Sentiment prompt length:', sentimentPrompt.length)
       console.log('📂 Category prompt length:', categoryPrompt.length)
       console.log('🏷️ Product prompt length:', productPrompt.length)
-      
+
       classifierPayload = {
         documentId: data.documentId,
         datasetIdentifier: values.datasetIdentifier,
@@ -396,7 +400,7 @@ function RouteComponent() {
         categoryPrompt: categoryPrompt,
         productPrompt: productPrompt,
       }
-      
+
       console.log('🚀 Submitting classifier payload:', {
         documentId: classifierPayload.documentId,
         datasetIdentifier: classifierPayload.datasetIdentifier,
@@ -407,17 +411,17 @@ function RouteComponent() {
         }
       })
     }
-    
+
     createClassifierMutation.mutate(classifierPayload)
   }
 
-  
+
   return (
     <div className="container mx-auto py-8">
       <h1 className="text-2xl font-bold tracking-tight text-primary-800 mb-6">
         Add Classifier
       </h1>
-      
+
       {/* Document Info */}
       <div className="mb-6">
         <div className="flex items-center space-x-4">
@@ -439,7 +443,7 @@ function RouteComponent() {
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-lg font-medium text-gray-900">Classifier Configuration</h3>
-          
+
           {/* Template Actions */}
           <div className="flex gap-2">
             <Dialog open={loadTemplateDialogOpen} onOpenChange={(open) => {
@@ -623,7 +627,7 @@ function RouteComponent() {
                   >
                     Cancel
                   </Button>
-                  <Button 
+                  <Button
                     onClick={saveAsTemplate}
                     disabled={!templateName.trim() || saveTemplateMutation.isPending}
                   >
@@ -634,7 +638,7 @@ function RouteComponent() {
             </Dialog>
           </div>
         </div>
-        
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
             <FormField
@@ -644,9 +648,9 @@ function RouteComponent() {
                 <FormItem className="space-y-1">
                   <FormLabel>Dataset Identifier <span className="text-red-500">*</span></FormLabel>
                   <FormControl>
-                    <Input 
-                      placeholder="Enter dataset identifier" 
-                      {...field} 
+                    <Input
+                      placeholder="Enter dataset identifier"
+                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
@@ -680,17 +684,17 @@ function RouteComponent() {
               form={form}
               error={form.formState.errors.products?.message}
             />
-            
+
             <div className="flex justify-end gap-3 pt-4">
-              <Button 
-                type="button" 
-                variant="outline" 
+              <Button
+                type="button"
+                variant="outline"
                 onClick={() => window.history.back()}
               >
                 Cancel
               </Button>
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 disabled={createClassifierMutation.isPending || !form.formState.isValid}
               >
                 {createClassifierMutation.isPending ? 'Creating...' : 'Create Classifier'}
