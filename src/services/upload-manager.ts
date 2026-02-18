@@ -1,8 +1,8 @@
 import { QueryClient } from '@tanstack/react-query'
 import { useStore } from '@/store/store'
 import { UploadTask } from '@/store/upload/types'
-import { GET_PAGINATED_DOCUMENT_QUERY_KEY } from '@/api/document'
-import { documentService } from '@/api/document/document.service'
+import { GET_PAGINATED_DOCUMENT_QUERY_KEY } from '@/api/dataset'
+import { documentService } from '@/api/dataset/document.service'
 import { toast } from '@/hooks/use-toast'
 
 export class UploadManagerService {

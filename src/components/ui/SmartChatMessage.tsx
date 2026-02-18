@@ -4,7 +4,7 @@ import { ResponseProcessor, ProcessedResponse } from '../../utils/ResponseProces
 import GPT5NanoRenderer from './GPT5NanoRenderer';
 import type { GPT5NanoFormatted } from '../../utils/ResponseProcessor';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible';
-import { DataTable } from '../../features/app/ama/components/data-table';
+import { DataTable } from '../../features/app/agent/components/data-table';
 import { ErrorBoundary } from './error-boundary';
 
 interface ChatMessageProps {

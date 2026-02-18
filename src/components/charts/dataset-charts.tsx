@@ -12,7 +12,7 @@ import {
   Cell,
   Legend,
 } from 'recharts'
-import { ChartData } from '@/api/ama'
+import { ChartData } from '@/api/agent'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
 
 interface ChartCardProps {

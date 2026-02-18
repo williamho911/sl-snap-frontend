@@ -1,0 +1,632 @@
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useMemo, useState, useEffect, useCallback } from 'react'
+import {
+  useClassifierJobResultsQuery,
+  useInvalidRecordsQuery,
+} from '@/api/dataset'
+import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema'
+import { documentService } from '@/api/dataset'
+import { InvalidRecord } from '@/api/dataset/document.types'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
+  ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from '@tanstack/react-table'
+import {
+  ArrowLeft,
+  Clock,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  RefreshCw,
+  Loader2,
+} from 'lucide-react'
+import { formatDistanceToNow } from 'date-fns'
+
+const getStatusIcon = (status: string) => {
+  switch (status?.toLowerCase()) {
+    case 'completed':
+    case 'success':
+      return <CheckCircle className="w-5 h-5 text-green-600" />
+    case 'failed':
+    case 'error':
+      return <XCircle className="w-5 h-5 text-red-600" />
+    case 'pending':
+    case 'processing':
+    case 'running':
+      return <Clock className="w-5 h-5 text-blue-600" />
+    default:
+      return <AlertCircle className="w-5 h-5 text-yellow-600" />
+  }
+}
+
+const getStatusVariant = (
+  status: string,
+): 'default' | 'secondary' | 'destructive' | 'outline' => {
+  switch (status?.toLowerCase()) {
+    case 'completed':
+    case 'success':
+      return 'default'
+    case 'failed':
+    case 'error':
+      return 'destructive'
+    case 'pending':
+    case 'processing':
+    case 'running':
+      return 'secondary'
+    default:
+      return 'outline'
+  }
+}
+
+const formatDate = (dateString: string | undefined) => {
+  if (!dateString) return 'N/A'
+  try {
+    const date = new Date(dateString)
+    return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`
+  } catch {
+    return 'Invalid date'
+  }
+}
+
+const formatRelativeTime = (dateString: string | undefined) => {
+  if (!dateString) return 'N/A'
+  try {
+    return formatDistanceToNow(new Date(dateString), { addSuffix: true })
+  } catch {
+    return 'Invalid date'
+  }
+}
+
+// Invalid Records Table Component using TanStack Table
+interface InvalidRecordsTableProps {
+  records: InvalidRecord[]
+  total: number
+  hasMore: boolean
+}
+
+function InvalidRecordsTable({
+  records,
+  total,
+  hasMore,
+}: InvalidRecordsTableProps) {
+  const columns = useMemo<ColumnDef<InvalidRecord>[]>(
+    () => [
+      {
+        accessorKey: 'row_number',
+        header: 'Row',
+        cell: ({ getValue }) => {
+          const value = getValue() as number | null
+          return (
+            <span className="font-mono text-sm text-gray-600">
+              {value ?? '-'}
+            </span>
+          )
+        },
+        size: 60,
+      },
+      {
+        accessorKey: 'comment_message',
+        header: 'Comment Message',
+        cell: ({ getValue }) => {
+          const value = getValue() as string | null
+          return (
+            <div className="max-w-[250px] truncate text-sm text-gray-700">
+              {value || <span className="text-gray-400 italic">empty</span>}
+            </div>
+          )
+        },
+      },
+      {
+        accessorKey: 'comment_date',
+        header: 'Date',
+        cell: ({ getValue }) => {
+          const value = getValue() as string | null
+          return (
+            <span className="text-sm text-gray-700">
+              {value || <span className="text-gray-400 italic">empty</span>}
+            </span>
+          )
+        },
+        size: 120,
+      },
+      {
+        accessorKey: 'brand_name',
+        header: 'Brand',
+        cell: ({ getValue }) => {
+          const value = getValue() as string[] | null
+          return (
+            <span className="text-sm text-gray-700">
+              {value?.join(', ') || (
+                <span className="text-gray-400 italic">empty</span>
+              )}
+            </span>
+          )
+        },
+        size: 120,
+      },
+      {
+        accessorKey: 'error_message',
+        header: 'Error',
+        cell: ({ getValue }) => {
+          const value = getValue() as string
+          const errors = value?.split('; ').filter(Boolean) || []
+
+          return (
+            <ul className="list-disc list-inside text-xs text-amber-700 space-y-0.5">
+              {errors.map((error, idx) => (
+                <li key={idx}>{error}</li>
+              ))}
+            </ul>
+          )
+        },
+      },
+    ],
+    [],
+  )
+
+  const table = useReactTable({
+    data: records,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+  })
+
+  return (
+    <div className="border border-gray-200 rounded-lg overflow-hidden">
+      <div className="max-h-[400px] overflow-auto">
+        <Table>
+          <TableHeader className="sticky top-0 bg-gray-50 z-10">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className="text-xs font-semibold text-gray-700"
+                    style={{
+                      width:
+                        header.column.getSize() !== 150
+                          ? header.column.getSize()
+                          : undefined,
+                    }}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id} className="hover:bg-gray-50">
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id} className="py-2">
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center text-gray-500"
+                >
+                  No invalid records found.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      {hasMore && (
+        <div className="px-4 py-2 bg-gray-50 border-t border-gray-200 text-xs text-gray-600">
+          Showing {records.length} of {total} invalid records
+        </div>
+      )}
+    </div>
+  )
+}
+
+export const Route = createFileRoute(
+  '/_authenticated/settings/datasets/$documentId/job-results',
+)({
+  loader: async ({ params }) => {
+    const { documentId } = params
+    const documentDetail = await documentService.getDocument(documentId)
+
+    return {
+      documentId,
+      documentDetail,
+    }
+  },
+  component: RouteComponent,
+})
+
+const AUTO_REFRESH_INTERVAL = 10
+
+function RouteComponent() {
+  const data: { documentId: string; documentDetail: TDocumentListSchema } =
+    Route.useLoaderData()
+  const navigate = useNavigate()
+  const [countdown, setCountdown] = useState(AUTO_REFRESH_INTERVAL)
+
+  const {
+    data: jobResults,
+    isLoading,
+    error,
+    refetch,
+  } = useClassifierJobResultsQuery(data.documentId, {
+    staleTime: 30000,
+  })
+
+  const jobStatus = jobResults?.jobResults?.status || data.documentDetail.status
+  const isStillProcessing = [
+    'pending',
+    'processing',
+    'running',
+    'progress',
+    'started',
+  ].includes(jobStatus?.toLowerCase())
+
+  // Countdown timer for auto-refresh while processing
+  useEffect(() => {
+    if (!isStillProcessing) return
+
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          refetch()
+          return AUTO_REFRESH_INTERVAL
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [isStillProcessing, refetch])
+
+  // Reset countdown when status changes to processing
+  useEffect(() => {
+    if (isStillProcessing) {
+      setCountdown(AUTO_REFRESH_INTERVAL)
+    }
+  }, [isStillProcessing])
+
+  const { data: invalidRecordsData, isLoading: isLoadingInvalidRecords } =
+    useInvalidRecordsQuery(data.documentId, 100, 0, {
+      enabled:
+        !!jobResults?.jobResults?.results?.validation_summary?.invalid_records,
+    })
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="flex items-center space-x-4 mb-6">
+          <Button
+            variant="ghost"
+            onClick={() => navigate({ to: '/settings/datasets' })}
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+        </div>
+
+        <div className="text-center py-12">
+          <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-gray-400" />
+          <p className="text-gray-600">Loading job results...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="flex items-center space-x-4 mb-6">
+          <Button
+            variant="ghost"
+            onClick={() => navigate({ to: '/settings/datasets' })}
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+        </div>
+
+        <div className="bg-white border border-red-200 p-6">
+          <div className="flex items-center text-red-700 mb-4">
+            <XCircle className="w-5 h-5 mr-2" />
+            <h2 className="text-lg font-semibold">Error Loading Job Results</h2>
+          </div>
+          <p className="text-red-600 mb-4">
+            {error.message || 'Failed to load job results'}
+          </p>
+          <Button onClick={() => refetch()} variant="outline">
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Retry
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  const { document, classifier, jobResults: job } = jobResults || {}
+
+  // Use job status from classifier, fallback to document status from database
+  const effectiveStatus = job?.status || data.documentDetail.status
+
+  return (
+    <div className="container mx-auto py-8 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-primary-800">
+              Classification Job Results
+            </h1>
+            <p className="text-gray-600 mt-1">
+              Document: {data.documentDetail.name}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate({ to: '/settings/datasets' })}
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+          {isStillProcessing && (
+            <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 px-3 py-1.5 rounded-md">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>
+                Auto refresh in{' '}
+                <span className="font-semibold tabular-nums">{countdown}s</span>
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Job Status */}
+      <div className="bg-white border border-gray-200 p-6">
+        <div className="flex items-center space-x-2 mb-6">
+          {getStatusIcon(effectiveStatus)}
+          <h2 className="text-lg font-semibold">Job Status</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div>
+            <label className="text-sm font-medium text-gray-700">
+              Task Status
+            </label>
+            <div className="mt-1">
+              {[
+                'pending',
+                'processing',
+                'running',
+                'progress',
+                'started',
+              ].includes(effectiveStatus?.toLowerCase()) ? (
+                <div className="flex items-center space-x-2">
+                  <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
+                  <span className="text-sm font-semibold text-orange-600">
+                    Processing...
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    (checking in {countdown}s)
+                  </span>
+                </div>
+              ) : ['completed', 'success'].includes(
+                  effectiveStatus?.toLowerCase(),
+                ) ? (
+                <div className="flex items-center space-x-2">
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                  <span className="text-sm font-semibold text-green-600">
+                    Completed
+                  </span>
+                </div>
+              ) : ['failed', 'error', 'failure'].includes(
+                  effectiveStatus?.toLowerCase(),
+                ) ? (
+                <div className="flex items-center space-x-2">
+                  <XCircle className="w-4 h-4 text-red-500" />
+                  <span className="text-sm font-semibold text-red-600">
+                    Failed
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 text-yellow-500" />
+                  <span className="text-sm font-semibold text-yellow-600">
+                    Unknown
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-700">
+              Dataset Identifier
+            </label>
+            <p className="text-sm font-semibold text-gray-900 mt-1">
+              {classifier?.datasetIdentifier || 'N/A'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Error Details */}
+      {job?.error && (
+        <div className="bg-white border border-red-200 p-6">
+          <div className="flex items-center text-red-700 mb-4">
+            <XCircle className="w-5 h-5 mr-2" />
+            <h2 className="text-lg font-semibold">Error Details</h2>
+          </div>
+          <pre className="bg-red-50 p-4 text-red-800 text-sm overflow-auto border border-red-100">
+            {job.error}
+          </pre>
+        </div>
+      )}
+
+      {/* Classification Summary */}
+      {job?.results && (
+        <div className="bg-white border border-gray-200 p-6">
+          <div className="flex items-center mb-6">
+            <CheckCircle className="w-5 h-5 mr-2 text-green-600" />
+            <h2 className="text-lg font-semibold">Classification Results</h2>
+          </div>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  Rows Classified
+                </label>
+                <p className="text-lg font-semibold text-gray-900 mt-1">
+                  {job.results?.total_rows_classified || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  Batches Processed
+                </label>
+                <p className="text-lg font-semibold text-gray-900 mt-1">
+                  {job.results?.total_batches_processed || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  Brand
+                </label>
+                <p className="text-lg font-semibold text-gray-900 mt-1">
+                  {job.results?.brand_name || 'N/A'}
+                </p>
+              </div>
+            </div>
+
+            {job.results?.final_result_columns && (
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-3 block">
+                  Classifier Columns
+                </label>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {job.results.final_result_columns.map(
+                    (column: string, index: number) => (
+                      <div
+                        key={index}
+                        className="px-3 py-2 border border-gray-200 bg-gray-50 text-sm font-medium text-gray-700"
+                      >
+                        {column}
+                      </div>
+                    ),
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Validation Summary */}
+      {job?.results?.validation_summary && (
+        <div className="bg-white border border-gray-200 p-6">
+          <div className="flex items-center mb-6">
+            {job.results.validation_summary.invalid_records > 0 ? (
+              <AlertCircle className="w-5 h-5 mr-2 text-amber-600" />
+            ) : (
+              <CheckCircle className="w-5 h-5 mr-2 text-green-600" />
+            )}
+            <h2 className="text-lg font-semibold">Data Validation Summary</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <label className="text-sm font-medium text-gray-500">
+                Total Records
+              </label>
+              <p className="text-2xl font-bold text-gray-900 mt-1">
+                {job.results.validation_summary.total_records || 0}
+              </p>
+            </div>
+            <div className="bg-green-50 p-4 rounded-lg">
+              <label className="text-sm font-medium text-green-700">
+                Valid Records
+              </label>
+              <p className="text-2xl font-bold text-green-600 mt-1">
+                {job.results.validation_summary.valid_records || 0}
+              </p>
+            </div>
+            <div
+              className={`p-4 rounded-lg ${job.results.validation_summary.invalid_records > 0 ? 'bg-red-50' : 'bg-gray-50'}`}
+            >
+              <label
+                className={`text-sm font-medium ${job.results.validation_summary.invalid_records > 0 ? 'text-red-700' : 'text-gray-500'}`}
+              >
+                Invalid Records
+              </label>
+              <p
+                className={`text-2xl font-bold mt-1 ${job.results.validation_summary.invalid_records > 0 ? 'text-red-600' : 'text-gray-900'}`}
+              >
+                {job.results.validation_summary.invalid_records || 0}
+              </p>
+            </div>
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <label className="text-sm font-medium text-blue-700">
+                Validation Rate
+              </label>
+              <p className="text-2xl font-bold text-blue-600 mt-1">
+                {job.results.validation_summary.validation_rate || '0%'}
+              </p>
+            </div>
+          </div>
+
+          {/* Invalid Records Table */}
+          {job.results.validation_summary.invalid_records > 0 && (
+            <div className="pt-4">
+              {isLoadingInvalidRecords ? (
+                <div className="flex items-center justify-center py-8">
+                  <RefreshCw className="w-6 h-6 animate-spin text-gray-400 mr-2" />
+                  <span className="text-gray-600">
+                    Loading invalid records...
+                  </span>
+                </div>
+              ) : invalidRecordsData?.records &&
+                invalidRecordsData.records.length > 0 ? (
+                <InvalidRecordsTable
+                  records={invalidRecordsData.records}
+                  total={invalidRecordsData.total}
+                  hasMore={invalidRecordsData.has_more}
+                />
+              ) : (
+                <div className="text-center py-4 text-gray-500 text-sm">
+                  No invalid records found
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
