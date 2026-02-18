@@ -1,12 +1,14 @@
 import * as React from 'react'
 import { format } from 'date-fns'
 import { CalendarIcon } from '@radix-ui/react-icons'
+import { XIcon } from 'lucide-react'
 // Re-use the DateRange type from react-day-picker for compatibility
 import type { DateRange as RDPDateRange } from 'react-day-picker'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
 import { Calendar } from './calendar'
 import { Popover, PopoverTrigger, PopoverContent } from './popover'
+import { Separator } from './separator'
 
 export type DateRange = RDPDateRange
 
@@ -30,6 +32,8 @@ export function DateRangePicker({
   placeholder = 'Select date range',
   className,
 }: Props) {
+  const hasValue = value?.from || value?.to
+
   const label = React.useMemo(() => {
     if (!value || (!value.from && !value.to)) return null
     const from = value.from ? format(value.from, 'MMM d, yyyy') : undefined
@@ -48,13 +52,34 @@ export function DateRangePicker({
           <Button
             variant='outline'
             className={cn(
-              'w-full text-left pl-3 font-normal',
+              'w-full text-left pl-3 pr-1 font-normal [&_svg]:pointer-events-auto',
               !label && 'text-muted-foreground'
             )}
             aria-label='Select date range'
           >
-            {label ?? <span>{placeholder}</span>}
-            <CalendarIcon className='ml-auto h-4 w-4 opacity-50' />
+            <span className='flex-1 truncate'>
+              {label ?? placeholder}
+            </span>
+            <div className='ml-auto flex items-center'>
+              {hasValue && (
+                <>
+                  <XIcon
+                    className='h-4 w-4 mx-2 cursor-pointer text-muted-foreground'
+                    onPointerDown={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                    }}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      onChange?.(undefined)
+                    }}
+                  />
+                  <Separator orientation='vertical' className='flex min-h-6 h-full' />
+                </>
+              )}
+              <CalendarIcon className='h-4 w-4 mx-2 opacity-50' />
+            </div>
           </Button>
         </PopoverTrigger>
         <PopoverContent className='w-auto p-0' align='start'>
