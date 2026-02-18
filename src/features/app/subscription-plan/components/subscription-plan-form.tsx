@@ -172,7 +172,7 @@ export default function SubscriptionPlanForm({
           name='amaQuota'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>AMA Quota</FormLabel>
+              <FormLabel>Agent Quota</FormLabel>
               <FormControl>
                 <Input type='number' placeholder='5' {...field} />
               </FormControl>

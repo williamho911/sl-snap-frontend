@@ -667,7 +667,7 @@ function RouteComponent() {
               </DialogTrigger>
               <DialogContent className="sm:max-w-[400px]">
                 <DialogHeader>
-                  <DialogTitle>Save Classifier Template</DialogTitle>
+                  <DialogTitle>Save Classifier</DialogTitle>
                   <DialogDescription>
                     Save the current classifier configuration as a reusable
                     template.

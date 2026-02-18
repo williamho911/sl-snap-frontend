@@ -102,7 +102,7 @@ function RouteComponent() {
   return (
     <div className="container mx-auto py-6">
       <h1 className="text-2xl font-bold tracking-tight text-primary-800 mb-4">
-        Create Classifier Template
+        Create Classifier
       </h1>
 
       <div>
