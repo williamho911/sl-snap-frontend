@@ -1,6 +1,6 @@
 import { useMutation, UseMutationOptions } from '@tanstack/react-query'
 import { classifierService, ClassificationJobPayload, ClassificationJobResponse } from './classifier.service'
-import { documentService } from '@/api/document/document.service'
+import { documentService } from '@/api/dataset/document.service'
 
 export interface CreateClassificationJobInput {
   documentId: string

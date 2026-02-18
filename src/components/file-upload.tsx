@@ -12,7 +12,7 @@ import {
 import {
   GET_PAGINATED_DOCUMENT_QUERY_KEY,
   useCreateDocumentMutation,
-} from '@/api/document'
+} from '@/api/dataset'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'

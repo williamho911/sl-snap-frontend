@@ -1,14 +1,10 @@
 import {
-  IconLayoutDashboard,
   IconUsers,
   IconBrandWechat,
   IconBuildings,
-  IconBuildingStore,
-  IconRobotFace,
-  IconWorld,
-  IconFileText,
-  IconForms,
-  IconTemplate,
+  IconCategoryPlus,
+  IconCreditCard,
+  IconDatabase,
 } from '@tabler/icons-react'
 import { type SidebarData } from '../types'
 
@@ -18,26 +14,17 @@ export const sidebarData: SidebarData = {
       role: 'superuser',
       title: 'General',
       items: [
-        // {
-        //   title: 'Dashboard',
-        //   url: '/',
-        //   icon: IconLayoutDashboard,
-        // },
-        // {
-        //   title: 'Prompt Bot',
-        //   url: '/prompt-bot',
-        //   icon: Bot,
-        // },
-        // {
-        //   title: 'Replies Recommendation',
-        //   url: '/reply-recommendation',
-        //   icon: IconHelp,
-        // },
         {
-          title: 'AMA',
-          url: '/ama',
+          title: 'Agent',
+          url: '/agent',
           icon: IconBrandWechat,
         },
+      ],
+    },
+    {
+      role: 'superuser',
+      title: 'Admin',
+      items: [
         {
           title: 'Users',
           url: '/users',
@@ -49,52 +36,25 @@ export const sidebarData: SidebarData = {
           icon: IconBuildings,
         },
         {
-          title: 'Subscription Plans',
+          title: 'Subscriptions',
           url: '/subscription-plans',
-          icon: IconBuildings,
+          icon: IconCreditCard,
         },
       ],
     },
     {
       role: 'superuser',
-      title: 'Other',
+      title: 'Classifications',
       items: [
         {
-          title: 'Global Settings',
-          icon: IconWorld,
-          items: [
-            {
-              title: 'Documents',
-              url: '/settings/documents',
-              icon: IconFileText,
-            },
-            // {
-            //   title: 'Classifier Fields',
-            //   url: '/settings/custom-fields',
-            //   icon: IconForms,
-            // },
-          ],
+          title: 'Datasets',
+          url: '/settings/datasets',
+          icon: IconDatabase,
         },
         {
-          title: 'Client Settings',
-          icon: IconBuildingStore,
-          items: [
-            // {
-            //   title: 'LLM Models',
-            //   url: '/tenant-settings/llm-models',
-            //   icon: IconRobotFace,
-            // },
-            {
-              title: 'Classifier Templates',
-              url: '/settings/classifier-templates',
-              icon: IconTemplate,
-            },
-            // {
-            //   title: 'Classification Schemas',
-            //   url: '/tenant-settings/classification-schemas',
-            //   icon: IconRobotFace,
-            // },
-          ],
+          title: 'Classifiers',
+          url: '/settings/classifiers',
+          icon: IconCategoryPlus,
         },
       ],
     },
@@ -102,26 +62,17 @@ export const sidebarData: SidebarData = {
       role: 'admin',
       title: 'General',
       items: [
-        // {
-        //   title: 'Dashboard',
-        //   url: '/',
-        //   icon: IconLayoutDashboard,
-        // },
-        // {
-        //   title: 'Prompt Bot',
-        //   url: '/prompt-bot',
-        //   icon: Bot,
-        // },
-        // {
-        //   title: 'Replies Recommendation',
-        //   url: '/reply-recommendation',
-        //   icon: IconHelp,
-        // },
         {
-          title: 'AMA',
-          url: '/ama',
+          title: 'Agent',
+          url: '/agent',
           icon: IconBrandWechat,
         },
+      ],
+    },
+    {
+      role: 'admin',
+      title: 'Admin',
+      items: [
         {
           title: 'Users',
           url: '/users',
@@ -131,44 +82,17 @@ export const sidebarData: SidebarData = {
     },
     {
       role: 'admin',
-      title: 'Other',
+      title: 'Classifications',
       items: [
         {
-          title: 'Settings',
-          icon: IconWorld,
-          items: [
-            {
-              title: 'Documents',
-              url: '/settings/documents',
-              icon: IconFileText,
-            },
-            // {
-            //   title: 'Classifier Fields',
-            //   url: '/settings/custom-fields',
-            //   icon: IconForms,
-            // },
-          ],
+          title: 'Datasets',
+          url: '/settings/datasets',
+          icon: IconDatabase,
         },
         {
-          title: 'Client Settings',
-          icon: IconBuildingStore,
-          items: [
-            // {
-            //   title: 'LLM Models',
-            //   url: '/tenant-settings/llm-models',
-            //   icon: IconRobotFace,
-            // },
-            {
-              title: 'Classifier Templates',
-              url: '/settings/classifier-templates',
-              icon: IconTemplate,
-            },
-            // {
-            //   title: 'Classification Schemas',
-            //   url: '/tenant-settings/classification-schemas',
-            //   icon: IconRobotFace,
-            // },
-          ],
+          title: 'Classifiers',
+          url: '/settings/classifiers',
+          icon: IconCategoryPlus,
         },
       ],
     },
@@ -176,26 +100,17 @@ export const sidebarData: SidebarData = {
       role: 'user_admin',
       title: 'General',
       items: [
-        // {
-        //   title: 'Dashboard',
-        //   url: '/',
-        //   icon: IconLayoutDashboard,
-        // },
-        // {
-        //   title: 'Prompt Bot',
-        //   url: '/prompt-bot',
-        //   icon: Bot,
-        // },
-        // {
-        //   title: 'Replies Recommendation',
-        //   url: '/reply-recommendation',
-        //   icon: IconHelp,
-        // },
         {
-          title: 'AMA',
-          url: '/ama',
+          title: 'Agent',
+          url: '/agent',
           icon: IconBrandWechat,
         },
+      ],
+    },
+    {
+      role: 'user_admin',
+      title: 'Admin',
+      items: [
         {
           title: 'Users',
           url: '/users',
@@ -205,28 +120,12 @@ export const sidebarData: SidebarData = {
     },
     {
       role: 'user_admin',
-      title: 'Other',
+      title: 'Classifications',
       items: [
         {
-          title: 'Client Settings',
-          icon: IconBuildingStore,
-          items: [
-            // {
-            //   title: 'LLM Models',
-            //   url: '/tenant-settings/llm-models',
-            //   icon: IconRobotFace,
-            // },
-            {
-              title: 'Classifier Templates',
-              url: '/settings/classifier-templates',
-              icon: IconTemplate,
-            },
-            // {
-            //   title: 'Classification Schemas',
-            //   url: '/tenant-settings/classification-schemas',
-            //   icon: IconRobotFace,
-            // },
-          ],
+          title: 'Classifiers',
+          url: '/settings/classifiers',
+          icon: IconCategoryPlus,
         },
       ],
     },
@@ -234,24 +133,9 @@ export const sidebarData: SidebarData = {
       role: 'user',
       title: 'General',
       items: [
-        // {
-        //   title: 'Dashboard',
-        //   url: '/',
-        //   icon: IconLayoutDashboard,
-        // },
-        // {
-        //   title: 'Prompt Bot',
-        //   url: '/prompt-bot',
-        //   icon: Bot,
-        // },
-        // {
-        //   title: 'Replies Recommendation',
-        //   url: '/reply-recommendation',
-        //   icon: IconHelp,
-        // },
         {
-          title: 'AMA',
-          url: '/ama',
+          title: 'Agent',
+          url: '/agent',
           icon: IconBrandWechat,
         },
       ],

@@ -63,7 +63,7 @@ export function OtpForm({ className, ...props }: OtpFormProps) {
         }
       })
 
-      navigate({ to: '/ama' })
+      navigate({ to: '/agent' })
     }
   }
 
