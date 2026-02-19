@@ -121,7 +121,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   }
 
   return (
-    <div className='bg-white dark:bg-gray-900 rounded-lg p-3 sm:p-4 border border-gray-200 dark:border-gray-700 shadow-sm min-h-[300px] sm:min-h-[340px] flex flex-col'>
+    <div className='bg-white dark:bg-gray-900 rounded-lg p-3 sm:p-4 border border-gray-200 dark:border-gray-700 shadow-sm h-full min-h-[300px] sm:min-h-[340px] flex flex-col'>
       <h3 className='text-sm font-medium text-gray-900 dark:text-gray-100 mb-2 sm:mb-3 text-center'>
         {title}
       </h3>

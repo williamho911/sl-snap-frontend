@@ -177,7 +177,7 @@ const COMPONENTS = {
         if (chart.title && chart.type && chart.data) {
           return (
             <ErrorBoundary level="component" name={chart.title}>
-              <div className="my-3">
+              <div className="my-3 h-[340px]">
                 <ChartCard
                   title={chart.title}
                   type={chart.type}
