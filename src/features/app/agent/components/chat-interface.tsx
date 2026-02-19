@@ -1247,6 +1247,12 @@ export function ChatInterface({
             onAnswerComplete: (data) => {
               setAnswerComplete(true)
               setAnswerCompleteData(data)
+
+              // If this is a complete/stream_end event (no raw data coming),
+              // set rawDataComplete immediately to avoid 3-second timeout delay
+              if (data?._complete || data?._stream_end) {
+                setRawDataComplete(true)
+              }
               return
 
               if (hasApiErrors) {
