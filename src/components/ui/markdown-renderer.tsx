@@ -5,6 +5,8 @@ import remarkGfm from "remark-gfm"
 import { cn } from "@/lib/utils"
 import { CopyButton } from "@/components/ui/copy-button"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
+import { ChartCard } from "@/components/charts/dataset-charts"
+import type { AnalyticsChartItem } from "@/api/agent/ama.types"
 
 interface MarkdownRendererProps {
   children: string
@@ -164,6 +166,32 @@ const COMPONENTS = {
   blockquote: withClass("blockquote", "border-l-2 border-primary pl-4"),
   code: ({ children, className, node, ...rest }: any) => {
     const match = /language-(\w+)/.exec(className || "")
+
+    // Inline chart fence: parse JSON and render ChartCard
+    if (match?.[1] === "chart") {
+      const raw = typeof children === "string"
+        ? children
+        : childrenTakeAllStringContents(children)
+      try {
+        const chart: AnalyticsChartItem = JSON.parse(raw.trim())
+        if (chart.title && chart.type && chart.data) {
+          return (
+            <ErrorBoundary level="component" name={chart.title}>
+              <div className="my-3">
+                <ChartCard
+                  title={chart.title}
+                  type={chart.type}
+                  chartData={chart.data}
+                />
+              </div>
+            </ErrorBoundary>
+          )
+        }
+      } catch {
+        // Fall through to render as regular code block
+      }
+    }
+
     return match ? (
       <CodeBlock className={className} language={match[1]} {...rest}>
         {children}

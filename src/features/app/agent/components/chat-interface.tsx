@@ -2622,7 +2622,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         /* Show actual streaming content */
                         <>
                           <MarkdownRenderer>{mainContent.replace(/::/g, ':')}</MarkdownRenderer>
-                          {streamingCharts.length > 0 && (
+                          {streamingCharts.length > 0 && !mainContent.includes('```chart') && (
                             <AnalyticsInlineCharts charts={streamingCharts} />
                           )}
                           {/* Streaming indicator */}
@@ -2641,7 +2641,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     /* DISABLED: Always show direct content without typing animation */
                     <div onClick={() => setShowRelatedData(true)}>
                       <MarkdownRenderer>{mainContent.replace(/::/g, ':')}</MarkdownRenderer>
-                      {message.analyticsCharts && message.analyticsCharts.length > 0 && (
+                      {message.analyticsCharts && message.analyticsCharts.length > 0 && !mainContent.includes('```chart') && (
                         <AnalyticsInlineCharts charts={message.analyticsCharts} />
                       )}
                     </div>
