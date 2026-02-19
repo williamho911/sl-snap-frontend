@@ -31,6 +31,10 @@ lerna-debug.log*
 *.sln
 *.sw?
 
+# Claude Code
+.claude/
+CLAUDE.md
+
 # Yarn cache / workspace files
 .yarn/*
 !.yarn/patches

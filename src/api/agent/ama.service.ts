@@ -124,15 +124,12 @@ class AmaApiService extends ApiService {
   }
 
   async lookupUIDs(uids: string[], dataset: string): Promise<any> {
-
     const requestBody = {
       uids: uids,
       dataset: dataset
     }
 
-    const response = await this.post<any, { uids: string[]; dataset: string }>('ama/lookup-uids', requestBody)
-
-    return response
+    return this.post<any, { uids: string[]; dataset: string }>('ama/lookup-uids', requestBody)
   }
 
   async getDatasetFilters(selectedDatasets?: string[]): Promise<{ sentiments: string[]; categories: string[]; products: string[]; brands: string[]; datasets: string[] }> {

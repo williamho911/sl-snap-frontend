@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
-import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, Plus } from 'lucide-react'
+import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, Plus, BarChart3, X } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Sheet,
@@ -135,6 +135,8 @@ export function ChatInterface({
     setAnswerComplete(false)
     setRawDataComplete(false)
     setAnswerCompleteData(null)
+    setChartsEnabled(false)
+    setStreamingCharts([])
   }, [])
 
   // Track previous chatId to detect changes (not initial mount)
@@ -330,7 +332,7 @@ export function ChatInterface({
   const [pendingRelatedData, setPendingRelatedData] = useState<any[]>([])
 
   // Analytics tool mode and chart streaming state
-  const [toolMode, setToolMode] = useState<'auto' | 'analytics'>('auto')
+  const [chartsEnabled, setChartsEnabled] = useState(false)
   const [isToolDropdownOpen, setIsToolDropdownOpen] = useState(false)
   const toolDropdownRef = useRef<HTMLDivElement>(null)
   const [streamingCharts, setStreamingCharts] = useState<AnalyticsChartItem[]>([])
@@ -1091,7 +1093,9 @@ export function ChatInterface({
       }
 
       // Include tool mode in filters so backend can route accordingly
-      filters.toolMode = toolMode
+      if (chartsEnabled) {
+        filters.toolMode = 'analytics'
+      }
 
       const filterContext = {
         ...context,
@@ -1105,7 +1109,7 @@ export function ChatInterface({
       if (useStreamlitStyleAPI) {
         setIsSeparateApisProcessing(true)
         setIsRealTimeThinkingOpen(true)
-        setStreamingThinkingContent('Starting analysis...')
+        setStreamingThinkingContent('Thinking...')
 
         try {
           const streamlitRequest = {
@@ -1139,7 +1143,7 @@ export function ChatInterface({
           // Use streaming version with progress callbacks
           const cleanup = startStreaming(streamlitRequest, {
             onThinkingStart: (message) => {
-              setStreamingThinkingContent(message || 'Starting analysis...')
+              setStreamingThinkingContent(message || 'Thinking...')
             },
             onThinkingUpdate: (message) => {
               // Check for API errors in thinking updates too
@@ -1474,6 +1478,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 const tableData = processedData.map((item: any, index: number) => ({
                   answer: item.answer || 'Analysis result',
                   UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
+                  datasets: Array.isArray(item.datasets) ? item.datasets : [],
                   chunk_index: index
                 }))
                   .filter((item: any) => item.UIDs.length > 0)
@@ -2547,7 +2552,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
       setIsDownloadingRelatedData(true)
 
       try {
-        const datasetName = selectedDataset || '2025-05-07 Data'
+        const datasetName = selectedDataset || ''
         const response = await amaApiService.lookupUIDs(relatedUIDs, datasetName)
 
         if (!response?.success || !response?.data || response.data.length === 0) {
@@ -3251,7 +3256,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                                     <strong>
                                       {useStreamlitStyleAPI && streamingThinkingContent
                                         ? streamingThinkingContent
-                                        : currentThinkingTitle || 'thinking...'
+                                        : currentThinkingTitle || 'Thinking...'
                                       }
                                     </strong>
                                   </span>
@@ -3384,45 +3389,51 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                       />
 
                       {/* Bottom toolbar row */}
-                      <div className="flex items-center justify-between px-3 pb-1.5">
-                        {/* Left side: Tool Mode Selector */}
-                        <div className="relative" ref={toolDropdownRef}>
-                          <button
-                            type="button"
-                            onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
-                            disabled={isProcessing}
-                            className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            <Plus className="h-3 w-3" />
-                            <span>{toolMode === 'auto' ? 'Auto' : 'Analytics'}</span>
-                            <ChevronDown className={`h-3 w-3 transition-transform ${isToolDropdownOpen ? 'rotate-180' : ''}`} />
-                          </button>
+                      <div className="flex items-center justify-between px-3 pb-3">
+                        {/* Left side: Tool Selector */}
+                        <div className="flex items-center gap-1.5">
+                          <div className="relative" ref={toolDropdownRef}>
+                            <button
+                              type="button"
+                              onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
+                              disabled={isProcessing}
+                              className="flex items-center justify-center w-7 h-7 text-gray-500 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
 
-                          {isToolDropdownOpen && (
-                            <div className="absolute left-0 bottom-full mb-1 w-44 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
-                              {([
-                                { value: 'auto' as const, label: 'Auto', desc: 'Automatically detect' },
-                                { value: 'analytics' as const, label: 'Analytics', desc: 'Charts & statistics' },
-                              ]).map((option) => (
+                            {isToolDropdownOpen && (
+                              <div className="absolute left-0 bottom-full mb-1 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
                                 <button
-                                  key={option.value}
                                   type="button"
                                   onClick={() => {
-                                    setToolMode(option.value)
+                                    setChartsEnabled(!chartsEnabled)
                                     setIsToolDropdownOpen(false)
                                   }}
-                                  className={`w-full flex items-center justify-between px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${
-                                    toolMode === option.value ? 'text-primary bg-primary/5' : 'text-gray-700'
+                                  className={`w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-gray-50 transition-colors ${
+                                    chartsEnabled ? 'text-primary' : 'text-gray-700'
                                   }`}
                                 >
-                                  <div className="text-left">
-                                    <div>{option.label}</div>
-                                    <div className="text-xs text-gray-400">{option.desc}</div>
+                                  <div className="flex items-center gap-2.5">
+                                    <BarChart3 className="h-4 w-4" />
+                                    <span>Charts</span>
                                   </div>
-                                  {toolMode === option.value && <Check className="h-4 w-4 flex-shrink-0" />}
+                                  {chartsEnabled && <Check className="h-4 w-4 flex-shrink-0" />}
                                 </button>
-                              ))}
-                            </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {chartsEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => setChartsEnabled(false)}
+                              className="group inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full transition-colors hover:bg-primary/15"
+                            >
+                              <BarChart3 className="h-3.5 w-3.5 shrink-0 group-hover:hidden" />
+                              <X className="h-3.5 w-3.5 shrink-0 hidden group-hover:block" />
+                              <span className="whitespace-nowrap">Charts</span>
+                            </button>
                           )}
                         </div>
 

@@ -37,6 +37,7 @@ interface RelatedDataItem {
     [key: string]: any;
   };
   UIDs: string[];
+  datasets?: string[];
 }
 
 interface DataTableProps {
@@ -135,12 +136,15 @@ const UIDDataTable = ({ uids, dataset }: { uids: string[], dataset: string }) =>
 // Enhanced UID Content Renderer - moved outside DataTable to prevent state reset
 const ExpandableUIDContent = ({ item, index, dataset }: { item: RelatedDataItem; index: number; dataset: string }) => {
   const [isExpanded, setIsExpanded] = useState(false)
-  
+
   if (!item.UIDs || item.UIDs.length === 0) return null
 
   const validUIDs = item.UIDs ? item.UIDs.filter(uid => uid !== null && uid !== undefined && uid.toString().trim() !== '') : []
-  
+
   if (validUIDs.length === 0) return null
+
+  // Prefer dataset from the data item (set by backend), fall back to prop
+  const effectiveDataset = (item.datasets && item.datasets.length > 0) ? item.datasets[0] : dataset
 
   const answerText = (() => {
     if (typeof item.answer === 'string') {
@@ -184,7 +188,7 @@ const ExpandableUIDContent = ({ item, index, dataset }: { item: RelatedDataItem;
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="mt-3">
-              <UIDDataTable uids={validUIDs} dataset={dataset} />
+              <UIDDataTable uids={validUIDs} dataset={effectiveDataset} />
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -201,7 +205,7 @@ export function DataTable(props: DataTableProps) {
   )
 }
 
-function DataTableInner({ data, title, maxRows = 10, enableUIDLookup = false, dataset = '2025-06-16 SC Data' }: DataTableProps) {
+function DataTableInner({ data, title, maxRows = 10, enableUIDLookup = false, dataset = '' }: DataTableProps) {
   // Convert single object to array
   const tableData = Array.isArray(data) ? data : [data]
   

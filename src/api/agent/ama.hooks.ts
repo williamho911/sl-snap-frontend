@@ -436,21 +436,25 @@ export const useStreamlitStyleStreaming = () => {
                           const processedData = rawDataItems.map((item: any, index: number) => ({
                             answer: item.answer || 'Analysis result',
                             UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
+                            datasets: Array.isArray(item.datasets) ? item.datasets : [],
                             chunk_index: item.chunk_index ?? index,
                             record_count: item.record_count || item.UIDs?.length || 0
                           }))
                             .filter((item: any) => item.UIDs.length > 0)
 
-                          if (processedData.length > 0) {
-                            callbacks.onRawDataComplete?.({
-                              data: processedData,
-                              total_records: processedData.reduce((sum, item) => sum + (item.record_count || 0), 0),
-                              total_chunks: processedData.length
-                            })
-                          }
+                          callbacks.onRawDataComplete?.({
+                            data: processedData,
+                            total_records: processedData.reduce((sum, item) => sum + (item.record_count || 0), 0),
+                            total_chunks: processedData.length
+                          })
                         } catch (e) {
                           console.error('❌ Failed to parse raw_data_complete:', e)
+                          // Still signal completion even on parse error
+                          callbacks.onRawDataComplete?.({ data: [], total_records: 0, total_chunks: 0 })
                         }
+                      } else {
+                        // Empty content — still signal raw data is done
+                        callbacks.onRawDataComplete?.({ data: [], total_records: 0, total_chunks: 0 })
                       }
                       break
 
