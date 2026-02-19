@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
-import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, Plus } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Sheet,
@@ -16,7 +16,7 @@ import { useChatMutation, useEnhancedChatMutation, useThinkingMutation, useDatas
 import { useChatDetailQuery } from '@/api/chat'
 import { useTenantQuota, useDecrementQuota } from '@/api/tenant'
 import { useStore } from '@/store'
-import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/agent/ama.types'
+import { AmaMessage, AmaModelProvider, AmaResponseFormat, type AnalyticsChartItem } from '@/api/agent/ama.types'
 import { useStreamingChat } from '@/api/agent/ama.streaming'
 import { amaApiService } from '@/api/agent/ama.service'
 import { ChatSettings } from './chat-settings'
@@ -26,6 +26,7 @@ import { DataTable } from './data-table'
 import { DatasetCharts } from '@/components/charts/dataset-charts'
 import { setGlobalStreamingState } from '@/components/ui/related-data-display'
 import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
+import { AnalyticsInlineCharts } from '@/components/charts/analytics-inline-charts'
 import DateRangePicker, { type DateRange } from '@/components/ui/date-range-picker'
 import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
@@ -105,11 +106,14 @@ export function ChatInterface({
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false)
   const modelDropdownRef = useRef<HTMLDivElement>(null)
 
-  // Close model dropdown when clicking outside
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (modelDropdownRef.current && !modelDropdownRef.current.contains(event.target as Node)) {
         setIsModelDropdownOpen(false)
+      }
+      if (toolDropdownRef.current && !toolDropdownRef.current.contains(event.target as Node)) {
+        setIsToolDropdownOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -325,6 +329,12 @@ export function ChatInterface({
   // State for temporarily storing related data until assistant message is created
   const [pendingRelatedData, setPendingRelatedData] = useState<any[]>([])
 
+  // Analytics tool mode and chart streaming state
+  const [toolMode, setToolMode] = useState<'auto' | 'analytics'>('auto')
+  const [isToolDropdownOpen, setIsToolDropdownOpen] = useState(false)
+  const toolDropdownRef = useRef<HTMLDivElement>(null)
+  const [streamingCharts, setStreamingCharts] = useState<AnalyticsChartItem[]>([])
+
   // State to track streaming completion events
   const [answerComplete, setAnswerComplete] = useState(false)
   const [rawDataComplete, setRawDataComplete] = useState(false)
@@ -389,6 +399,7 @@ export function ChatInterface({
               text: msg.content
             }],
             relatedData: finalDataToUse,
+            analyticsCharts: streamingCharts.length > 0 ? streamingCharts : undefined,
             messageType: finalDataToUse.length > 0 ? 'final_answer_with_related_data' : 'final_answer'
           } as Message & { relatedData?: any; messageType?: string }
         }
@@ -414,6 +425,7 @@ export function ChatInterface({
     setRawDataComplete(false)
     setAnswerCompleteData(null)
     setPendingRelatedData([])
+    setStreamingCharts([])
     setIsStreamingAnswer(false)
     setStreamingAnswerContent('')
     setGlobalStreamingState(true)
@@ -427,7 +439,7 @@ export function ChatInterface({
     }, 1000)
 
     scrollToBottom()
-  }, [answerComplete, rawDataComplete, answerCompleteData, pendingRelatedData, decrementQuotaMutation, tenant])
+  }, [answerComplete, rawDataComplete, answerCompleteData, pendingRelatedData, streamingCharts, decrementQuotaMutation, tenant])
 
   // Effect to trigger finalization when both events are complete or timeout
   useEffect(() => {
@@ -1078,10 +1090,16 @@ export function ChatInterface({
         filters.datasets = selectedDatasets
       }
 
+      // Include tool mode in filters so backend can route accordingly
+      filters.toolMode = toolMode
+
       const filterContext = {
         ...context,
         filters
       }
+
+      // Clear streaming charts for new request
+      setStreamingCharts([])
 
       // Check if we should use Streamlit-style API
       if (useStreamlitStyleAPI) {
@@ -1465,6 +1483,9 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
 
               // Set the raw data completion flag
               setRawDataComplete(true)
+            },
+            onChartData: (charts) => {
+              setStreamingCharts(charts)
             },
             onError: (error) => {
               console.error('❌ Streamlit-style API error:', error)
@@ -2594,6 +2615,9 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         /* Show actual streaming content */
                         <>
                           <MarkdownRenderer>{mainContent.replace(/::/g, ':')}</MarkdownRenderer>
+                          {streamingCharts.length > 0 && (
+                            <AnalyticsInlineCharts charts={streamingCharts} />
+                          )}
                           {/* Streaming indicator */}
                           <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
                             <div className="flex space-x-1">
@@ -2610,6 +2634,9 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     /* DISABLED: Always show direct content without typing animation */
                     <div onClick={() => setShowRelatedData(true)}>
                       <MarkdownRenderer>{mainContent.replace(/::/g, ':')}</MarkdownRenderer>
+                      {message.analyticsCharts && message.analyticsCharts.length > 0 && (
+                        <AnalyticsInlineCharts charts={message.analyticsCharts} />
+                      )}
                     </div>
                   )}
                 </div>
@@ -3357,8 +3384,49 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                       />
 
                       {/* Bottom toolbar row */}
-                      <div className="flex items-center gap-2 px-3 pb-1.5">
-                        {/* Model Selector Dropdown */}
+                      <div className="flex items-center justify-between px-3 pb-1.5">
+                        {/* Left side: Tool Mode Selector */}
+                        <div className="relative" ref={toolDropdownRef}>
+                          <button
+                            type="button"
+                            onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
+                            disabled={isProcessing}
+                            className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <Plus className="h-3 w-3" />
+                            <span>{toolMode === 'auto' ? 'Auto' : 'Analytics'}</span>
+                            <ChevronDown className={`h-3 w-3 transition-transform ${isToolDropdownOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isToolDropdownOpen && (
+                            <div className="absolute left-0 bottom-full mb-1 w-44 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
+                              {([
+                                { value: 'auto' as const, label: 'Auto', desc: 'Automatically detect' },
+                                { value: 'analytics' as const, label: 'Analytics', desc: 'Charts & statistics' },
+                              ]).map((option) => (
+                                <button
+                                  key={option.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setToolMode(option.value)
+                                    setIsToolDropdownOpen(false)
+                                  }}
+                                  className={`w-full flex items-center justify-between px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${
+                                    toolMode === option.value ? 'text-primary bg-primary/5' : 'text-gray-700'
+                                  }`}
+                                >
+                                  <div className="text-left">
+                                    <div>{option.label}</div>
+                                    <div className="text-xs text-gray-400">{option.desc}</div>
+                                  </div>
+                                  {toolMode === option.value && <Check className="h-4 w-4 flex-shrink-0" />}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Right side: Model Selector Dropdown */}
                         <div className="relative" ref={modelDropdownRef}>
                           <button
                             type="button"

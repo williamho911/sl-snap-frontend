@@ -204,6 +204,7 @@ export interface StreamlitStyleStreamingCallbacks {
   onAnswerChunk?: (content: string) => void
   onAnswerComplete?: (data: any) => void
   onRawDataComplete?: (rawData: any) => void  // New callback for raw table data
+  onChartData?: (charts: any[]) => void  // Called when analytics chart data arrives
   onCancelled?: () => void  // Called when query is cancelled
   onError?: (error: Error) => void
   onChatCreated?: (chatId: string) => void  // Called when a new chat is created
@@ -449,6 +450,22 @@ export const useStreamlitStyleStreaming = () => {
                           }
                         } catch (e) {
                           console.error('❌ Failed to parse raw_data_complete:', e)
+                        }
+                      }
+                      break
+
+                    case 'chart_data':
+                      if (isCancelled()) break
+                      if (eventData.content) {
+                        try {
+                          const charts = typeof eventData.content === 'string'
+                            ? JSON.parse(eventData.content)
+                            : eventData.content
+                          if (Array.isArray(charts)) {
+                            callbacks.onChartData?.(charts)
+                          }
+                        } catch (e) {
+                          console.error('Failed to parse chart_data:', e)
                         }
                       }
                       break

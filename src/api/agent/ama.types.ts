@@ -152,6 +152,12 @@ export interface DatasetChartsResponse {
   error?: string
 }
 
+export interface AnalyticsChartItem {
+  title: string
+  type: 'bar' | 'pie'
+  data: ChartData
+}
+
 export interface ChartFilters {
   dataset?: string
   datasets?: string[]

@@ -23,7 +23,7 @@ interface ChartCardProps {
   error?: string
 }
 
-const ChartCard: React.FC<ChartCardProps> = ({
+export const ChartCard: React.FC<ChartCardProps> = ({
   title,
   type,
   chartData,

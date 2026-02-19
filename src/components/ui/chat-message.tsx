@@ -132,6 +132,7 @@ export interface Message {
   parts?: MessagePart[]
   isStreaming?: boolean
   cancelled?: boolean
+  analyticsCharts?: import('@/api/agent/ama.types').AnalyticsChartItem[]
 }
 
 export interface ChatMessageProps extends Message {
