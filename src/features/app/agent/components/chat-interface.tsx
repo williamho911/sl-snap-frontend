@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, Plus, BarChart3, X } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Sheet,
   SheetContent,
@@ -135,6 +136,7 @@ export function ChatInterface({
     setAnswerComplete(false)
     setRawDataComplete(false)
     setAnswerCompleteData(null)
+    // Reset per-chat — user re-enables charts for each new conversation
     setChartsEnabled(false)
     setStreamingCharts([])
   }, [])
@@ -3393,15 +3395,22 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         {/* Left side: Tool Selector */}
                         <div className="flex items-center gap-1.5">
                           <div className="relative" ref={toolDropdownRef}>
-                            <button
-                              type="button"
-                              onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
-                              disabled={isProcessing}
-                              aria-label="Add tools"
-                              className="flex items-center justify-center w-7 h-7 text-gray-500 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                              <Plus className="h-4 w-4" />
-                            </button>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
+                                    disabled={isProcessing}
+                                    aria-label="Add tools"
+                                    className="flex items-center justify-center w-7 h-7 text-gray-500 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                  </button>
+                                </TooltipTrigger>
+                                <TooltipContent>Add tools</TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
 
                             {isToolDropdownOpen && (
                               <div className="absolute left-0 bottom-full mb-1 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">

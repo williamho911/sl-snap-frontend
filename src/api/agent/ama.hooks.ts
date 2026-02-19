@@ -134,7 +134,7 @@ export const useUIDLookupQuery = (uids: string[], dataset: string, options?: any
   return useQuery({
     queryKey: ['uid-lookup', uids, dataset],
     queryFn: () => amaApiService.lookupUIDs(uids, dataset),
-    enabled: uids.length > 0,
+    enabled: uids.length > 0 && dataset.trim().length > 0,
     staleTime: 2 * 60 * 1000, // 2 minutes
     retry: 1,
     ...options,
