@@ -236,6 +236,7 @@ export const MultiSelect = React.memo(React.forwardRef<
                       <Badge
                         key={option.value}
                         className={cn(multiSelectVariants({ variant }), 'font-normal max-w-[200px]')}
+                        title={option.label} // Show full label on hover
                       >
                         {IconComponent && (
                           <IconComponent className='h-4 w-4 mr-2 flex-shrink-0' />
@@ -349,6 +350,7 @@ export const MultiSelect = React.memo(React.forwardRef<
                         toggleOption(option.value)
                       }}
                       className='cursor-pointer px-2 py-2 text-sm flex items-center hover:bg-accent hover:text-accent-foreground rounded-sm'
+                      title={option.label} // Show full label on hover
                     >
                       <div
                         className={cn(
