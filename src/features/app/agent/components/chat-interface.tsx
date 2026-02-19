@@ -187,7 +187,7 @@ export function ChatInterface({
 
   // Filter state - applied vs draft (draft changes require explicit apply)
   const getInitialFilters = useCallback(() => ({
-    selectedDataset: '2025-05-07 Data',
+    selectedDataset: '',
     selectedSentiments: ['Positive', 'Neutral', 'Negative'],
     selectedCategories: [],
     selectedProducts: [],
@@ -3397,6 +3397,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                               type="button"
                               onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
                               disabled={isProcessing}
+                              aria-label="Add tools"
                               className="flex items-center justify-center w-7 h-7 text-gray-500 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Plus className="h-4 w-4" />
@@ -3428,6 +3429,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                             <button
                               type="button"
                               onClick={() => setChartsEnabled(false)}
+                              aria-label="Disable charts"
                               className="group inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full transition-colors hover:bg-primary/15"
                             >
                               <BarChart3 className="h-3.5 w-3.5 shrink-0 group-hover:hidden" />
