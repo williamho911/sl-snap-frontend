@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
-import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, AlertCircle } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Sheet,
@@ -1038,10 +1038,12 @@ export function ChatInterface({
 
     try {
       // Convert messages back to AMA format for the API
-      const amaHistory: AmaMessage[] = messages.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      }))
+      const amaHistory: AmaMessage[] = messages
+        .filter(msg => msg.role === 'user' || msg.role === 'assistant')
+        .map(msg => ({
+          role: msg.role as 'user' | 'assistant',
+          content: msg.content
+        }))
 
       // Include filter values in context - only include filters that have available options
       const filters: any = {
@@ -1511,8 +1513,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
               }
             },
             onCancelled: () => {
-              // Query was cancelled by user - clean up immediately
-              console.log('🛑 Query cancelled by user')
+              // Response was interrupted by user - clean up immediately
+              console.log('🛑 Response interrupted by user')
               setStreamingThinkingContent('')
               setIsSeparateApisProcessing(false)
               setIsRealTimeThinkingOpen(false)
@@ -2042,24 +2044,45 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     setStreamingThinkingContent('')
     setStreamingAnswerContent('')
 
-    // 5. Remove any streaming message and mark the last user message as cancelled
+    // 5. Convert any streaming message to regular message (keep partial response), mark it as interrupted, and attach any pending related data
     setMessages(prevMessages => {
-      const filteredMessages = prevMessages.filter(msg => !msg.isStreaming)
+      const updatedMessages = prevMessages.map((msg: Message & { interrupted?: boolean; relatedData?: unknown; messageType?: string }) => {
+        // Convert streaming messages to regular messages (preserve partial response)
+        if (msg.isStreaming) {
+          const convertedMsg = {
+            ...msg,
+            isStreaming: false,
+            interrupted: true,  // Mark as interrupted by user
+            relatedData: pendingRelatedData && pendingRelatedData.length > 0 ? pendingRelatedData : undefined,
+            messageType: pendingRelatedData && pendingRelatedData.length > 0 ? 'final_answer_with_related_data' : undefined
+          } as Message & { interrupted?: boolean; relatedData?: unknown; messageType?: string }
+
+          return convertedMsg
+        }
+        return msg
+      })
 
       // Find the last user message and set cancelled flag
-      const lastUserMessageIndex = filteredMessages.findLastIndex(msg => msg.role === 'user')
+      let lastUserMessageIndex = -1
+      for (let i = updatedMessages.length - 1; i >= 0; i--) {
+        if (updatedMessages[i].role === 'user') {
+          lastUserMessageIndex = i
+          break
+        }
+      }
+
       if (lastUserMessageIndex !== -1) {
-        const lastUserMessage = filteredMessages[lastUserMessageIndex]
+        const lastUserMessage = updatedMessages[lastUserMessageIndex]
         // Only mark as cancelled if not already marked
         if (!lastUserMessage.cancelled) {
-          filteredMessages[lastUserMessageIndex] = {
+          updatedMessages[lastUserMessageIndex] = {
             ...lastUserMessage,
             cancelled: true,
           }
         }
       }
 
-      return filteredMessages
+      return updatedMessages
     })
 
     // 6. Clear streaming message ID
@@ -2070,7 +2093,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     setAnswerComplete(false)
     setRawDataComplete(false)
     setAnswerCompleteData(null)
-  }, [chatMutation, enhancedChatMutation, thinkingMutation, streamlitChatMutation, stopStreaming, cancelCurrentQuery])
+  }, [chatMutation, enhancedChatMutation, thinkingMutation, streamlitChatMutation, stopStreaming, cancelCurrentQuery, pendingRelatedData])
 
   // LEGACY: Helper function to format main response content with proper line breaks and formatting
   // REPLACED with MarkdownRenderer for proper markdown rendering
@@ -2459,11 +2482,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
             </div>
             {message.cancelled && (
               <div className="flex items-center gap-1.5 px-1 text-xs text-gray-400">
-                <svg className="h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"/>
-                  <path d="m4.9 4.9 14.2 14.2"/>
-                </svg>
-                <span>Query cancelled</span>
+                <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                <span>Response interrupted by user</span>
               </div>
             )}
           </div>
@@ -2474,7 +2494,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
 
   // Custom assistant message component with professional styling
   const AssistantMessageComponent = useCallback(({ message, thinkingContent, feedbackDetails, overallAnalysis, tableData, mainContent, insights, isLatest }: {
-    message: Message
+    message: Message & { interrupted?: boolean }
     thinkingContent: string | null
     feedbackDetails: string[]
     overallAnalysis: string[]
@@ -2493,12 +2513,15 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     // Check if this message is currently streaming
     const isStreaming = message.isStreaming === true
 
+    // Centralized check: tableData is non-empty (array with items or object with keys)
+    const hasTableData = Array.isArray(tableData) ? tableData.length > 0 : !!tableData && Object.keys(tableData).length > 0
+
     // Automatically show related data when streaming completes and data is available
     useEffect(() => {
-      if (!isStreaming && tableData && tableData.length > 0) {
+      if (!isStreaming && hasTableData) {
         setShowRelatedData(true)
       }
-    }, [isStreaming, tableData])
+    }, [isStreaming, hasTableData])
 
     const relatedUIDs = useMemo(() => {
       if (!tableData) return [] as string[]
@@ -2620,8 +2643,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   )}
                 </div>
 
-                {/* Additional Data Sections - Hide during streaming */}
-                {!isStreaming && showRelatedData && (insights && insights.length > 0 || feedbackDetails.length > 0 || overallAnalysis.length > 0 || tableData) && (
+                {/* Additional Data Sections - Hide during streaming and when interrupted */}
+                {!isStreaming && !message.interrupted && showRelatedData && (insights && insights.length > 0 || feedbackDetails.length > 0 || overallAnalysis.length > 0 || tableData) && (
                   <div className="mt-2 space-y-4">
 
                     {/* Key Insights */}
@@ -2702,7 +2725,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     )}
 
                     {/* Table Data */}
-                    {tableData && (
+                    {tableData && (Array.isArray(tableData) ? tableData.length > 0 : Object.keys(tableData).length > 0) && (
                       <Collapsible defaultOpen={false}>
                         <CollapsibleTrigger className="flex items-center gap-2 border-rounded text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200 transition-colors py-2 group">
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">

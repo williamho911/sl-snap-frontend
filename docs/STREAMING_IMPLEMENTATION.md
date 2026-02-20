@@ -245,6 +245,72 @@ The key breakthrough was ensuring streaming messages bypass the typing animation
 - **onAnswerChunk**: Real-time content accumulation with immediate UI updates  
 - **onAnswerComplete**: Finalizes message and shows additional data sections
 
+## Cancellation / Interruption Behaviour
+
+### Overview
+
+When the user clicks the **stop** button during an ongoing streamed response the
+system preserves the partial text that has already been received and marks the
+message as interrupted. This replaces the previous behaviour where the streaming
+message was removed entirely and the UI showed "Query cancelled".
+
+### What happens on cancel (`stop()` in `chat-interface.tsx`)
+
+1. `cancelCurrentQuery()` — closes the SSE reader **and** fires
+   `POST /classifier/v1/ama/cancel/{query_id}` (fire-and-forget) so the backend
+   Celery workers can exit early.
+2. All mutation / streaming states are reset.
+3. The streaming assistant message is **converted** to a regular message
+   (`isStreaming → false`) with the `interrupted` flag set to `true`.
+4. Any `pendingRelatedData` that arrived before the cancellation is attached to
+   the converted message (`relatedData` + `messageType`).
+5. The last user message is marked `cancelled: true`.
+6. Remaining transient state (`streamingMessageId`, `pendingRelatedData`, etc.)
+   is cleared.
+
+### UI indicators
+
+| Location | Condition | Indicator |
+|----------|-----------|-----------|
+| User message bubble | `message.cancelled` | `AlertCircle` icon + "Response interrupted by user" (grey) |
+| Assistant message | `message.interrupted` | `AlertCircle` icon + "Cancelled by user" (orange) |
+
+### Hidden sections on interrupted messages
+
+When `message.interrupted === true` the following sections are hidden even if
+data is present, because the data may be incomplete:
+
+- Key Insights
+- Feedback Details
+- Overall Analysis
+- Related Data (table)
+
+### Related Data emptiness guard
+
+A centralised `hasTableData` flag ensures the Related Data collapsible is never
+rendered for empty arrays or objects:
+
+```typescript
+const hasTableData = Array.isArray(tableData)
+  ? tableData.length > 0
+  : !!tableData && Object.keys(tableData).length > 0
+```
+
+This is used consistently in the `showRelatedData` effect, the Additional Data
+Sections wrapper condition, and the individual Table Data collapsible.
+
+### Known limitation — persistence across refresh
+
+Currently the `interrupted` / `cancelled` flags are stored only in React state.
+They are **not** persisted to the backend database. Refreshing the page reloads
+messages from the classifier service, which does not contain these flags. A
+follow-up task is planned to:
+
+1. Add a `POST /classifier/v1/chats/{chat_id}/messages` endpoint in the
+   classifier to save the partial assistant message (with `interrupted: true` in
+   metadata).
+2. Restore the flag when loading chat history.
+
 ## Final Implementation Status
 
 ✅ **COMPLETED AND TESTED**: Real-time answer streaming is now working correctly.
