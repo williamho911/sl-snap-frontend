@@ -502,7 +502,7 @@ export const useStreamlitStyleStreaming = () => {
                       return // End streaming
 
                     case 'cancelled':
-                      // Query was cancelled by user
+                      // Response was interrupted by user
                       callbacks.onCancelled?.()
                       currentQueryIdRef.current = null
                       return // End streaming
