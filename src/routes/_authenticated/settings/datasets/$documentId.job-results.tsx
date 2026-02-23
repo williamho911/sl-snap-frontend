@@ -73,7 +73,11 @@ const getStatusVariant = (
 const formatDate = (dateString: string | undefined) => {
   if (!dateString) return 'N/A'
   try {
-    const date = new Date(dateString)
+    // DB stores timestamps in UTC without timezone info.
+    // Append 'Z' so the browser correctly converts to local time.
+    const hasTimezone = dateString.endsWith('Z') || /[+-]\d{2}(:\d{2})?$/.test(dateString)
+    const normalized = hasTimezone ? dateString : dateString + 'Z'
+    const date = new Date(normalized)
     return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`
   } catch {
     return 'Invalid date'
@@ -410,6 +414,13 @@ function RouteComponent() {
         </div>
       </div>
 
+      {/* Batch mode processing notice */}
+      {job?.is_batch_mode && isStillProcessing && (
+        <div className="bg-amber-50 border border-amber-200 px-4 py-3 rounded-md text-sm text-amber-800">
+          This dataset is being processed using the Batch API. It is expected to complete within 24 hours from the time processing started.
+        </div>
+      )}
+
       {/* Job Status */}
       <div className="bg-white border border-gray-200 p-6">
         <div className="flex items-center space-x-2 mb-6">
@@ -474,6 +485,22 @@ function RouteComponent() {
               {classifier?.datasetIdentifier || 'N/A'}
             </p>
           </div>
+          <div>
+            <label className="text-sm font-medium text-gray-700">
+              Processing Mode
+            </label>
+            <p className="text-sm font-semibold text-gray-900 mt-1">
+              {job?.is_batch_mode ? 'Batch API' : job?.is_batch_mode === false ? 'Real-time' : 'N/A'}
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-700">
+              Submitted At
+            </label>
+            <p className="text-sm font-semibold text-gray-900 mt-1">
+              {classifier?.createdAt ? formatDate(classifier.createdAt) : 'N/A'}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -504,7 +531,7 @@ function RouteComponent() {
                   Rows Classified
                 </label>
                 <p className="text-lg font-semibold text-gray-900 mt-1">
-                  {job.results?.total_rows_classified || 'N/A'}
+                  {job.results?.total_rows_classified ?? job.results?.total_processed_rows ?? job.results?.total_rows ?? 'N/A'}
                 </p>
               </div>
               <div>
@@ -512,7 +539,7 @@ function RouteComponent() {
                   Batches Processed
                 </label>
                 <p className="text-lg font-semibold text-gray-900 mt-1">
-                  {job.results?.total_batches_processed || 'N/A'}
+                  {job.results?.total_batches_processed ?? job.results?.batches_processed ?? 'N/A'}
                 </p>
               </div>
               <div>
