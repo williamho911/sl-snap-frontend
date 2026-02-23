@@ -1,5 +1,6 @@
 import { StrictMode, useEffect } from 'react'
 import ReactDOM from 'react-dom/client'
+
 import { AxiosError } from 'axios'
 import {
   QueryCache,
@@ -7,16 +8,27 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
+import posthog from 'posthog-js'
+import { PostHogProvider } from '@posthog/react'
+
 import { UploadRecoveryService } from '@/services/upload-recovery'
 import { handleServerError } from '@/utils/handle-server-error'
 import { toast } from '@/hooks/use-toast'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
-import { ThemeProvider } from './context/theme-context'
 import { TenantValidator } from '@/components/tenant'
-import './index.css'
-// Generated Routes
+import { ThemeProvider } from './context/theme-context'
 import { routeTree } from './routeTree.gen'
 
+import './index.css'
+
+// PostHog analytics
+posthog.init(import.meta.env.VITE_PUBLIC_POSTHOG_KEY, {
+  api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
+  defaults: '2026-01-30',
+  autocapture: true,
+})
+
+// Query client
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -35,7 +47,7 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: false, // Disable window focus refetching to prevent chart resets
       refetchOnMount: false, // Prevent refetch on component mount
       staleTime: 5 * 60 * 1000, // 5 minutes - increased from 10s to prevent frequent refreshes
-      cacheTime: 10 * 60 * 1000, // 10 minutes - how long to keep unused data in cache
+      gcTime: 10 * 60 * 1000, // 10 minutes - how long to keep unused data in cache
     },
     mutations: {
       onError: (error) => {
@@ -79,7 +91,7 @@ const queryClient = new QueryClient({
   }),
 })
 
-// Create a new router instance
+// Router
 const router = createRouter({
   routeTree,
   context: { queryClient },
@@ -87,23 +99,22 @@ const router = createRouter({
   defaultPreloadStaleTime: 30_000,
 })
 
-// Register the router instance for type safety
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
   }
 }
 
+// App
 function App() {
   useEffect(() => {
-    // Initialize upload recovery service
     UploadRecoveryService.initialize()
   }, [])
 
   return <RouterProvider router={router} />
 }
 
-// Render the app
+// Render
 const rootElement = document.getElementById('root')!
 if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement)
@@ -113,7 +124,9 @@ if (!rootElement.innerHTML) {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme='light' storageKey='ui-theme'>
             <TenantValidator>
-              <App />
+              <PostHogProvider client={posthog}>
+                <App />
+              </PostHogProvider>
             </TenantValidator>
           </ThemeProvider>
         </QueryClientProvider>

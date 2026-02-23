@@ -544,7 +544,7 @@ export function ChatInterface({
     appliedFilters.selectedDatasets.length > 0 ? appliedFilters.selectedDatasets : undefined,
     {
       staleTime: 5 * 60 * 1000, // 5 minutes - refetch if data is stale
-      cacheTime: 60 * 60 * 1000, // 1 hour - keep filter options cached longer
+      gcTime: 60 * 60 * 1000, // 1 hour - keep filter options cached longer
       refetchOnWindowFocus: false, // Don't refetch when returning to tab
       refetchOnMount: 'always', // Always refetch on component mount
       retry: 1, // Minimal retries for filter loading
@@ -672,7 +672,7 @@ export function ChatInterface({
   const { data: chartsData, isLoading: chartsLoading, error: chartsError } = useDatasetChartsQuery(chartFilters, {
     enabled: shouldFetchCharts && allFiltersReady,
     staleTime: 5 * 60 * 1000, // 5 minutes - refetch if data is stale
-    cacheTime: 30 * 60 * 1000, // 30 minutes - keep chart data in cache longer
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep chart data in cache longer
     refetchOnWindowFocus: false, // Don't refetch when returning to tab
     refetchOnMount: 'always', // Always refetch on component mount
     retry: 2, // Reduce retry attempts to avoid delays
