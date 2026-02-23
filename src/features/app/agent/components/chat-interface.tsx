@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
-import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, AlertCircle } from 'lucide-react'
+import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, Plus, BarChart3, X, AlertCircle } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Sheet,
   SheetContent,
@@ -16,7 +17,7 @@ import { useChatMutation, useEnhancedChatMutation, useThinkingMutation, useDatas
 import { useChatDetailQuery } from '@/api/chat'
 import { useTenantQuota, useDecrementQuota } from '@/api/tenant'
 import { useStore } from '@/store'
-import { AmaMessage, AmaModelProvider, AmaResponseFormat } from '@/api/agent/ama.types'
+import { AmaMessage, AmaModelProvider, AmaResponseFormat, type AnalyticsChartItem } from '@/api/agent/ama.types'
 import { useStreamingChat } from '@/api/agent/ama.streaming'
 import { amaApiService } from '@/api/agent/ama.service'
 import { ChatSettings } from './chat-settings'
@@ -26,6 +27,7 @@ import { DataTable } from './data-table'
 import { DatasetCharts } from '@/components/charts/dataset-charts'
 import { setGlobalStreamingState } from '@/components/ui/related-data-display'
 import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
+import { AnalyticsInlineCharts } from '@/components/charts/analytics-inline-charts'
 import DateRangePicker, { type DateRange } from '@/components/ui/date-range-picker'
 import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
@@ -105,11 +107,14 @@ export function ChatInterface({
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false)
   const modelDropdownRef = useRef<HTMLDivElement>(null)
 
-  // Close model dropdown when clicking outside
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (modelDropdownRef.current && !modelDropdownRef.current.contains(event.target as Node)) {
         setIsModelDropdownOpen(false)
+      }
+      if (toolDropdownRef.current && !toolDropdownRef.current.contains(event.target as Node)) {
+        setIsToolDropdownOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -131,6 +136,9 @@ export function ChatInterface({
     setAnswerComplete(false)
     setRawDataComplete(false)
     setAnswerCompleteData(null)
+    // Reset per-chat — user re-enables charts for each new conversation
+    setChartsEnabled(false)
+    setStreamingCharts([])
   }, [])
 
   // Track previous chatId to detect changes (not initial mount)
@@ -181,7 +189,7 @@ export function ChatInterface({
 
   // Filter state - applied vs draft (draft changes require explicit apply)
   const getInitialFilters = useCallback(() => ({
-    selectedDataset: '2025-05-07 Data',
+    selectedDataset: '',
     selectedSentiments: ['Positive', 'Neutral', 'Negative'],
     selectedCategories: [],
     selectedProducts: [],
@@ -325,6 +333,12 @@ export function ChatInterface({
   // State for temporarily storing related data until assistant message is created
   const [pendingRelatedData, setPendingRelatedData] = useState<any[]>([])
 
+  // Analytics tool mode and chart streaming state
+  const [chartsEnabled, setChartsEnabled] = useState(false)
+  const [isToolDropdownOpen, setIsToolDropdownOpen] = useState(false)
+  const toolDropdownRef = useRef<HTMLDivElement>(null)
+  const [streamingCharts, setStreamingCharts] = useState<AnalyticsChartItem[]>([])
+
   // State to track streaming completion events
   const [answerComplete, setAnswerComplete] = useState(false)
   const [rawDataComplete, setRawDataComplete] = useState(false)
@@ -389,6 +403,7 @@ export function ChatInterface({
               text: msg.content
             }],
             relatedData: finalDataToUse,
+            analyticsCharts: streamingCharts.length > 0 ? streamingCharts : undefined,
             messageType: finalDataToUse.length > 0 ? 'final_answer_with_related_data' : 'final_answer'
           } as Message & { relatedData?: any; messageType?: string }
         }
@@ -414,6 +429,7 @@ export function ChatInterface({
     setRawDataComplete(false)
     setAnswerCompleteData(null)
     setPendingRelatedData([])
+    setStreamingCharts([])
     setIsStreamingAnswer(false)
     setStreamingAnswerContent('')
     setGlobalStreamingState(true)
@@ -427,7 +443,7 @@ export function ChatInterface({
     }, 1000)
 
     scrollToBottom()
-  }, [answerComplete, rawDataComplete, answerCompleteData, pendingRelatedData, decrementQuotaMutation, tenant])
+  }, [answerComplete, rawDataComplete, answerCompleteData, pendingRelatedData, streamingCharts, decrementQuotaMutation, tenant])
 
   // Effect to trigger finalization when both events are complete or timeout
   useEffect(() => {
@@ -1080,16 +1096,24 @@ export function ChatInterface({
         filters.datasets = selectedDatasets
       }
 
+      // Include tool mode in filters so backend can route accordingly
+      if (chartsEnabled) {
+        filters.toolMode = 'analytics'
+      }
+
       const filterContext = {
         ...context,
         filters
       }
 
+      // Clear streaming charts for new request
+      setStreamingCharts([])
+
       // Check if we should use Streamlit-style API
       if (useStreamlitStyleAPI) {
         setIsSeparateApisProcessing(true)
         setIsRealTimeThinkingOpen(true)
-        setStreamingThinkingContent('Starting analysis...')
+        setStreamingThinkingContent('Thinking...')
 
         try {
           const streamlitRequest = {
@@ -1123,7 +1147,7 @@ export function ChatInterface({
           // Use streaming version with progress callbacks
           const cleanup = startStreaming(streamlitRequest, {
             onThinkingStart: (message) => {
-              setStreamingThinkingContent(message || 'Starting analysis...')
+              setStreamingThinkingContent(message || 'Thinking...')
             },
             onThinkingUpdate: (message) => {
               // Check for API errors in thinking updates too
@@ -1464,6 +1488,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 const tableData = processedData.map((item: any, index: number) => ({
                   answer: item.answer || 'Analysis result',
                   UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
+                  datasets: Array.isArray(item.datasets) ? item.datasets : [],
                   chunk_index: index
                 }))
                   .filter((item: any) => item.UIDs.length > 0)
@@ -1473,6 +1498,9 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
 
               // Set the raw data completion flag
               setRawDataComplete(true)
+            },
+            onChartData: (charts) => {
+              setStreamingCharts(charts)
             },
             onError: (error) => {
               console.error('❌ Streamlit-style API error:', error)
@@ -2555,7 +2583,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
       setIsDownloadingRelatedData(true)
 
       try {
-        const datasetName = selectedDataset || '2025-05-07 Data'
+        const datasetName = selectedDataset || ''
         const response = await amaApiService.lookupUIDs(relatedUIDs, datasetName)
 
         if (!response?.success || !response?.data || response.data.length === 0) {
@@ -2623,6 +2651,9 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         /* Show actual streaming content */
                         <>
                           <MarkdownRenderer>{mainContent.replace(/::/g, ':')}</MarkdownRenderer>
+                          {streamingCharts.length > 0 && !mainContent.includes('```chart') && (
+                            <AnalyticsInlineCharts charts={streamingCharts} />
+                          )}
                           {/* Streaming indicator */}
                           <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
                             <div className="flex space-x-1">
@@ -2639,6 +2670,9 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                     /* DISABLED: Always show direct content without typing animation */
                     <div onClick={() => setShowRelatedData(true)}>
                       <MarkdownRenderer>{mainContent.replace(/::/g, ':')}</MarkdownRenderer>
+                      {message.analyticsCharts && message.analyticsCharts.length > 0 && !mainContent.includes('```chart') && (
+                        <AnalyticsInlineCharts charts={message.analyticsCharts} />
+                      )}
                     </div>
                   )}
                 </div>
@@ -3253,7 +3287,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                                     <strong>
                                       {useStreamlitStyleAPI && streamingThinkingContent
                                         ? streamingThinkingContent
-                                        : currentThinkingTitle || 'thinking...'
+                                        : currentThinkingTitle || 'Thinking...'
                                       }
                                     </strong>
                                   </span>
@@ -3386,8 +3420,64 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                       />
 
                       {/* Bottom toolbar row */}
-                      <div className="flex items-center gap-2 px-3 pb-1.5">
-                        {/* Model Selector Dropdown */}
+                      <div className="flex items-center justify-between px-3 pb-3">
+                        {/* Left side: Tool Selector */}
+                        <div className="flex items-center gap-1.5">
+                          <div className="relative" ref={toolDropdownRef}>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
+                                    disabled={isProcessing}
+                                    aria-label="Add tools"
+                                    className="flex items-center justify-center w-7 h-7 text-gray-500 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                  </button>
+                                </TooltipTrigger>
+                                <TooltipContent>Add tools</TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+
+                            {isToolDropdownOpen && (
+                              <div className="absolute left-0 bottom-full mb-1 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setChartsEnabled(!chartsEnabled)
+                                    setIsToolDropdownOpen(false)
+                                  }}
+                                  className={`w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-gray-50 transition-colors ${
+                                    chartsEnabled ? 'text-primary' : 'text-gray-700'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5">
+                                    <BarChart3 className="h-4 w-4" />
+                                    <span>Charts</span>
+                                  </div>
+                                  {chartsEnabled && <Check className="h-4 w-4 flex-shrink-0" />}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          {chartsEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => setChartsEnabled(false)}
+                              aria-label="Disable charts"
+                              className="group inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full transition-colors hover:bg-primary/15"
+                            >
+                              <BarChart3 className="h-3.5 w-3.5 shrink-0 group-hover:hidden" />
+                              <X className="h-3.5 w-3.5 shrink-0 hidden group-hover:block" />
+                              <span className="whitespace-nowrap">Charts</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Right side: Model Selector Dropdown */}
                         <div className="relative" ref={modelDropdownRef}>
                           <button
                             type="button"

@@ -134,7 +134,7 @@ export const useUIDLookupQuery = (uids: string[], dataset: string, options?: any
   return useQuery({
     queryKey: ['uid-lookup', uids, dataset],
     queryFn: () => amaApiService.lookupUIDs(uids, dataset),
-    enabled: uids.length > 0,
+    enabled: uids.length > 0 && dataset.trim().length > 0,
     staleTime: 2 * 60 * 1000, // 2 minutes
     retry: 1,
     ...options,
@@ -204,6 +204,7 @@ export interface StreamlitStyleStreamingCallbacks {
   onAnswerChunk?: (content: string) => void
   onAnswerComplete?: (data: any) => void
   onRawDataComplete?: (rawData: any) => void  // New callback for raw table data
+  onChartData?: (charts: any[]) => void  // Called when analytics chart data arrives
   onCancelled?: () => void  // Called when query is cancelled
   onError?: (error: Error) => void
   onChatCreated?: (chatId: string) => void  // Called when a new chat is created
@@ -435,20 +436,40 @@ export const useStreamlitStyleStreaming = () => {
                           const processedData = rawDataItems.map((item: any, index: number) => ({
                             answer: item.answer || 'Analysis result',
                             UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
+                            datasets: Array.isArray(item.datasets) ? item.datasets : [],
                             chunk_index: item.chunk_index ?? index,
                             record_count: item.record_count || item.UIDs?.length || 0
                           }))
                             .filter((item: any) => item.UIDs.length > 0)
 
-                          if (processedData.length > 0) {
-                            callbacks.onRawDataComplete?.({
-                              data: processedData,
-                              total_records: processedData.reduce((sum, item) => sum + (item.record_count || 0), 0),
-                              total_chunks: processedData.length
-                            })
-                          }
+                          callbacks.onRawDataComplete?.({
+                            data: processedData,
+                            total_records: processedData.reduce((sum, item) => sum + (item.record_count || 0), 0),
+                            total_chunks: processedData.length
+                          })
                         } catch (e) {
                           console.error('❌ Failed to parse raw_data_complete:', e)
+                          // Still signal completion even on parse error
+                          callbacks.onRawDataComplete?.({ data: [], total_records: 0, total_chunks: 0 })
+                        }
+                      } else {
+                        // Empty content — still signal raw data is done
+                        callbacks.onRawDataComplete?.({ data: [], total_records: 0, total_chunks: 0 })
+                      }
+                      break
+
+                    case 'chart_data':
+                      if (isCancelled()) break
+                      if (eventData.content) {
+                        try {
+                          const charts = typeof eventData.content === 'string'
+                            ? JSON.parse(eventData.content)
+                            : eventData.content
+                          if (Array.isArray(charts)) {
+                            callbacks.onChartData?.(charts)
+                          }
+                        } catch (e) {
+                          console.error('Failed to parse chart_data:', e)
                         }
                       }
                       break
