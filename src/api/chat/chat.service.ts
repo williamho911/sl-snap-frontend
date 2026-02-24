@@ -115,6 +115,19 @@ class ChatApiService {
       userId
     )
   }
+
+  /**
+   * Archive (soft delete) all chats for a user
+   */
+  async archiveAllChats(
+    userId: string
+  ): Promise<ChatActionResponse> {
+    return this.fetchWithAuth<ChatActionResponse>(
+      `${this.baseUrl}`,
+      { method: 'DELETE' },
+      userId
+    )
+  }
 }
 
 export const chatApiService = new ChatApiService()
