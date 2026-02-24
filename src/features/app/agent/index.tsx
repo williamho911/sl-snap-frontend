@@ -40,6 +40,13 @@ export default function AMA({ initialChatId = null }: AMAProps) {
     navigate({ to: '/agent' })
   }, [navigate])
 
+  // Clear active chat when all chats are deleted (fired from NavUser)
+  useEffect(() => {
+    const onAllChatsDeleted = () => handleNewChat()
+    window.addEventListener('chats-deleted-all', onAllChatsDeleted)
+    return () => window.removeEventListener('chats-deleted-all', onAllChatsDeleted)
+  }, [handleNewChat])
+
   // Handle selecting a chat from sidebar
   const handleSelectChat = useCallback((chatId: string) => {
     setActiveChatId(chatId)
