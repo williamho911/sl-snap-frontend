@@ -2,7 +2,8 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { classifierApiURL } from '@/utils/env'
 import { documentService } from '@/api/dataset'
 import {
   useCreateDocumentClassifierMutation,
@@ -33,6 +34,7 @@ import {
   Info,
   Search,
   Trash2,
+  Loader2,
 } from 'lucide-react'
 import {
   useClassifierTemplatesQuery,
@@ -144,6 +146,9 @@ function RouteComponent() {
   )
   const [templateSearchQuery, setTemplateSearchQuery] = useState('')
 
+  const [isCheckingName, setIsCheckingName] = useState(false)
+  const [isNameTaken, setIsNameTaken] = useState(false)
+
   const form = useForm<ClassifierFormData>({
     resolver: zodResolver(classifierFormSchema),
     mode: 'onChange',
@@ -154,6 +159,37 @@ function RouteComponent() {
       products: [],
     },
   })
+
+  const datasetIdentifier = form.watch('datasetIdentifier')
+
+  useEffect(() => {
+    if (!datasetIdentifier || !/^[a-zA-Z0-9 _\-\.]+$/.test(datasetIdentifier)) {
+      setIsNameTaken(false)
+      return
+    }
+
+    setIsCheckingName(true)
+    setIsNameTaken(false)
+    const timer = setTimeout(async () => {
+      try {
+        const url = classifierApiURL(
+          `/classifier/v1/datasets/check-name?name=${encodeURIComponent(datasetIdentifier)}`,
+        )
+        const response = await fetch(url.toString())
+        const data = await response.json()
+        setIsNameTaken(data.exists)
+      } catch {
+        // Silent fail — don't block submission on network error
+      } finally {
+        setIsCheckingName(false)
+      }
+    }, 500)
+
+    return () => {
+      clearTimeout(timer)
+      setIsCheckingName(false)
+    }
+  }, [datasetIdentifier])
 
   const createClassifierMutation = useCreateDocumentClassifierMutation({
     onSuccess: (result: any) => {
@@ -745,9 +781,24 @@ function RouteComponent() {
                     Dataset Identifier <span className="text-red-500">*</span>
                   </FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter dataset identifier" {...field} />
+                    <div className="relative">
+                      <Input placeholder="Enter dataset identifier" {...field} />
+                      {isCheckingName && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                        </div>
+                      )}
+                    </div>
                   </FormControl>
+                  <FormDescription>
+                    Must be unique. This name identifies the dataset in the system.
+                  </FormDescription>
                   <FormMessage />
+                  {isNameTaken && (
+                    <p className="text-sm font-medium text-destructive">
+                      This dataset name already exists. Please choose a unique name.
+                    </p>
+                  )}
                 </FormItem>
               )}
             />
@@ -790,7 +841,10 @@ function RouteComponent() {
               <Button
                 type="submit"
                 disabled={
-                  createClassifierMutation.isPending || !form.formState.isValid
+                  createClassifierMutation.isPending ||
+                  !form.formState.isValid ||
+                  isCheckingName ||
+                  isNameTaken
                 }
               >
                 {createClassifierMutation.isPending
