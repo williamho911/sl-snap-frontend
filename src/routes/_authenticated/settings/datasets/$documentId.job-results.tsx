@@ -34,6 +34,18 @@ import {
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 
+const FIELD_DISPLAY_LABELS: Record<string, string> = {
+  uid: 'UID',
+  original_post_title: 'Comment Title',
+  comment_message: 'Comment Message',
+  comment_date: 'Comment Date',
+  brand_name: 'Brand Name(s)',
+  commenter_name: 'Commenter Name',
+  comment_id: 'Comment ID',
+  country: 'Country',
+  original_sentiment: 'Original Sentiment',
+}
+
 const getStatusIcon = (status: string) => {
   switch (status?.toLowerCase()) {
     case 'completed':
@@ -568,6 +580,27 @@ function RouteComponent() {
                       </div>
                     ),
                   )}
+                </div>
+              </div>
+            )}
+
+            {data.documentDetail.columnMapping && Object.keys(data.documentDetail.columnMapping).length > 0 && (
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-3 block">
+                  Column Mappings Used
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {Object.entries(data.documentDetail.columnMapping).map(([field, source]) => (
+                    <div key={field} className="flex items-center gap-2 px-3 py-2 bg-gray-50 border border-gray-200 rounded text-sm">
+                      <span className="font-medium text-gray-700 shrink-0">
+                        {FIELD_DISPLAY_LABELS[field] ?? field}
+                      </span>
+                      <span className="text-gray-400">→</span>
+                      <span className="text-gray-900 truncate" title={source ?? ''}>
+                        {source ?? <span className="italic text-gray-400">unmapped</span>}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

@@ -48,6 +48,18 @@ const getFileExtensionFromMimeType = (mimeType: string): string => {
   return mimeToExtension[mimeType] || mimeType.split('/')[1] || mimeType
 }
 
+const FIELD_DISPLAY_LABELS: Record<string, string> = {
+  uid: 'UID',
+  original_post_title: 'Comment Title',
+  comment_message: 'Comment Message',
+  comment_date: 'Comment Date',
+  brand_name: 'Brand Name(s)',
+  commenter_name: 'Commenter Name',
+  comment_id: 'Comment ID',
+  country: 'Country',
+  original_sentiment: 'Original Sentiment',
+}
+
 export const Route = createFileRoute(
   '/_authenticated/settings/datasets/$documentId/map-columns',
 )({
@@ -452,7 +464,9 @@ function FieldMappingRow({
     <div className="flex items-center gap-3 py-2 px-3 rounded-md hover:bg-gray-50 transition-colors">
       {/* Field name */}
       <div className="flex-1 min-w-0">
-        <span className="text-sm text-gray-700">{field.name}</span>
+        <span className="text-sm text-gray-700">
+          {FIELD_DISPLAY_LABELS[field.name] ?? field.name}
+        </span>
         {required && <span className="text-red-500 text-xs ml-1">*</span>}
       </div>
 

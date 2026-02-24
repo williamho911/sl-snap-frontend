@@ -10,5 +10,6 @@ export const documentListSchema = z.object({
   documentFieldId: z.string(),
   status: z.string().optional(),
   createdAt: z.string().optional(),
+  columnMapping: z.record(z.string(), z.string().nullable()).optional(),
 })
 export type TDocumentListSchema = z.infer<typeof documentListSchema>
