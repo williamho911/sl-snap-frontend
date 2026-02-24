@@ -97,9 +97,20 @@ export function useUpdateChatTitleMutation() {
       if (!userId) throw new Error('User not authenticated')
       return chatApiService.updateChatTitle(userId, chatId, title)
     },
-    onSuccess: (_, { chatId }) => {
-      // Invalidate both the list and the specific chat
-      queryClient.invalidateQueries({ queryKey: [CHATS_QUERY_KEY] })
+    onSuccess: (_, { chatId, title }) => {
+      // Update the title in cache without refetching (preserves list order)
+      queryClient.setQueriesData<ChatsListResponse>(
+        { queryKey: [CHATS_QUERY_KEY] },
+        (old) => {
+          if (!old) return old
+          return {
+            ...old,
+            chats: old.chats.map((chat) =>
+              chat.id === chatId ? { ...chat, title } : chat
+            ),
+          }
+        }
+      )
       queryClient.invalidateQueries({ queryKey: [CHAT_DETAIL_QUERY_KEY, chatId] })
     },
   })
@@ -123,6 +134,26 @@ export function useArchiveChatMutation() {
       queryClient.invalidateQueries({ queryKey: [CHATS_QUERY_KEY] })
       // Remove the specific chat from cache
       queryClient.removeQueries({ queryKey: [CHAT_DETAIL_QUERY_KEY, chatId] })
+    },
+  })
+}
+
+/**
+ * Hook to archive all chats for the current user
+ */
+export function useArchiveAllChatsMutation() {
+  const queryClient = useQueryClient()
+  const user = useStore((state) => state.user)
+  const userId = user?.id
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!userId) throw new Error('User not authenticated')
+      return chatApiService.archiveAllChats(userId)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [CHATS_QUERY_KEY] })
+      queryClient.removeQueries({ queryKey: [CHAT_DETAIL_QUERY_KEY] })
     },
   })
 }

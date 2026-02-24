@@ -3,27 +3,21 @@
  * Clean, professional glassmorphism design
  */
 
-import { useState } from 'react'
-import { formatDistanceToNow } from 'date-fns'
+import { useState, useRef, useEffect } from 'react'
 import {
   Plus,
   MessageSquare,
   PanelLeftClose,
   PanelLeft,
-  MoreHorizontal,
   Pencil,
   Trash2,
-  Loader2
+  Loader2,
+  Check,
+  X
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import {
   Dialog,
   DialogContent,
@@ -32,7 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { useChatsListQuery, useArchiveChatMutation, useUpdateChatTitleMutation } from '@/api/chat'
 import type { Chat } from '@/api/chat'
 
@@ -55,25 +48,46 @@ export function ChatSidebar({
   const archiveMutation = useArchiveChatMutation()
   const updateTitleMutation = useUpdateChatTitleMutation()
 
-  const [editingChat, setEditingChat] = useState<Chat | null>(null)
+  const [editingChatId, setEditingChatId] = useState<string | null>(null)
   const [newTitle, setNewTitle] = useState('')
   const [deletingChatId, setDeletingChatId] = useState<string | null>(null)
+  const editInputRef = useRef<HTMLInputElement>(null)
 
   const chats = chatsData?.chats || []
 
+  // Auto-focus the inline edit input when editing starts
+  useEffect(() => {
+    if (editingChatId && editInputRef.current) {
+      editInputRef.current.focus()
+      editInputRef.current.select()
+    }
+  }, [editingChatId])
+
   const handleEditTitle = (chat: Chat) => {
-    setEditingChat(chat)
+    setEditingChatId(chat.id)
     setNewTitle(chat.title)
   }
 
   const handleSaveTitle = async () => {
-    if (!editingChat || !newTitle.trim()) return
+    if (!editingChatId) return
+
+    const chat = chats.find((c) => c.id === editingChatId)
+    // If unchanged or empty, just close the editor
+    if (!newTitle.trim() || newTitle.trim() === chat?.title) {
+      handleCancelEdit()
+      return
+    }
 
     await updateTitleMutation.mutateAsync({
-      chatId: editingChat.id,
+      chatId: editingChatId,
       title: newTitle.trim()
     })
-    setEditingChat(null)
+    setEditingChatId(null)
+    setNewTitle('')
+  }
+
+  const handleCancelEdit = () => {
+    setEditingChatId(null)
     setNewTitle('')
   }
 
@@ -136,8 +150,8 @@ export function ChatSidebar({
           onClick={onNewChat}
           className="w-full h-10 rounded-lg border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors font-medium"
         >
-          New Chat
           <Plus className="h-4 w-4 mr-2" />
+          New Chat
         </Button>
       </div>
 
@@ -164,106 +178,93 @@ export function ChatSidebar({
               <div
                 key={chat.id}
                 className={cn(
-                  "group relative flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors",
+                  "group flex items-center px-3 py-2.5 rounded-lg cursor-pointer transition-colors",
                   activeChatId === chat.id
                     ? "bg-gray-100 dark:bg-gray-800"
                     : "hover:bg-gray-50 dark:hover:bg-gray-800/50"
                 )}
               >
-                {/* Chat icon */}
-                <div className="h-8 w-8 rounded-md bg-gray-100 dark:bg-gray-800 flex items-center justify-center flex-shrink-0">
-                  <MessageSquare className="h-4 w-4 text-gray-400" />
-                </div>
+                {editingChatId === chat.id ? (
+                  /* Inline edit mode */
+                  <>
+                    <input
+                      ref={editInputRef}
+                      value={newTitle}
+                      onChange={(e) => setNewTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSaveTitle()
+                        if (e.key === 'Escape') handleCancelEdit()
+                      }}
+                      onBlur={handleCancelEdit}
+                      className="flex-1 min-w-0 text-sm text-gray-700 dark:text-gray-200 bg-transparent outline-none border-b border-blue-400 py-0"
+                    />
+                    <div className="flex items-center flex-shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={handleSaveTitle}
+                        disabled={!newTitle.trim() || updateTitleMutation.isPending}
+                        className="h-7 w-7 rounded-md"
+                        title="Save"
+                      >
+                        {updateTitleMutation.isPending
+                          ? <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-400" />
+                          : <Check className="h-3.5 w-3.5 text-blue-500" />
+                        }
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={handleCancelEdit}
+                        className="h-7 w-7 rounded-md"
+                        title="Cancel"
+                      >
+                        <X className="h-3.5 w-3.5 text-gray-400" />
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  /* Normal display mode */
+                  <>
+                    <button
+                      onClick={() => onSelectChat(chat.id)}
+                      className="flex-1 min-w-0 text-left"
+                      title={chat.title}
+                    >
+                      <div className="truncate text-sm text-gray-700 dark:text-gray-200">
+                        {chat.title}
+                      </div>
+                    </button>
 
-                {/* Chat info */}
-                <button
-                  onClick={() => onSelectChat(chat.id)}
-                  className="flex-1 text-left min-w-0"
-                >
-                  <div className="truncate text-sm text-gray-700 dark:text-gray-200">
-                    {chat.title}
-                  </div>
-                </button>
-
-                {/* Actions dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={cn(
-                        "h-7 w-7 rounded-md transition-opacity flex-shrink-0",
-                        activeChatId === chat.id
-                          ? "opacity-100"
-                          : "opacity-0 group-hover:opacity-100"
-                      )}
-                    >
-                      <MoreHorizontal className="h-4 w-4 text-gray-400" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-36 rounded-lg">
-                    <DropdownMenuItem
-                      onClick={() => handleEditTitle(chat)}
-                      className="rounded-md cursor-pointer"
-                    >
-                      <Pencil className="h-4 w-4 mr-2 text-gray-400" />
-                      Rename
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => setDeletingChatId(chat.id)}
-                      className="rounded-md cursor-pointer text-red-600 focus:text-red-600"
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    <div className="flex items-center flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => { e.stopPropagation(); handleEditTitle(chat); }}
+                        className="h-7 w-7 rounded-md"
+                        title="Rename"
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-gray-400" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => { e.stopPropagation(); setDeletingChatId(chat.id); }}
+                        className="h-7 w-7 rounded-md hover:text-red-500"
+                        title="Delete"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-gray-400" />
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>
         )}
       </ScrollArea>
-
-      {/* Edit Title Dialog */}
-      <Dialog open={!!editingChat} onOpenChange={() => setEditingChat(null)}>
-        <DialogContent className="rounded-xl">
-          <DialogHeader>
-            <DialogTitle>Rename Chat</DialogTitle>
-            <DialogDescription>
-              Enter a new title for this conversation.
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="Chat title"
-            className="rounded-lg"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleSaveTitle()
-            }}
-          />
-          <DialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setEditingChat(null)}
-              className="rounded-lg"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSaveTitle}
-              disabled={!newTitle.trim() || updateTitleMutation.isPending}
-              className="rounded-lg"
-            >
-              {updateTitleMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                'Save'
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={!!deletingChatId} onOpenChange={() => setDeletingChatId(null)}>

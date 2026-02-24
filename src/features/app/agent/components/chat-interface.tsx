@@ -2,6 +2,7 @@ import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, Plus, BarChart3, X, AlertCircle } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import {
   Sheet,
   SheetContent,
@@ -105,21 +106,6 @@ export function ChatInterface({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false)
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false)
-  const modelDropdownRef = useRef<HTMLDivElement>(null)
-
-  // Close dropdowns when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (modelDropdownRef.current && !modelDropdownRef.current.contains(event.target as Node)) {
-        setIsModelDropdownOpen(false)
-      }
-      if (toolDropdownRef.current && !toolDropdownRef.current.contains(event.target as Node)) {
-        setIsToolDropdownOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
 
   // Clear chat function
   const clearChat = useCallback(() => {
@@ -336,7 +322,6 @@ export function ChatInterface({
   // Analytics tool mode and chart streaming state
   const [chartsEnabled, setChartsEnabled] = useState(false)
   const [isToolDropdownOpen, setIsToolDropdownOpen] = useState(false)
-  const toolDropdownRef = useRef<HTMLDivElement>(null)
   const [streamingCharts, setStreamingCharts] = useState<AnalyticsChartItem[]>([])
 
   // State to track streaming completion events
@@ -3423,45 +3408,44 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                       <div className="flex items-center justify-between px-3 pb-3">
                         {/* Left side: Tool Selector */}
                         <div className="flex items-center gap-1.5">
-                          <div className="relative" ref={toolDropdownRef}>
+                          <Popover open={isToolDropdownOpen} onOpenChange={setIsToolDropdownOpen}>
                             <TooltipProvider>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <button
-                                    type="button"
-                                    onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
-                                    disabled={isProcessing}
-                                    aria-label="Add tools"
-                                    className="flex items-center justify-center w-7 h-7 text-gray-500 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                  >
-                                    <Plus className="h-4 w-4" />
-                                  </button>
+                                  <PopoverTrigger asChild>
+                                    <button
+                                      type="button"
+                                      disabled={isProcessing}
+                                      aria-label="Add tools"
+                                      className="flex items-center justify-center w-7 h-7 text-gray-500 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                      <Plus className="h-4 w-4" />
+                                    </button>
+                                  </PopoverTrigger>
                                 </TooltipTrigger>
                                 <TooltipContent>Add tools</TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
 
-                            {isToolDropdownOpen && (
-                              <div className="absolute left-0 bottom-full mb-1 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setChartsEnabled(!chartsEnabled)
-                                    setIsToolDropdownOpen(false)
-                                  }}
-                                  className={`w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-gray-50 transition-colors ${
-                                    chartsEnabled ? 'text-primary' : 'text-gray-700'
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-2.5">
-                                    <BarChart3 className="h-4 w-4" />
-                                    <span>Charts</span>
-                                  </div>
-                                  {chartsEnabled && <Check className="h-4 w-4 flex-shrink-0" />}
-                                </button>
-                              </div>
-                            )}
-                          </div>
+                            <PopoverContent side="top" align="start" sideOffset={4} className="w-48 rounded-xl p-0 py-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChartsEnabled(!chartsEnabled)
+                                  setIsToolDropdownOpen(false)
+                                }}
+                                className={`w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-gray-50 transition-colors ${
+                                  chartsEnabled ? 'text-primary' : 'text-gray-700'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <BarChart3 className="h-4 w-4" />
+                                  <span>Charts</span>
+                                </div>
+                                {chartsEnabled && <Check className="h-4 w-4 flex-shrink-0" />}
+                              </button>
+                            </PopoverContent>
+                          </Popover>
 
                           {chartsEnabled && (
                             <button
@@ -3478,39 +3462,38 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         </div>
 
                         {/* Right side: Model Selector Dropdown */}
-                        <div className="relative" ref={modelDropdownRef}>
-                          <button
-                            type="button"
-                            onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
-                            disabled={isProcessing}
-                            className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            <span>{modelsData.data.find(m => m.value === draftSelectedModel)?.label || 'Select Model'}</span>
-                            <ChevronDown className={`h-3 w-3 transition-transform ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
-                          </button>
+                        <Popover open={isModelDropdownOpen} onOpenChange={setIsModelDropdownOpen}>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              disabled={isProcessing}
+                              className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <span>{modelsData.data.find(m => m.value === draftSelectedModel)?.label || 'Select Model'}</span>
+                              <ChevronDown className={`h-3 w-3 transition-transform ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
+                            </button>
+                          </PopoverTrigger>
 
                           {/* Dropdown Menu - opens upward */}
-                          {isModelDropdownOpen && (
-                            <div className="absolute left-0 bottom-full mb-1 w-56 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
-                              {modelsData.data.map((model) => (
-                                <button
-                                  key={model.value}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedModel(model.value as AmaModelProvider)
-                                    setIsModelDropdownOpen(false)
-                                  }}
-                                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors ${
-                                    draftSelectedModel === model.value ? 'text-primary bg-primary/5' : 'text-gray-700'
-                                  }`}
-                                >
-                                  <span>{model.label}</span>
-                                  {draftSelectedModel === model.value && <Check className="h-4 w-4" />}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                          <PopoverContent side="top" align="start" sideOffset={4} className="w-56 rounded-xl p-0 py-1">
+                            {modelsData.data.map((model) => (
+                              <button
+                                key={model.value}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedModel(model.value as AmaModelProvider)
+                                  setIsModelDropdownOpen(false)
+                                }}
+                                className={`w-full flex items-center justify-between px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors ${
+                                  draftSelectedModel === model.value ? 'text-primary bg-primary/5' : 'text-gray-700'
+                                }`}
+                              >
+                                <span>{model.label}</span>
+                                {draftSelectedModel === model.value && <Check className="h-4 w-4" />}
+                              </button>
+                            ))}
+                          </PopoverContent>
+                        </Popover>
 
                         {/* Dynamic Thinking Toggle Switch */}
 {/*                         <div className="flex items-center gap-1.5">
