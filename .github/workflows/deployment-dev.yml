@@ -37,6 +37,8 @@ jobs:
           NODE_ENV: production
           VITE_API_URL: https://api.cmrs.oozou.network/
           VITE_CLASSIFIER_API_URL: https://api.asksnap.ai/
+          VITE_PUBLIC_POSTHOG_KEY: phc_BL2u219QeetUG49dmRlao3FHTnqdbAzxCGzGtL7fOIr
+          VITE_PUBLIC_POSTHOG_HOST: https://eu.i.posthog.com
         run: yarn build
       - name: Deploy static site to S3 bucket
         run: aws s3 sync ./dist/ s3://cmrs-dev-th-app-frontend-website-bucket-140023376669-yfjhn6 --delete --region ap-southeast-7
