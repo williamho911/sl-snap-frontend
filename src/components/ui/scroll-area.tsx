@@ -19,6 +19,7 @@ const ScrollArea = React.forwardRef<
     <ScrollAreaPrimitive.Viewport
       className={cn(
         'h-full w-full rounded-[inherit]',
+        orientation !== 'horizontal' && '[&>div]:!block [&>div]:!min-w-0',
         orientation === 'horizontal' && '!overflow-x-auto'
       )}
     >
