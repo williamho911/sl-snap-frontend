@@ -10,62 +10,53 @@
 
 import { createFileRoute } from '@tanstack/react-router'
 
-// Import Routes
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedReplyRecommendationRouteImport } from './routes/_authenticated/reply-recommendation'
+import { Route as AuthenticatedAgentRouteImport } from './routes/_authenticated/agent'
+import { Route as authVerifyOtpRouteImport } from './routes/(auth)/verify-otp'
+import { Route as authVerifyEmailRouteImport } from './routes/(auth)/verify-email'
+import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
+import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
+import { Route as AuthenticatedTenantsIndexRouteImport } from './routes/_authenticated/tenants/index'
+import { Route as AuthenticatedSubscriptionsIndexRouteImport } from './routes/_authenticated/subscriptions/index'
+import { Route as AuthenticatedSubscriptionPlansIndexRouteImport } from './routes/_authenticated/subscription-plans/index'
+import { Route as AuthenticatedPromptBotIndexRouteImport } from './routes/_authenticated/prompt-bot/index'
+import { Route as AuthenticatedAgentChatIdRouteImport } from './routes/_authenticated/agent/$chatId'
+import { Route as AuthenticatedSettingsDatasetsIndexRouteImport } from './routes/_authenticated/settings/datasets/index'
+import { Route as AuthenticatedSettingsCustomFieldsIndexRouteImport } from './routes/_authenticated/settings/custom-fields/index'
+import { Route as AuthenticatedSettingsClassifiersIndexRouteImport } from './routes/_authenticated/settings/classifiers/index'
+import { Route as AuthenticatedSubscriptionsTenantIdHistoryRouteImport } from './routes/_authenticated/subscriptions/$tenantId.history'
+import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanCreateRouteImport } from './routes/_authenticated/subscription-plans/subscription-plan.create'
+import { Route as AuthenticatedSettingsClassifiersNewRouteImport } from './routes/_authenticated/settings/classifiers/new'
+import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRouteImport } from './routes/_authenticated/subscription-plans/subscription-plan.$planId.edit'
+import { Route as AuthenticatedSettingsDatasetsDocumentIdMappingsRouteImport } from './routes/_authenticated/settings/datasets/$documentId.mappings'
+import { Route as AuthenticatedSettingsDatasetsDocumentIdMapColumnsRouteImport } from './routes/_authenticated/settings/datasets/$documentId.map-columns'
+import { Route as AuthenticatedSettingsDatasetsDocumentIdJobResultsRouteImport } from './routes/_authenticated/settings/datasets/$documentId.job-results'
+import { Route as AuthenticatedSettingsDatasetsDocumentIdClassifyRouteImport } from './routes/_authenticated/settings/datasets/$documentId.classify'
+import { Route as AuthenticatedSettingsDatasetsDocumentFieldIdValuesRouteImport } from './routes/_authenticated/settings/datasets/$documentFieldId.values'
+import { Route as AuthenticatedSettingsClassifiersTemplateIdEditRouteImport } from './routes/_authenticated/settings/classifiers/$templateId.edit'
 
-import { Route as rootRoute } from './routes/__root'
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated/route'
-import { Route as AuthenticatedIndexImport } from './routes/_authenticated/index'
-import { Route as AuthenticatedReplyRecommendationImport } from './routes/_authenticated/reply-recommendation'
-import { Route as AuthenticatedAgentImport } from './routes/_authenticated/agent'
-import { Route as authVerifyOtpImport } from './routes/(auth)/verify-otp'
-import { Route as authVerifyEmailImport } from './routes/(auth)/verify-email'
-import { Route as authSignInImport } from './routes/(auth)/sign-in'
-import { Route as AuthenticatedUsersIndexImport } from './routes/_authenticated/users/index'
-import { Route as AuthenticatedTenantsIndexImport } from './routes/_authenticated/tenants/index'
-import { Route as AuthenticatedSubscriptionsIndexImport } from './routes/_authenticated/subscriptions/index'
-import { Route as AuthenticatedSubscriptionPlansIndexImport } from './routes/_authenticated/subscription-plans/index'
-import { Route as AuthenticatedPromptBotIndexImport } from './routes/_authenticated/prompt-bot/index'
-import { Route as AuthenticatedAgentChatIdImport } from './routes/_authenticated/agent/$chatId'
-import { Route as AuthenticatedSettingsDatasetsIndexImport } from './routes/_authenticated/settings/datasets/index'
-import { Route as AuthenticatedSettingsCustomFieldsIndexImport } from './routes/_authenticated/settings/custom-fields/index'
-import { Route as AuthenticatedSettingsClassifiersIndexImport } from './routes/_authenticated/settings/classifiers/index'
-import { Route as AuthenticatedSubscriptionsTenantIdHistoryImport } from './routes/_authenticated/subscriptions/$tenantId.history'
-import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport } from './routes/_authenticated/subscription-plans/subscription-plan.create'
-import { Route as AuthenticatedSettingsClassifiersNewImport } from './routes/_authenticated/settings/classifiers/new'
-import { Route as AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport } from './routes/_authenticated/subscription-plans/subscription-plan.$planId.edit'
-import { Route as AuthenticatedSettingsDatasetsDocumentIdMappingsImport } from './routes/_authenticated/settings/datasets/$documentId.mappings'
-import { Route as AuthenticatedSettingsDatasetsDocumentIdMapColumnsImport } from './routes/_authenticated/settings/datasets/$documentId.map-columns'
-import { Route as AuthenticatedSettingsDatasetsDocumentIdJobResultsImport } from './routes/_authenticated/settings/datasets/$documentId.job-results'
-import { Route as AuthenticatedSettingsDatasetsDocumentIdClassifyImport } from './routes/_authenticated/settings/datasets/$documentId.classify'
-import { Route as AuthenticatedSettingsDatasetsDocumentFieldIdValuesImport } from './routes/_authenticated/settings/datasets/$documentFieldId.values'
-import { Route as AuthenticatedSettingsClassifiersTemplateIdEditImport } from './routes/_authenticated/settings/classifiers/$templateId.edit'
-
-// Create Virtual Routes
-
-const AuthenticatedTenantSettingsRouteLazyImport = createFileRoute(
+const AuthenticatedTenantSettingsRouteLazyRouteImport = createFileRoute(
   '/_authenticated/tenant-settings',
 )()
-const AuthenticatedTenantSettingsLlmModelsIndexLazyImport = createFileRoute(
-  '/_authenticated/tenant-settings/llm-models/',
-)()
-const AuthenticatedTenantSettingsClassificationSchemasIndexLazyImport =
+const AuthenticatedTenantSettingsLlmModelsIndexLazyRouteImport =
+  createFileRoute('/_authenticated/tenant-settings/llm-models/')()
+const AuthenticatedTenantSettingsClassificationSchemasIndexLazyRouteImport =
   createFileRoute('/_authenticated/tenant-settings/classification-schemas/')()
 
-// Create/Update Routes
-
-const AuthenticatedRouteRoute = AuthenticatedRouteImport.update({
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-const AuthenticatedIndexRoute = AuthenticatedIndexImport.update({
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-
 const AuthenticatedTenantSettingsRouteLazyRoute =
-  AuthenticatedTenantSettingsRouteLazyImport.update({
+  AuthenticatedTenantSettingsRouteLazyRouteImport.update({
     id: '/tenant-settings',
     path: '/tenant-settings',
     getParentRoute: () => AuthenticatedRouteRoute,
@@ -74,401 +65,566 @@ const AuthenticatedTenantSettingsRouteLazyRoute =
       (d) => d.Route,
     ),
   )
-
 const AuthenticatedReplyRecommendationRoute =
-  AuthenticatedReplyRecommendationImport.update({
+  AuthenticatedReplyRecommendationRouteImport.update({
     id: '/reply-recommendation',
     path: '/reply-recommendation',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
-const AuthenticatedAgentRoute = AuthenticatedAgentImport.update({
+const AuthenticatedAgentRoute = AuthenticatedAgentRouteImport.update({
   id: '/agent',
   path: '/agent',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-
-const authVerifyOtpRoute = authVerifyOtpImport.update({
+const authVerifyOtpRoute = authVerifyOtpRouteImport.update({
   id: '/(auth)/verify-otp',
   path: '/verify-otp',
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-const authVerifyEmailRoute = authVerifyEmailImport.update({
+const authVerifyEmailRoute = authVerifyEmailRouteImport.update({
   id: '/(auth)/verify-email',
   path: '/verify-email',
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-const authSignInRoute = authSignInImport.update({
+const authSignInRoute = authSignInRouteImport.update({
   id: '/(auth)/sign-in',
   path: '/sign-in',
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexImport.update({
+const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-
-const AuthenticatedTenantsIndexRoute = AuthenticatedTenantsIndexImport.update({
-  id: '/tenants/',
-  path: '/tenants/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-
+const AuthenticatedTenantsIndexRoute =
+  AuthenticatedTenantsIndexRouteImport.update({
+    id: '/tenants/',
+    path: '/tenants/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSubscriptionsIndexRoute =
-  AuthenticatedSubscriptionsIndexImport.update({
+  AuthenticatedSubscriptionsIndexRouteImport.update({
     id: '/subscriptions/',
     path: '/subscriptions/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSubscriptionPlansIndexRoute =
-  AuthenticatedSubscriptionPlansIndexImport.update({
+  AuthenticatedSubscriptionPlansIndexRouteImport.update({
     id: '/subscription-plans/',
     path: '/subscription-plans/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedPromptBotIndexRoute =
-  AuthenticatedPromptBotIndexImport.update({
+  AuthenticatedPromptBotIndexRouteImport.update({
     id: '/prompt-bot/',
     path: '/prompt-bot/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
-const AuthenticatedAgentChatIdRoute = AuthenticatedAgentChatIdImport.update({
-  id: '/$chatId',
-  path: '/$chatId',
-  getParentRoute: () => AuthenticatedAgentRoute,
-} as any)
-
+const AuthenticatedAgentChatIdRoute =
+  AuthenticatedAgentChatIdRouteImport.update({
+    id: '/$chatId',
+    path: '/$chatId',
+    getParentRoute: () => AuthenticatedAgentRoute,
+  } as any)
 const AuthenticatedTenantSettingsLlmModelsIndexLazyRoute =
-  AuthenticatedTenantSettingsLlmModelsIndexLazyImport.update({
+  AuthenticatedTenantSettingsLlmModelsIndexLazyRouteImport.update({
     id: '/llm-models/',
     path: '/llm-models/',
     getParentRoute: () => AuthenticatedTenantSettingsRouteLazyRoute,
   } as any).lazy(() =>
-    import(
-      './routes/_authenticated/tenant-settings/llm-models/index.lazy'
-    ).then((d) => d.Route),
+    import('./routes/_authenticated/tenant-settings/llm-models/index.lazy').then(
+      (d) => d.Route,
+    ),
   )
-
 const AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute =
-  AuthenticatedTenantSettingsClassificationSchemasIndexLazyImport.update({
+  AuthenticatedTenantSettingsClassificationSchemasIndexLazyRouteImport.update({
     id: '/classification-schemas/',
     path: '/classification-schemas/',
     getParentRoute: () => AuthenticatedTenantSettingsRouteLazyRoute,
   } as any).lazy(() =>
-    import(
-      './routes/_authenticated/tenant-settings/classification-schemas/index.lazy'
-    ).then((d) => d.Route),
+    import('./routes/_authenticated/tenant-settings/classification-schemas/index.lazy').then(
+      (d) => d.Route,
+    ),
   )
-
 const AuthenticatedSettingsDatasetsIndexRoute =
-  AuthenticatedSettingsDatasetsIndexImport.update({
+  AuthenticatedSettingsDatasetsIndexRouteImport.update({
     id: '/settings/datasets/',
     path: '/settings/datasets/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsCustomFieldsIndexRoute =
-  AuthenticatedSettingsCustomFieldsIndexImport.update({
+  AuthenticatedSettingsCustomFieldsIndexRouteImport.update({
     id: '/settings/custom-fields/',
     path: '/settings/custom-fields/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsClassifiersIndexRoute =
-  AuthenticatedSettingsClassifiersIndexImport.update({
+  AuthenticatedSettingsClassifiersIndexRouteImport.update({
     id: '/settings/classifiers/',
     path: '/settings/classifiers/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSubscriptionsTenantIdHistoryRoute =
-  AuthenticatedSubscriptionsTenantIdHistoryImport.update({
+  AuthenticatedSubscriptionsTenantIdHistoryRouteImport.update({
     id: '/subscriptions/$tenantId/history',
     path: '/subscriptions/$tenantId/history',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute =
-  AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport.update({
+  AuthenticatedSubscriptionPlansSubscriptionPlanCreateRouteImport.update({
     id: '/subscription-plans/subscription-plan/create',
     path: '/subscription-plans/subscription-plan/create',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsClassifiersNewRoute =
-  AuthenticatedSettingsClassifiersNewImport.update({
+  AuthenticatedSettingsClassifiersNewRouteImport.update({
     id: '/settings/classifiers/new',
     path: '/settings/classifiers/new',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute =
-  AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport.update({
+  AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRouteImport.update({
     id: '/subscription-plans/subscription-plan/$planId/edit',
     path: '/subscription-plans/subscription-plan/$planId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsDatasetsDocumentIdMappingsRoute =
-  AuthenticatedSettingsDatasetsDocumentIdMappingsImport.update({
+  AuthenticatedSettingsDatasetsDocumentIdMappingsRouteImport.update({
     id: '/settings/datasets/$documentId/mappings',
     path: '/settings/datasets/$documentId/mappings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsDatasetsDocumentIdMapColumnsRoute =
-  AuthenticatedSettingsDatasetsDocumentIdMapColumnsImport.update({
+  AuthenticatedSettingsDatasetsDocumentIdMapColumnsRouteImport.update({
     id: '/settings/datasets/$documentId/map-columns',
     path: '/settings/datasets/$documentId/map-columns',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsDatasetsDocumentIdJobResultsRoute =
-  AuthenticatedSettingsDatasetsDocumentIdJobResultsImport.update({
+  AuthenticatedSettingsDatasetsDocumentIdJobResultsRouteImport.update({
     id: '/settings/datasets/$documentId/job-results',
     path: '/settings/datasets/$documentId/job-results',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsDatasetsDocumentIdClassifyRoute =
-  AuthenticatedSettingsDatasetsDocumentIdClassifyImport.update({
+  AuthenticatedSettingsDatasetsDocumentIdClassifyRouteImport.update({
     id: '/settings/datasets/$documentId/classify',
     path: '/settings/datasets/$documentId/classify',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsDatasetsDocumentFieldIdValuesRoute =
-  AuthenticatedSettingsDatasetsDocumentFieldIdValuesImport.update({
+  AuthenticatedSettingsDatasetsDocumentFieldIdValuesRouteImport.update({
     id: '/settings/datasets/$documentFieldId/values',
     path: '/settings/datasets/$documentFieldId/values',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
 const AuthenticatedSettingsClassifiersTemplateIdEditRoute =
-  AuthenticatedSettingsClassifiersTemplateIdEditImport.update({
+  AuthenticatedSettingsClassifiersTemplateIdEditRouteImport.update({
     id: '/settings/classifiers/$templateId/edit',
     path: '/settings/classifiers/$templateId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
-// Populate the FileRoutesByPath interface
+export interface FileRoutesByFullPath {
+  '/': typeof AuthenticatedIndexRoute
+  '/sign-in': typeof authSignInRoute
+  '/verify-email': typeof authVerifyEmailRoute
+  '/verify-otp': typeof authVerifyOtpRoute
+  '/agent': typeof AuthenticatedAgentRouteWithChildren
+  '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
+  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
+  '/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
+  '/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
+  '/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
+  '/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
+  '/tenants/': typeof AuthenticatedTenantsIndexRoute
+  '/users/': typeof AuthenticatedUsersIndexRoute
+  '/settings/classifiers/new': typeof AuthenticatedSettingsClassifiersNewRoute
+  '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
+  '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/settings/classifiers/': typeof AuthenticatedSettingsClassifiersIndexRoute
+  '/settings/custom-fields/': typeof AuthenticatedSettingsCustomFieldsIndexRoute
+  '/settings/datasets/': typeof AuthenticatedSettingsDatasetsIndexRoute
+  '/tenant-settings/classification-schemas/': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
+  '/tenant-settings/llm-models/': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
+  '/settings/classifiers/$templateId/edit': typeof AuthenticatedSettingsClassifiersTemplateIdEditRoute
+  '/settings/datasets/$documentFieldId/values': typeof AuthenticatedSettingsDatasetsDocumentFieldIdValuesRoute
+  '/settings/datasets/$documentId/classify': typeof AuthenticatedSettingsDatasetsDocumentIdClassifyRoute
+  '/settings/datasets/$documentId/job-results': typeof AuthenticatedSettingsDatasetsDocumentIdJobResultsRoute
+  '/settings/datasets/$documentId/map-columns': typeof AuthenticatedSettingsDatasetsDocumentIdMapColumnsRoute
+  '/settings/datasets/$documentId/mappings': typeof AuthenticatedSettingsDatasetsDocumentIdMappingsRoute
+  '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
+}
+export interface FileRoutesByTo {
+  '/sign-in': typeof authSignInRoute
+  '/verify-email': typeof authVerifyEmailRoute
+  '/verify-otp': typeof authVerifyOtpRoute
+  '/agent': typeof AuthenticatedAgentRouteWithChildren
+  '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
+  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
+  '/': typeof AuthenticatedIndexRoute
+  '/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
+  '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
+  '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
+  '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
+  '/tenants': typeof AuthenticatedTenantsIndexRoute
+  '/users': typeof AuthenticatedUsersIndexRoute
+  '/settings/classifiers/new': typeof AuthenticatedSettingsClassifiersNewRoute
+  '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
+  '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/settings/classifiers': typeof AuthenticatedSettingsClassifiersIndexRoute
+  '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
+  '/settings/datasets': typeof AuthenticatedSettingsDatasetsIndexRoute
+  '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
+  '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
+  '/settings/classifiers/$templateId/edit': typeof AuthenticatedSettingsClassifiersTemplateIdEditRoute
+  '/settings/datasets/$documentFieldId/values': typeof AuthenticatedSettingsDatasetsDocumentFieldIdValuesRoute
+  '/settings/datasets/$documentId/classify': typeof AuthenticatedSettingsDatasetsDocumentIdClassifyRoute
+  '/settings/datasets/$documentId/job-results': typeof AuthenticatedSettingsDatasetsDocumentIdJobResultsRoute
+  '/settings/datasets/$documentId/map-columns': typeof AuthenticatedSettingsDatasetsDocumentIdMapColumnsRoute
+  '/settings/datasets/$documentId/mappings': typeof AuthenticatedSettingsDatasetsDocumentIdMappingsRoute
+  '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/(auth)/sign-in': typeof authSignInRoute
+  '/(auth)/verify-email': typeof authVerifyEmailRoute
+  '/(auth)/verify-otp': typeof authVerifyOtpRoute
+  '/_authenticated/agent': typeof AuthenticatedAgentRouteWithChildren
+  '/_authenticated/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
+  '/_authenticated/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
+  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
+  '/_authenticated/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
+  '/_authenticated/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
+  '/_authenticated/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
+  '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
+  '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
+  '/_authenticated/settings/classifiers/new': typeof AuthenticatedSettingsClassifiersNewRoute
+  '/_authenticated/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
+  '/_authenticated/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
+  '/_authenticated/settings/classifiers/': typeof AuthenticatedSettingsClassifiersIndexRoute
+  '/_authenticated/settings/custom-fields/': typeof AuthenticatedSettingsCustomFieldsIndexRoute
+  '/_authenticated/settings/datasets/': typeof AuthenticatedSettingsDatasetsIndexRoute
+  '/_authenticated/tenant-settings/classification-schemas/': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
+  '/_authenticated/tenant-settings/llm-models/': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
+  '/_authenticated/settings/classifiers/$templateId/edit': typeof AuthenticatedSettingsClassifiersTemplateIdEditRoute
+  '/_authenticated/settings/datasets/$documentFieldId/values': typeof AuthenticatedSettingsDatasetsDocumentFieldIdValuesRoute
+  '/_authenticated/settings/datasets/$documentId/classify': typeof AuthenticatedSettingsDatasetsDocumentIdClassifyRoute
+  '/_authenticated/settings/datasets/$documentId/job-results': typeof AuthenticatedSettingsDatasetsDocumentIdJobResultsRoute
+  '/_authenticated/settings/datasets/$documentId/map-columns': typeof AuthenticatedSettingsDatasetsDocumentIdMapColumnsRoute
+  '/_authenticated/settings/datasets/$documentId/mappings': typeof AuthenticatedSettingsDatasetsDocumentIdMappingsRoute
+  '/_authenticated/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/verify-email'
+    | '/verify-otp'
+    | '/agent'
+    | '/reply-recommendation'
+    | '/tenant-settings'
+    | '/agent/$chatId'
+    | '/prompt-bot/'
+    | '/subscription-plans/'
+    | '/subscriptions/'
+    | '/tenants/'
+    | '/users/'
+    | '/settings/classifiers/new'
+    | '/subscription-plans/subscription-plan/create'
+    | '/subscriptions/$tenantId/history'
+    | '/settings/classifiers/'
+    | '/settings/custom-fields/'
+    | '/settings/datasets/'
+    | '/tenant-settings/classification-schemas/'
+    | '/tenant-settings/llm-models/'
+    | '/settings/classifiers/$templateId/edit'
+    | '/settings/datasets/$documentFieldId/values'
+    | '/settings/datasets/$documentId/classify'
+    | '/settings/datasets/$documentId/job-results'
+    | '/settings/datasets/$documentId/map-columns'
+    | '/settings/datasets/$documentId/mappings'
+    | '/subscription-plans/subscription-plan/$planId/edit'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/sign-in'
+    | '/verify-email'
+    | '/verify-otp'
+    | '/agent'
+    | '/reply-recommendation'
+    | '/tenant-settings'
+    | '/'
+    | '/agent/$chatId'
+    | '/prompt-bot'
+    | '/subscription-plans'
+    | '/subscriptions'
+    | '/tenants'
+    | '/users'
+    | '/settings/classifiers/new'
+    | '/subscription-plans/subscription-plan/create'
+    | '/subscriptions/$tenantId/history'
+    | '/settings/classifiers'
+    | '/settings/custom-fields'
+    | '/settings/datasets'
+    | '/tenant-settings/classification-schemas'
+    | '/tenant-settings/llm-models'
+    | '/settings/classifiers/$templateId/edit'
+    | '/settings/datasets/$documentFieldId/values'
+    | '/settings/datasets/$documentId/classify'
+    | '/settings/datasets/$documentId/job-results'
+    | '/settings/datasets/$documentId/map-columns'
+    | '/settings/datasets/$documentId/mappings'
+    | '/subscription-plans/subscription-plan/$planId/edit'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/(auth)/sign-in'
+    | '/(auth)/verify-email'
+    | '/(auth)/verify-otp'
+    | '/_authenticated/agent'
+    | '/_authenticated/reply-recommendation'
+    | '/_authenticated/tenant-settings'
+    | '/_authenticated/'
+    | '/_authenticated/agent/$chatId'
+    | '/_authenticated/prompt-bot/'
+    | '/_authenticated/subscription-plans/'
+    | '/_authenticated/subscriptions/'
+    | '/_authenticated/tenants/'
+    | '/_authenticated/users/'
+    | '/_authenticated/settings/classifiers/new'
+    | '/_authenticated/subscription-plans/subscription-plan/create'
+    | '/_authenticated/subscriptions/$tenantId/history'
+    | '/_authenticated/settings/classifiers/'
+    | '/_authenticated/settings/custom-fields/'
+    | '/_authenticated/settings/datasets/'
+    | '/_authenticated/tenant-settings/classification-schemas/'
+    | '/_authenticated/tenant-settings/llm-models/'
+    | '/_authenticated/settings/classifiers/$templateId/edit'
+    | '/_authenticated/settings/datasets/$documentFieldId/values'
+    | '/_authenticated/settings/datasets/$documentId/classify'
+    | '/_authenticated/settings/datasets/$documentId/job-results'
+    | '/_authenticated/settings/datasets/$documentId/map-columns'
+    | '/_authenticated/settings/datasets/$documentId/mappings'
+    | '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  authSignInRoute: typeof authSignInRoute
+  authVerifyEmailRoute: typeof authVerifyEmailRoute
+  authVerifyOtpRoute: typeof authVerifyOtpRoute
+}
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
-      fullPath: ''
-      preLoaderRoute: typeof AuthenticatedRouteImport
-      parentRoute: typeof rootRoute
-    }
-    '/(auth)/sign-in': {
-      id: '/(auth)/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof authSignInImport
-      parentRoute: typeof rootRoute
-    }
-    '/(auth)/verify-email': {
-      id: '/(auth)/verify-email'
-      path: '/verify-email'
-      fullPath: '/verify-email'
-      preLoaderRoute: typeof authVerifyEmailImport
-      parentRoute: typeof rootRoute
-    }
-    '/(auth)/verify-otp': {
-      id: '/(auth)/verify-otp'
-      path: '/verify-otp'
-      fullPath: '/verify-otp'
-      preLoaderRoute: typeof authVerifyOtpImport
-      parentRoute: typeof rootRoute
-    }
-    '/_authenticated/agent': {
-      id: '/_authenticated/agent'
-      path: '/agent'
-      fullPath: '/agent'
-      preLoaderRoute: typeof AuthenticatedAgentImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/reply-recommendation': {
-      id: '/_authenticated/reply-recommendation'
-      path: '/reply-recommendation'
-      fullPath: '/reply-recommendation'
-      preLoaderRoute: typeof AuthenticatedReplyRecommendationImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/tenant-settings': {
-      id: '/_authenticated/tenant-settings'
-      path: '/tenant-settings'
-      fullPath: '/tenant-settings'
-      preLoaderRoute: typeof AuthenticatedTenantSettingsRouteLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tenant-settings': {
+      id: '/_authenticated/tenant-settings'
+      path: '/tenant-settings'
+      fullPath: '/tenant-settings'
+      preLoaderRoute: typeof AuthenticatedTenantSettingsRouteLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/reply-recommendation': {
+      id: '/_authenticated/reply-recommendation'
+      path: '/reply-recommendation'
+      fullPath: '/reply-recommendation'
+      preLoaderRoute: typeof AuthenticatedReplyRecommendationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/agent': {
+      id: '/_authenticated/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AuthenticatedAgentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/(auth)/verify-otp': {
+      id: '/(auth)/verify-otp'
+      path: '/verify-otp'
+      fullPath: '/verify-otp'
+      preLoaderRoute: typeof authVerifyOtpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/verify-email': {
+      id: '/(auth)/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof authVerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/sign-in': {
+      id: '/(auth)/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof authSignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/users/': {
+      id: '/_authenticated/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tenants/': {
+      id: '/_authenticated/tenants/'
+      path: '/tenants'
+      fullPath: '/tenants/'
+      preLoaderRoute: typeof AuthenticatedTenantsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/subscriptions/': {
+      id: '/_authenticated/subscriptions/'
+      path: '/subscriptions'
+      fullPath: '/subscriptions/'
+      preLoaderRoute: typeof AuthenticatedSubscriptionsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/subscription-plans/': {
+      id: '/_authenticated/subscription-plans/'
+      path: '/subscription-plans'
+      fullPath: '/subscription-plans/'
+      preLoaderRoute: typeof AuthenticatedSubscriptionPlansIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/prompt-bot/': {
+      id: '/_authenticated/prompt-bot/'
+      path: '/prompt-bot'
+      fullPath: '/prompt-bot/'
+      preLoaderRoute: typeof AuthenticatedPromptBotIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/agent/$chatId': {
       id: '/_authenticated/agent/$chatId'
       path: '/$chatId'
       fullPath: '/agent/$chatId'
-      preLoaderRoute: typeof AuthenticatedAgentChatIdImport
-      parentRoute: typeof AuthenticatedAgentImport
+      preLoaderRoute: typeof AuthenticatedAgentChatIdRouteImport
+      parentRoute: typeof AuthenticatedAgentRoute
     }
-    '/_authenticated/prompt-bot/': {
-      id: '/_authenticated/prompt-bot/'
-      path: '/prompt-bot'
-      fullPath: '/prompt-bot'
-      preLoaderRoute: typeof AuthenticatedPromptBotIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+    '/_authenticated/tenant-settings/llm-models/': {
+      id: '/_authenticated/tenant-settings/llm-models/'
+      path: '/llm-models'
+      fullPath: '/tenant-settings/llm-models/'
+      preLoaderRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRouteImport
+      parentRoute: typeof AuthenticatedTenantSettingsRouteLazyRoute
     }
-    '/_authenticated/subscription-plans/': {
-      id: '/_authenticated/subscription-plans/'
-      path: '/subscription-plans'
-      fullPath: '/subscription-plans'
-      preLoaderRoute: typeof AuthenticatedSubscriptionPlansIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+    '/_authenticated/tenant-settings/classification-schemas/': {
+      id: '/_authenticated/tenant-settings/classification-schemas/'
+      path: '/classification-schemas'
+      fullPath: '/tenant-settings/classification-schemas/'
+      preLoaderRoute: typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRouteImport
+      parentRoute: typeof AuthenticatedTenantSettingsRouteLazyRoute
     }
-    '/_authenticated/subscriptions/': {
-      id: '/_authenticated/subscriptions/'
-      path: '/subscriptions'
-      fullPath: '/subscriptions'
-      preLoaderRoute: typeof AuthenticatedSubscriptionsIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+    '/_authenticated/settings/datasets/': {
+      id: '/_authenticated/settings/datasets/'
+      path: '/settings/datasets'
+      fullPath: '/settings/datasets/'
+      preLoaderRoute: typeof AuthenticatedSettingsDatasetsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/tenants/': {
-      id: '/_authenticated/tenants/'
-      path: '/tenants'
-      fullPath: '/tenants'
-      preLoaderRoute: typeof AuthenticatedTenantsIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+    '/_authenticated/settings/custom-fields/': {
+      id: '/_authenticated/settings/custom-fields/'
+      path: '/settings/custom-fields'
+      fullPath: '/settings/custom-fields/'
+      preLoaderRoute: typeof AuthenticatedSettingsCustomFieldsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/users/': {
-      id: '/_authenticated/users/'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof AuthenticatedUsersIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/settings/classifiers/new': {
-      id: '/_authenticated/settings/classifiers/new'
-      path: '/settings/classifiers/new'
-      fullPath: '/settings/classifiers/new'
-      preLoaderRoute: typeof AuthenticatedSettingsClassifiersNewImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/subscription-plans/subscription-plan/create': {
-      id: '/_authenticated/subscription-plans/subscription-plan/create'
-      path: '/subscription-plans/subscription-plan/create'
-      fullPath: '/subscription-plans/subscription-plan/create'
-      preLoaderRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateImport
-      parentRoute: typeof AuthenticatedRouteImport
+    '/_authenticated/settings/classifiers/': {
+      id: '/_authenticated/settings/classifiers/'
+      path: '/settings/classifiers'
+      fullPath: '/settings/classifiers/'
+      preLoaderRoute: typeof AuthenticatedSettingsClassifiersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/subscriptions/$tenantId/history': {
       id: '/_authenticated/subscriptions/$tenantId/history'
       path: '/subscriptions/$tenantId/history'
       fullPath: '/subscriptions/$tenantId/history'
-      preLoaderRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryImport
-      parentRoute: typeof AuthenticatedRouteImport
+      preLoaderRoute: typeof AuthenticatedSubscriptionsTenantIdHistoryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/settings/classifiers/': {
-      id: '/_authenticated/settings/classifiers/'
-      path: '/settings/classifiers'
-      fullPath: '/settings/classifiers'
-      preLoaderRoute: typeof AuthenticatedSettingsClassifiersIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+    '/_authenticated/subscription-plans/subscription-plan/create': {
+      id: '/_authenticated/subscription-plans/subscription-plan/create'
+      path: '/subscription-plans/subscription-plan/create'
+      fullPath: '/subscription-plans/subscription-plan/create'
+      preLoaderRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/settings/custom-fields/': {
-      id: '/_authenticated/settings/custom-fields/'
-      path: '/settings/custom-fields'
-      fullPath: '/settings/custom-fields'
-      preLoaderRoute: typeof AuthenticatedSettingsCustomFieldsIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/settings/datasets/': {
-      id: '/_authenticated/settings/datasets/'
-      path: '/settings/datasets'
-      fullPath: '/settings/datasets'
-      preLoaderRoute: typeof AuthenticatedSettingsDatasetsIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/tenant-settings/classification-schemas/': {
-      id: '/_authenticated/tenant-settings/classification-schemas/'
-      path: '/classification-schemas'
-      fullPath: '/tenant-settings/classification-schemas'
-      preLoaderRoute: typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyImport
-      parentRoute: typeof AuthenticatedTenantSettingsRouteLazyImport
-    }
-    '/_authenticated/tenant-settings/llm-models/': {
-      id: '/_authenticated/tenant-settings/llm-models/'
-      path: '/llm-models'
-      fullPath: '/tenant-settings/llm-models'
-      preLoaderRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyImport
-      parentRoute: typeof AuthenticatedTenantSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/classifiers/$templateId/edit': {
-      id: '/_authenticated/settings/classifiers/$templateId/edit'
-      path: '/settings/classifiers/$templateId/edit'
-      fullPath: '/settings/classifiers/$templateId/edit'
-      preLoaderRoute: typeof AuthenticatedSettingsClassifiersTemplateIdEditImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/settings/datasets/$documentFieldId/values': {
-      id: '/_authenticated/settings/datasets/$documentFieldId/values'
-      path: '/settings/datasets/$documentFieldId/values'
-      fullPath: '/settings/datasets/$documentFieldId/values'
-      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentFieldIdValuesImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/settings/datasets/$documentId/classify': {
-      id: '/_authenticated/settings/datasets/$documentId/classify'
-      path: '/settings/datasets/$documentId/classify'
-      fullPath: '/settings/datasets/$documentId/classify'
-      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentIdClassifyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/settings/datasets/$documentId/job-results': {
-      id: '/_authenticated/settings/datasets/$documentId/job-results'
-      path: '/settings/datasets/$documentId/job-results'
-      fullPath: '/settings/datasets/$documentId/job-results'
-      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentIdJobResultsImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/settings/datasets/$documentId/map-columns': {
-      id: '/_authenticated/settings/datasets/$documentId/map-columns'
-      path: '/settings/datasets/$documentId/map-columns'
-      fullPath: '/settings/datasets/$documentId/map-columns'
-      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentIdMapColumnsImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/settings/datasets/$documentId/mappings': {
-      id: '/_authenticated/settings/datasets/$documentId/mappings'
-      path: '/settings/datasets/$documentId/mappings'
-      fullPath: '/settings/datasets/$documentId/mappings'
-      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentIdMappingsImport
-      parentRoute: typeof AuthenticatedRouteImport
+    '/_authenticated/settings/classifiers/new': {
+      id: '/_authenticated/settings/classifiers/new'
+      path: '/settings/classifiers/new'
+      fullPath: '/settings/classifiers/new'
+      preLoaderRoute: typeof AuthenticatedSettingsClassifiersNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/subscription-plans/subscription-plan/$planId/edit': {
       id: '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
       path: '/subscription-plans/subscription-plan/$planId/edit'
       fullPath: '/subscription-plans/subscription-plan/$planId/edit'
-      preLoaderRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditImport
-      parentRoute: typeof AuthenticatedRouteImport
+      preLoaderRoute: typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings/datasets/$documentId/mappings': {
+      id: '/_authenticated/settings/datasets/$documentId/mappings'
+      path: '/settings/datasets/$documentId/mappings'
+      fullPath: '/settings/datasets/$documentId/mappings'
+      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentIdMappingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings/datasets/$documentId/map-columns': {
+      id: '/_authenticated/settings/datasets/$documentId/map-columns'
+      path: '/settings/datasets/$documentId/map-columns'
+      fullPath: '/settings/datasets/$documentId/map-columns'
+      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentIdMapColumnsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings/datasets/$documentId/job-results': {
+      id: '/_authenticated/settings/datasets/$documentId/job-results'
+      path: '/settings/datasets/$documentId/job-results'
+      fullPath: '/settings/datasets/$documentId/job-results'
+      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentIdJobResultsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings/datasets/$documentId/classify': {
+      id: '/_authenticated/settings/datasets/$documentId/classify'
+      path: '/settings/datasets/$documentId/classify'
+      fullPath: '/settings/datasets/$documentId/classify'
+      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentIdClassifyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings/datasets/$documentFieldId/values': {
+      id: '/_authenticated/settings/datasets/$documentFieldId/values'
+      path: '/settings/datasets/$documentFieldId/values'
+      fullPath: '/settings/datasets/$documentFieldId/values'
+      preLoaderRoute: typeof AuthenticatedSettingsDatasetsDocumentFieldIdValuesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings/classifiers/$templateId/edit': {
+      id: '/_authenticated/settings/classifiers/$templateId/edit'
+      path: '/settings/classifiers/$templateId/edit'
+      fullPath: '/settings/classifiers/$templateId/edit'
+      preLoaderRoute: typeof AuthenticatedSettingsClassifiersTemplateIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
-
-// Create and export the route tree
 
 interface AuthenticatedAgentRouteChildren {
   AuthenticatedAgentChatIdRoute: typeof AuthenticatedAgentChatIdRoute
@@ -567,371 +723,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-export interface FileRoutesByFullPath {
-  '': typeof AuthenticatedRouteRouteWithChildren
-  '/sign-in': typeof authSignInRoute
-  '/verify-email': typeof authVerifyEmailRoute
-  '/verify-otp': typeof authVerifyOtpRoute
-  '/agent': typeof AuthenticatedAgentRouteWithChildren
-  '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
-  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
-  '/': typeof AuthenticatedIndexRoute
-  '/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
-  '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
-  '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
-  '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
-  '/tenants': typeof AuthenticatedTenantsIndexRoute
-  '/users': typeof AuthenticatedUsersIndexRoute
-  '/settings/classifiers/new': typeof AuthenticatedSettingsClassifiersNewRoute
-  '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
-  '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
-  '/settings/classifiers': typeof AuthenticatedSettingsClassifiersIndexRoute
-  '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
-  '/settings/datasets': typeof AuthenticatedSettingsDatasetsIndexRoute
-  '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
-  '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
-  '/settings/classifiers/$templateId/edit': typeof AuthenticatedSettingsClassifiersTemplateIdEditRoute
-  '/settings/datasets/$documentFieldId/values': typeof AuthenticatedSettingsDatasetsDocumentFieldIdValuesRoute
-  '/settings/datasets/$documentId/classify': typeof AuthenticatedSettingsDatasetsDocumentIdClassifyRoute
-  '/settings/datasets/$documentId/job-results': typeof AuthenticatedSettingsDatasetsDocumentIdJobResultsRoute
-  '/settings/datasets/$documentId/map-columns': typeof AuthenticatedSettingsDatasetsDocumentIdMapColumnsRoute
-  '/settings/datasets/$documentId/mappings': typeof AuthenticatedSettingsDatasetsDocumentIdMappingsRoute
-  '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
-}
-
-export interface FileRoutesByTo {
-  '/sign-in': typeof authSignInRoute
-  '/verify-email': typeof authVerifyEmailRoute
-  '/verify-otp': typeof authVerifyOtpRoute
-  '/agent': typeof AuthenticatedAgentRouteWithChildren
-  '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
-  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
-  '/': typeof AuthenticatedIndexRoute
-  '/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
-  '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
-  '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
-  '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
-  '/tenants': typeof AuthenticatedTenantsIndexRoute
-  '/users': typeof AuthenticatedUsersIndexRoute
-  '/settings/classifiers/new': typeof AuthenticatedSettingsClassifiersNewRoute
-  '/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
-  '/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
-  '/settings/classifiers': typeof AuthenticatedSettingsClassifiersIndexRoute
-  '/settings/custom-fields': typeof AuthenticatedSettingsCustomFieldsIndexRoute
-  '/settings/datasets': typeof AuthenticatedSettingsDatasetsIndexRoute
-  '/tenant-settings/classification-schemas': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
-  '/tenant-settings/llm-models': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
-  '/settings/classifiers/$templateId/edit': typeof AuthenticatedSettingsClassifiersTemplateIdEditRoute
-  '/settings/datasets/$documentFieldId/values': typeof AuthenticatedSettingsDatasetsDocumentFieldIdValuesRoute
-  '/settings/datasets/$documentId/classify': typeof AuthenticatedSettingsDatasetsDocumentIdClassifyRoute
-  '/settings/datasets/$documentId/job-results': typeof AuthenticatedSettingsDatasetsDocumentIdJobResultsRoute
-  '/settings/datasets/$documentId/map-columns': typeof AuthenticatedSettingsDatasetsDocumentIdMapColumnsRoute
-  '/settings/datasets/$documentId/mappings': typeof AuthenticatedSettingsDatasetsDocumentIdMappingsRoute
-  '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
-}
-
-export interface FileRoutesById {
-  __root__: typeof rootRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/(auth)/sign-in': typeof authSignInRoute
-  '/(auth)/verify-email': typeof authVerifyEmailRoute
-  '/(auth)/verify-otp': typeof authVerifyOtpRoute
-  '/_authenticated/agent': typeof AuthenticatedAgentRouteWithChildren
-  '/_authenticated/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
-  '/_authenticated/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
-  '/_authenticated/': typeof AuthenticatedIndexRoute
-  '/_authenticated/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
-  '/_authenticated/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
-  '/_authenticated/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
-  '/_authenticated/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
-  '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
-  '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
-  '/_authenticated/settings/classifiers/new': typeof AuthenticatedSettingsClassifiersNewRoute
-  '/_authenticated/subscription-plans/subscription-plan/create': typeof AuthenticatedSubscriptionPlansSubscriptionPlanCreateRoute
-  '/_authenticated/subscriptions/$tenantId/history': typeof AuthenticatedSubscriptionsTenantIdHistoryRoute
-  '/_authenticated/settings/classifiers/': typeof AuthenticatedSettingsClassifiersIndexRoute
-  '/_authenticated/settings/custom-fields/': typeof AuthenticatedSettingsCustomFieldsIndexRoute
-  '/_authenticated/settings/datasets/': typeof AuthenticatedSettingsDatasetsIndexRoute
-  '/_authenticated/tenant-settings/classification-schemas/': typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
-  '/_authenticated/tenant-settings/llm-models/': typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
-  '/_authenticated/settings/classifiers/$templateId/edit': typeof AuthenticatedSettingsClassifiersTemplateIdEditRoute
-  '/_authenticated/settings/datasets/$documentFieldId/values': typeof AuthenticatedSettingsDatasetsDocumentFieldIdValuesRoute
-  '/_authenticated/settings/datasets/$documentId/classify': typeof AuthenticatedSettingsDatasetsDocumentIdClassifyRoute
-  '/_authenticated/settings/datasets/$documentId/job-results': typeof AuthenticatedSettingsDatasetsDocumentIdJobResultsRoute
-  '/_authenticated/settings/datasets/$documentId/map-columns': typeof AuthenticatedSettingsDatasetsDocumentIdMapColumnsRoute
-  '/_authenticated/settings/datasets/$documentId/mappings': typeof AuthenticatedSettingsDatasetsDocumentIdMappingsRoute
-  '/_authenticated/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
-}
-
-export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | ''
-    | '/sign-in'
-    | '/verify-email'
-    | '/verify-otp'
-    | '/agent'
-    | '/reply-recommendation'
-    | '/tenant-settings'
-    | '/'
-    | '/agent/$chatId'
-    | '/prompt-bot'
-    | '/subscription-plans'
-    | '/subscriptions'
-    | '/tenants'
-    | '/users'
-    | '/settings/classifiers/new'
-    | '/subscription-plans/subscription-plan/create'
-    | '/subscriptions/$tenantId/history'
-    | '/settings/classifiers'
-    | '/settings/custom-fields'
-    | '/settings/datasets'
-    | '/tenant-settings/classification-schemas'
-    | '/tenant-settings/llm-models'
-    | '/settings/classifiers/$templateId/edit'
-    | '/settings/datasets/$documentFieldId/values'
-    | '/settings/datasets/$documentId/classify'
-    | '/settings/datasets/$documentId/job-results'
-    | '/settings/datasets/$documentId/map-columns'
-    | '/settings/datasets/$documentId/mappings'
-    | '/subscription-plans/subscription-plan/$planId/edit'
-  fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/sign-in'
-    | '/verify-email'
-    | '/verify-otp'
-    | '/agent'
-    | '/reply-recommendation'
-    | '/tenant-settings'
-    | '/'
-    | '/agent/$chatId'
-    | '/prompt-bot'
-    | '/subscription-plans'
-    | '/subscriptions'
-    | '/tenants'
-    | '/users'
-    | '/settings/classifiers/new'
-    | '/subscription-plans/subscription-plan/create'
-    | '/subscriptions/$tenantId/history'
-    | '/settings/classifiers'
-    | '/settings/custom-fields'
-    | '/settings/datasets'
-    | '/tenant-settings/classification-schemas'
-    | '/tenant-settings/llm-models'
-    | '/settings/classifiers/$templateId/edit'
-    | '/settings/datasets/$documentFieldId/values'
-    | '/settings/datasets/$documentId/classify'
-    | '/settings/datasets/$documentId/job-results'
-    | '/settings/datasets/$documentId/map-columns'
-    | '/settings/datasets/$documentId/mappings'
-    | '/subscription-plans/subscription-plan/$planId/edit'
-  id:
-    | '__root__'
-    | '/_authenticated'
-    | '/(auth)/sign-in'
-    | '/(auth)/verify-email'
-    | '/(auth)/verify-otp'
-    | '/_authenticated/agent'
-    | '/_authenticated/reply-recommendation'
-    | '/_authenticated/tenant-settings'
-    | '/_authenticated/'
-    | '/_authenticated/agent/$chatId'
-    | '/_authenticated/prompt-bot/'
-    | '/_authenticated/subscription-plans/'
-    | '/_authenticated/subscriptions/'
-    | '/_authenticated/tenants/'
-    | '/_authenticated/users/'
-    | '/_authenticated/settings/classifiers/new'
-    | '/_authenticated/subscription-plans/subscription-plan/create'
-    | '/_authenticated/subscriptions/$tenantId/history'
-    | '/_authenticated/settings/classifiers/'
-    | '/_authenticated/settings/custom-fields/'
-    | '/_authenticated/settings/datasets/'
-    | '/_authenticated/tenant-settings/classification-schemas/'
-    | '/_authenticated/tenant-settings/llm-models/'
-    | '/_authenticated/settings/classifiers/$templateId/edit'
-    | '/_authenticated/settings/datasets/$documentFieldId/values'
-    | '/_authenticated/settings/datasets/$documentId/classify'
-    | '/_authenticated/settings/datasets/$documentId/job-results'
-    | '/_authenticated/settings/datasets/$documentId/map-columns'
-    | '/_authenticated/settings/datasets/$documentId/mappings'
-    | '/_authenticated/subscription-plans/subscription-plan/$planId/edit'
-  fileRoutesById: FileRoutesById
-}
-
-export interface RootRouteChildren {
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  authSignInRoute: typeof authSignInRoute
-  authVerifyEmailRoute: typeof authVerifyEmailRoute
-  authVerifyOtpRoute: typeof authVerifyOtpRoute
-}
-
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   authSignInRoute: authSignInRoute,
   authVerifyEmailRoute: authVerifyEmailRoute,
   authVerifyOtpRoute: authVerifyOtpRoute,
 }
-
-export const routeTree = rootRoute
+export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-/* ROUTE_MANIFEST_START
-{
-  "routes": {
-    "__root__": {
-      "filePath": "__root.tsx",
-      "children": [
-        "/_authenticated",
-        "/(auth)/sign-in",
-        "/(auth)/verify-email",
-        "/(auth)/verify-otp"
-      ]
-    },
-    "/_authenticated": {
-      "filePath": "_authenticated/route.tsx",
-      "children": [
-        "/_authenticated/agent",
-        "/_authenticated/reply-recommendation",
-        "/_authenticated/tenant-settings",
-        "/_authenticated/",
-        "/_authenticated/prompt-bot/",
-        "/_authenticated/subscription-plans/",
-        "/_authenticated/subscriptions/",
-        "/_authenticated/tenants/",
-        "/_authenticated/users/",
-        "/_authenticated/settings/classifiers/new",
-        "/_authenticated/subscription-plans/subscription-plan/create",
-        "/_authenticated/subscriptions/$tenantId/history",
-        "/_authenticated/settings/classifiers/",
-        "/_authenticated/settings/custom-fields/",
-        "/_authenticated/settings/datasets/",
-        "/_authenticated/settings/classifiers/$templateId/edit",
-        "/_authenticated/settings/datasets/$documentFieldId/values",
-        "/_authenticated/settings/datasets/$documentId/classify",
-        "/_authenticated/settings/datasets/$documentId/job-results",
-        "/_authenticated/settings/datasets/$documentId/map-columns",
-        "/_authenticated/settings/datasets/$documentId/mappings",
-        "/_authenticated/subscription-plans/subscription-plan/$planId/edit"
-      ]
-    },
-    "/(auth)/sign-in": {
-      "filePath": "(auth)/sign-in.tsx"
-    },
-    "/(auth)/verify-email": {
-      "filePath": "(auth)/verify-email.tsx"
-    },
-    "/(auth)/verify-otp": {
-      "filePath": "(auth)/verify-otp.tsx"
-    },
-    "/_authenticated/agent": {
-      "filePath": "_authenticated/agent.tsx",
-      "parent": "/_authenticated",
-      "children": [
-        "/_authenticated/agent/$chatId"
-      ]
-    },
-    "/_authenticated/reply-recommendation": {
-      "filePath": "_authenticated/reply-recommendation.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/tenant-settings": {
-      "filePath": "_authenticated/tenant-settings/route.lazy.tsx",
-      "parent": "/_authenticated",
-      "children": [
-        "/_authenticated/tenant-settings/classification-schemas/",
-        "/_authenticated/tenant-settings/llm-models/"
-      ]
-    },
-    "/_authenticated/": {
-      "filePath": "_authenticated/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/agent/$chatId": {
-      "filePath": "_authenticated/agent/$chatId.tsx",
-      "parent": "/_authenticated/agent"
-    },
-    "/_authenticated/prompt-bot/": {
-      "filePath": "_authenticated/prompt-bot/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/subscription-plans/": {
-      "filePath": "_authenticated/subscription-plans/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/subscriptions/": {
-      "filePath": "_authenticated/subscriptions/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/tenants/": {
-      "filePath": "_authenticated/tenants/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/users/": {
-      "filePath": "_authenticated/users/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/classifiers/new": {
-      "filePath": "_authenticated/settings/classifiers/new.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/subscription-plans/subscription-plan/create": {
-      "filePath": "_authenticated/subscription-plans/subscription-plan.create.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/subscriptions/$tenantId/history": {
-      "filePath": "_authenticated/subscriptions/$tenantId.history.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/classifiers/": {
-      "filePath": "_authenticated/settings/classifiers/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/custom-fields/": {
-      "filePath": "_authenticated/settings/custom-fields/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/datasets/": {
-      "filePath": "_authenticated/settings/datasets/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/tenant-settings/classification-schemas/": {
-      "filePath": "_authenticated/tenant-settings/classification-schemas/index.lazy.tsx",
-      "parent": "/_authenticated/tenant-settings"
-    },
-    "/_authenticated/tenant-settings/llm-models/": {
-      "filePath": "_authenticated/tenant-settings/llm-models/index.lazy.tsx",
-      "parent": "/_authenticated/tenant-settings"
-    },
-    "/_authenticated/settings/classifiers/$templateId/edit": {
-      "filePath": "_authenticated/settings/classifiers/$templateId.edit.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/datasets/$documentFieldId/values": {
-      "filePath": "_authenticated/settings/datasets/$documentFieldId.values.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/datasets/$documentId/classify": {
-      "filePath": "_authenticated/settings/datasets/$documentId.classify.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/datasets/$documentId/job-results": {
-      "filePath": "_authenticated/settings/datasets/$documentId.job-results.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/datasets/$documentId/map-columns": {
-      "filePath": "_authenticated/settings/datasets/$documentId.map-columns.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/datasets/$documentId/mappings": {
-      "filePath": "_authenticated/settings/datasets/$documentId.mappings.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/subscription-plans/subscription-plan/$planId/edit": {
-      "filePath": "_authenticated/subscription-plans/subscription-plan.$planId.edit.tsx",
-      "parent": "/_authenticated"
-    }
-  }
-}
-ROUTE_MANIFEST_END */

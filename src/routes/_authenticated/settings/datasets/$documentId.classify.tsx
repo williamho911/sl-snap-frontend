@@ -328,8 +328,8 @@ function RouteComponent() {
     })
 
     setLoadTemplateDialogOpen(false)
-    setUseTemplateDirectly(false)
-    setSelectedTemplateId(null)
+    setUseTemplateDirectly(true)
+    setSelectedTemplateId(template.id)
   }
 
   const useTemplateDirectlyHandler = (template: ClassifierTemplate) => {
