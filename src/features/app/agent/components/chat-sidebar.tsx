@@ -201,6 +201,7 @@ export function ChatSidebar({
           variant="outline"
           onClick={onNewChat}
           className="w-full h-10 rounded-lg border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors font-medium"
+          disabled={selectedDatasets.length === 0}
         >
           <Plus className="h-4 w-4 mr-2" />
           New Chat
