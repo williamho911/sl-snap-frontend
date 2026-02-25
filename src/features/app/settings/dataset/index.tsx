@@ -28,26 +28,23 @@ export default function DocumentSettings() {
 
       {/* ===== Main ===== */}
       <Main>
-        <div className='mb-2 flex items-center justify-between space-y-2'>
-          <h1 className='text-2xl font-bold tracking-tight text-primary-800'>
-            Datasets
-          </h1>
-        </div>
-        <div className='min-h-screen text-foreground'>
-          <div className='container space-y-6 px-0'>
-            <div className='py-10'>
-              <FileUploadEnhanced />
-            </div>
-            <div className='pb-8'>
-              <DocumentTable
-                data={data?.items || []}
-                totalItems={data?.count || 0}
-                columns={columns}
-                pagination={pagination}
-                setPagination={setPagination}
-              />
-            </div>
+        <div className='mb-2 flex items-center justify-between space-y-2 flex-wrap'>
+          <div>
+            <h2 className='text-2xl font-bold tracking-tight'>Datasets</h2>
+            <p className='text-muted-foreground'>
+              Upload and manage your datasets for classification.
+            </p>
           </div>
+        </div>
+        <FileUploadEnhanced />
+        <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
+          <DocumentTable
+            data={data?.items || []}
+            totalItems={data?.count || 0}
+            columns={columns}
+            pagination={pagination}
+            setPagination={setPagination}
+          />
         </div>
       </Main>
     </DocumentProvider>
