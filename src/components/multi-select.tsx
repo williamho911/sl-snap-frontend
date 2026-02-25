@@ -75,6 +75,12 @@ interface MultiSelectProps
   defaultValue?: string[]
 
   /**
+   * Controlled value - when provided, the component becomes controlled.
+   * The selectedValues will sync with this prop.
+   */
+  value?: string[]
+
+  /**
    * Placeholder text to be displayed when no values are selected.
    * Optional, defaults to "Select options".
    */
@@ -117,6 +123,7 @@ export const MultiSelect = React.memo(React.forwardRef<
       onValueChange,
       variant,
       defaultValue = [],
+      value,
       placeholder = 'Select options',
       maxCount = 6,
       modalPopover = false,
@@ -127,7 +134,19 @@ export const MultiSelect = React.memo(React.forwardRef<
   ) => {
     const [options, setOptions] = React.useState(initialOptions)
     const [selectedValues, setSelectedValues] =
-      React.useState<string[]>(defaultValue)
+      React.useState<string[]>(value ?? defaultValue)
+
+    // Sync options when initialOptions change (e.g. async data loading)
+    React.useEffect(() => {
+      setOptions(initialOptions)
+    }, [initialOptions])
+
+    // Sync internal state with controlled value prop
+    React.useEffect(() => {
+      if (value !== undefined) {
+        setSelectedValues(value)
+      }
+    }, [value])
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false)
     const [searchValue, setSearchValue] = React.useState('')
 

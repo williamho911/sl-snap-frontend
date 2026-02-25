@@ -12,6 +12,7 @@ import {
   Pencil,
   Trash2,
   Loader2,
+  Database,
   Check,
   X
 } from 'lucide-react'
@@ -26,8 +27,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { MultiSelect } from '@/components/multi-select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useChatsListQuery, useArchiveChatMutation, useUpdateChatTitleMutation } from '@/api/chat'
 import type { Chat } from '@/api/chat'
+
+interface DatasetOption {
+  label: string
+  value: string
+}
 
 interface ChatSidebarProps {
   activeChatId: string | null
@@ -35,6 +43,11 @@ interface ChatSidebarProps {
   onNewChat: () => void
   isCollapsed: boolean
   onToggleCollapse: () => void
+  // Dataset filter props
+  selectedDatasets: string[]
+  datasetOptions: DatasetOption[]
+  onDatasetsChange: (datasets: string[]) => void
+  datasetsLoading: boolean
 }
 
 export function ChatSidebar({
@@ -42,7 +55,11 @@ export function ChatSidebar({
   onSelectChat,
   onNewChat,
   isCollapsed,
-  onToggleCollapse
+  onToggleCollapse,
+  selectedDatasets,
+  datasetOptions,
+  onDatasetsChange,
+  datasetsLoading
 }: ChatSidebarProps) {
   const { data: chatsData, isLoading } = useChatsListQuery({ limit: 50 })
   const archiveMutation = useArchiveChatMutation()
@@ -113,6 +130,22 @@ export function ChatSidebar({
           <PanelLeft className="h-4 w-4 text-gray-500" />
         </Button>
         <div className="w-6 h-px bg-gray-200 dark:bg-gray-700" />
+        {/* Datasets indicator with badge */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onToggleCollapse}
+          className="h-9 w-9 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors relative"
+          title={`Datasets (${selectedDatasets.length} selected)`}
+        >
+          <Database className="h-4 w-4 text-gray-500" />
+          {selectedDatasets.length > 0 && (
+            <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] font-medium bg-blue-500 text-white rounded-full flex items-center justify-center">
+              {selectedDatasets.length}
+            </span>
+          )}
+        </Button>
+        <div className="w-6 h-px bg-gray-200 dark:bg-gray-700" />
         <Button
           variant="ghost"
           size="icon"
@@ -142,6 +175,25 @@ export function ChatSidebar({
           >
             <PanelLeftClose className="h-4 w-4 text-gray-400" />
           </Button>
+        </div>
+
+        {/* Datasets Filter */}
+        <div className="space-y-1.5">
+          {datasetsLoading ? (
+            <Skeleton className="h-10 w-full rounded-lg" />
+          ) : (
+            <MultiSelect
+              options={datasetOptions}
+              value={selectedDatasets}
+              onValueChange={onDatasetsChange}
+              placeholder="Select at least 1 dataset..."
+              maxCount={2}
+              className={cn(
+                "w-full",
+                selectedDatasets.length === 0 && "ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-gray-900"
+              )}
+            />
+          )}
         </div>
 
         {/* New Chat Button */}

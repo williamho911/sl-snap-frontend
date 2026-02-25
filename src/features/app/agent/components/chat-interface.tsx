@@ -71,6 +71,7 @@ export interface ChatInterfaceProps {
   context?: Record<string, unknown>
   chatId?: string | null  // Existing chat ID for loading history
   onChatCreated?: (chatId: string) => void  // Callback when new chat is created
+  selectedDatasets?: string[]  // Selected datasets from parent (sidebar)
 }
 
 export function ChatInterface({
@@ -81,7 +82,8 @@ export function ChatInterface({
   documentIds = [],
   context = {},
   chatId = null,
-  onChatCreated
+  onChatCreated,
+  selectedDatasets: externalSelectedDatasets
 }: ChatInterfaceProps) {
   // Convert AMA messages to Chat component format
   const convertToMessages = useCallback((amaMessages: AmaMessage[]): Message[] => {
@@ -177,10 +179,10 @@ export function ChatInterface({
   const getInitialFilters = useCallback(() => ({
     selectedDataset: '',
     selectedSentiments: ['Positive', 'Neutral', 'Negative'],
-    selectedCategories: [],
-    selectedProducts: [],
-    selectedBrands: [],
-    selectedDatasets: [],
+    selectedCategories: [] as string[],
+    selectedProducts: [] as string[],
+    selectedBrands: [] as string[],
+    selectedDatasets: [] as string[],
     timeRange: 'all-time',
     dateRange: undefined as DateRange | undefined,
     selectedAnswerStyle: 'CMRS Guidelines',
@@ -198,7 +200,8 @@ export function ChatInterface({
   const selectedCategories = appliedFilters.selectedCategories
   const selectedProducts = appliedFilters.selectedProducts
   const selectedBrands = appliedFilters.selectedBrands
-  const selectedDatasets = appliedFilters.selectedDatasets
+  // Use external selectedDatasets from parent (sidebar) if provided
+  const selectedDatasets = externalSelectedDatasets ?? appliedFilters.selectedDatasets
   const timeRange = appliedFilters.timeRange
   const dateRange = appliedFilters.dateRange
   const selectedAnswerStyle = appliedFilters.selectedAnswerStyle
@@ -210,10 +213,10 @@ export function ChatInterface({
   const draftSelectedCategories = draftFilters.selectedCategories
   const draftSelectedProducts = draftFilters.selectedProducts
   const draftSelectedBrands = draftFilters.selectedBrands
-  const draftSelectedDatasets = draftFilters.selectedDatasets
+  // Use external selectedDatasets for draft too (managed by sidebar)
   const draftDateRange = draftFilters.dateRange
   const draftSelectedAnswerStyle = draftFilters.selectedAnswerStyle
-  const draftSelectedWorkerOption = draftFilters.selectedWorkerOption
+  // const draftSelectedWorkerOption = draftFilters.selectedWorkerOption
   const draftSelectedModel = draftFilters.selectedModel
 
   // Helper functions to update individual draft filter values
@@ -231,10 +234,6 @@ export function ChatInterface({
 
   const setSelectedBrands = useCallback((value: string[]) => {
     setDraftFilters(prev => ({ ...prev, selectedBrands: value }))
-  }, [])
-
-  const setSelectedDatasets = useCallback((value: string[]) => {
-    setDraftFilters(prev => ({ ...prev, selectedDatasets: value }))
   }, [])
 
   const setDateRange = useCallback((value?: DateRange) => {
@@ -524,9 +523,9 @@ export function ChatInterface({
   // When datasets are selected, categories/products/brands are filtered to only show values from those datasets
   // Always refetch on mount to ensure fresh data when landing on AMA page
   const { data: datasetFilters, isLoading: filtersLoading } = useDatasetFiltersQuery(
-    // Pass applied selected datasets to scope filter options
+    // Pass selected datasets (from sidebar or local state) to scope filter options
     // Empty array = show all options, specific datasets = show only options from those datasets
-    appliedFilters.selectedDatasets.length > 0 ? appliedFilters.selectedDatasets : undefined,
+    selectedDatasets.length > 0 ? selectedDatasets : undefined,
     {
       staleTime: 5 * 60 * 1000, // 5 minutes - refetch if data is stale
       gcTime: 60 * 60 * 1000, // 1 hour - keep filter options cached longer
@@ -555,9 +554,8 @@ export function ChatInterface({
           next.selectedBrands = datasetFilters.brands
         }
 
-        if (datasetFilters.datasets) {
-          next.selectedDatasets = datasetFilters.datasets
-        }
+        // Note: Do NOT auto-select all datasets - user must explicitly select
+        // This prevents burning tokens with large queries
 
         return next
       }
@@ -904,17 +902,6 @@ export function ChatInterface({
     }))
   }, [datasetFilters?.brands, draftSelectedBrands, setSelectedBrands])
 
-  const datasetOptions = useMemo(() => {
-    if (datasetFilters?.datasets) {
-      return datasetFilters.datasets.map(dataset => ({
-        label: dataset,
-        value: dataset
-      }))
-    }
-    // Fallback to empty array if no datasets available
-    return []
-  }, [datasetFilters?.datasets])
-
   // Helper function to extract bullet list data
   const extractBulletList = useCallback((data: unknown): string[] => {
     if (!data) return []
@@ -969,6 +956,11 @@ export function ChatInterface({
     // Check product selection (at least 1 required if products are available)
     if (datasetFilters?.products && datasetFilters.products.length > 0 && (!selectedProducts || selectedProducts.length === 0)) {
       errors.push('At least 1 product must be selected')
+    }
+
+    // Check dataset selection (at least 1 required if datasets are available)
+    if (datasetFilters?.datasets && datasetFilters.datasets.length > 0 && (!selectedDatasets || selectedDatasets.length === 0)) {
+      errors.push('At least 1 dataset must be selected')
     }
 
     return {
@@ -2991,48 +2983,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 />
               </div>
 
-              {/* Datasets Filter - Primary filter, shown first */}
-              {filtersLoading ? (
-                <div className="flex flex-col space-y-2 w-full">
-                  <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                    Datasets (Primary Filter)
-                    <span className="text-red-500">*</span>
-                  </label>
-                  <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                    <span className="text-sm text-muted-foreground">{'Loading dataset(s)...'}</span>
-                  </div>
-                </div>
-              ) : datasetFilters?.datasets && datasetFilters.datasets.length > 0 && (
-                <div className="flex flex-col space-y-2 w-full">
-                  <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                    Datasets (Primary Filter)
-                    <span className="text-red-500">*</span>
-                  </label>
-                  {datasetsInitialized ? (
-                    <>
-                      <MultiSelect
-                        key={`datasets-v2-${datasetOptions.length}`}
-                        options={datasetOptions}
-                        onValueChange={setSelectedDatasets}
-                        defaultValue={draftSelectedDatasets}
-                        placeholder="Select datasets (required)"
-                        maxCount={4}
-                        disabled={isProcessing}
-                        className={`w-full ${(!draftSelectedDatasets || draftSelectedDatasets.length === 0) ? 'border-red-500 ring-1 ring-red-500' : ''} ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                      />
-                      {(!draftSelectedDatasets || draftSelectedDatasets.length === 0) && (
-                        <p className="text-xs text-red-500">At least 1 dataset must be selected</p>
-                      )}
-                    </>
-                  ) : (
-                    <div className="w-full h-10 bg-muted rounded-md animate-pulse flex items-center px-3">
-                      <span className="text-sm text-muted-foreground">Initializing datasets...</span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Brand Filter - Secondary filter, shown second */}
+              {/* Brand Filter - Primary filter, shown first */}
               {filtersLoading ? (
                 <div className="flex flex-col space-y-2 w-full">
                   <label className="text-sm font-medium text-foreground flex items-center gap-2">

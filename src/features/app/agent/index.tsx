@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
@@ -6,6 +6,8 @@ import { ChatInterface } from './components/chat-interface'
 import { ChatSidebar } from './components/chat-sidebar'
 import { useQueryClient } from '@tanstack/react-query'
 import { CHATS_QUERY_KEY } from '@/api/chat'
+import { useDatasetFiltersQuery } from '@/api/agent/ama.hooks'
+import { usePersistedSelectedDatasets } from '@/hooks/use-persisted-state'
 
 interface AMAProps {
   initialChatId?: string | null
@@ -18,6 +20,47 @@ export default function AMA({ initialChatId = null }: AMAProps) {
   // Chat state
   const [activeChatId, setActiveChatId] = useState<string | null>(initialChatId)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+
+  // Dataset filter state - persisted via Zustand
+  const [selectedDatasets, setSelectedDatasets] = usePersistedSelectedDatasets()
+
+  // Fetch dataset options for the sidebar filter
+  // Uses new API signature: pass undefined to get all options (no dataset scoping)
+  const { data: datasetFilters, isLoading: datasetsLoading } = useDatasetFiltersQuery(undefined, {
+    staleTime: 5 * 60 * 1000, // 5 minutes - refetch if data is stale
+    gcTime: 60 * 60 * 1000, // 1 hour - keep filter options cached longer
+    refetchOnWindowFocus: false, // Don't refetch when returning to tab
+    refetchOnMount: 'always', // Always refetch on component mount
+  })
+
+  // Transform datasets to options format for MultiSelect
+  const datasetOptions = useMemo(() => {
+    if (datasetFilters?.datasets) {
+      return datasetFilters.datasets.map(dataset => ({
+        label: dataset,
+        value: dataset
+      }))
+    }
+    return []
+  }, [datasetFilters?.datasets])
+
+  // Validate persisted datasets against available options
+  useEffect(() => {
+    if (datasetFilters?.datasets) {
+      setSelectedDatasets(prev => {
+        if (prev.length === 0) return prev
+        const validDatasets = prev.filter(
+          dataset => datasetFilters.datasets.includes(dataset)
+        )
+        return validDatasets.length !== prev.length ? validDatasets : prev
+      })
+    }
+  }, [datasetFilters?.datasets, setSelectedDatasets])
+
+  // Handler for dataset selection changes
+  const handleDatasetsChange = useCallback((datasets: string[]) => {
+    setSelectedDatasets(datasets)
+  }, [setSelectedDatasets])
 
   // Always refetch filters and charts when navigating to AMA route
   // This ensures fresh data is loaded every time the user lands on this page
@@ -81,6 +124,10 @@ export default function AMA({ initialChatId = null }: AMAProps) {
           onNewChat={handleNewChat}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+          selectedDatasets={selectedDatasets}
+          datasetOptions={datasetOptions}
+          onDatasetsChange={handleDatasetsChange}
+          datasetsLoading={datasetsLoading}
         />
 
         {/* Chat Interface */}
@@ -88,6 +135,7 @@ export default function AMA({ initialChatId = null }: AMAProps) {
           <ChatInterface
             chatId={activeChatId}
             onChatCreated={handleChatCreated}
+            selectedDatasets={selectedDatasets}
           />
         </div>
       </Main>
