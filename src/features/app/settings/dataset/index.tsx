@@ -4,11 +4,12 @@ import { useDocumentListQuery } from '@/api/dataset'
 import FileUploadEnhanced from '@/components/file-upload-enhanced.tsx'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
-import { columns } from '@/features/app/settings/dataset/components/document-columns.tsx'
+import { useDocumentColumns } from '@/features/app/settings/dataset/components/document-columns.tsx'
 import { DocumentTable } from '@/features/app/settings/dataset/components/document-table.tsx'
 import DocumentProvider from '@/features/app/settings/dataset/context/document-context.tsx'
 
 export default function DocumentSettings() {
+  const columns = useDocumentColumns()
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 10,

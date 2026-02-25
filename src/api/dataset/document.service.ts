@@ -150,6 +150,11 @@ class DocumentService {
         id: string
         taskId: string
         datasetIdentifier: string
+        classifierTemplateId?: string
+        classifierTemplate?: {
+          id: string
+          templateName: string
+        }
         createdAt: string
         updatedAt: string
       }

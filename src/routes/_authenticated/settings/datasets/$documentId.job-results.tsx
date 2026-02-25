@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useStore } from '@/store'
 import {
   useClassifierJobResultsQuery,
   useInvalidRecordsQuery,
@@ -286,6 +287,9 @@ function RouteComponent() {
   const navigate = useNavigate()
   const [countdown, setCountdown] = useState(AUTO_REFRESH_INTERVAL)
 
+  const { user } = useStore()
+  const isAdmin = user?.role === 'superuser' || user?.role === 'admin'
+
   const {
     data: jobResults,
     isLoading,
@@ -414,15 +418,6 @@ function RouteComponent() {
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back
           </Button>
-          {isStillProcessing && (
-            <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 px-3 py-1.5 rounded-md">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>
-                Auto refresh in{' '}
-                <span className="font-semibold tabular-nums">{countdown}s</span>
-              </span>
-            </div>
-          )}
         </div>
       </div>
 
@@ -458,7 +453,7 @@ function RouteComponent() {
                     Processing...
                   </span>
                   <span className="text-xs text-gray-500">
-                    (checking in {countdown}s)
+                    (refreshing in {countdown}s)
                   </span>
                 </div>
               ) : ['completed', 'success'].includes(
@@ -496,6 +491,31 @@ function RouteComponent() {
             <p className="text-sm font-semibold text-gray-900 mt-1">
               {classifier?.datasetIdentifier || 'N/A'}
             </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-700">
+              Classifier
+            </label>
+            <div className="text-sm font-semibold text-gray-900 mt-1">
+              {classifier?.classifierTemplate ? (
+                isAdmin ? (
+                  <span
+                    className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                    onClick={() =>
+                      navigate({
+                        to: `/settings/classifiers/${classifier.classifierTemplate.id}/edit`,
+                      })
+                    }
+                  >
+                    {classifier.classifierTemplate.templateName}
+                  </span>
+                ) : (
+                  classifier.classifierTemplate.templateName
+                )
+              ) : (
+                'N/A'
+              )}
+            </div>
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700">

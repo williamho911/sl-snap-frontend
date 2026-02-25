@@ -1,8 +1,11 @@
+import { useMemo } from 'react'
 import { ColumnDef } from '@tanstack/react-table'
+import { useNavigate } from '@tanstack/react-router'
 import { CircleCheckBig, Clock, Loader2 } from 'lucide-react'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
 import { DataTableRowActions } from '@/features/app/settings/dataset/components/data-table-row-actions.tsx'
 import { DataTableColumnHeader } from '@/features/app/user/components/data-table-column-header.tsx'
+import { useStore } from '@/store'
 
 // Fallback function to extract file extension from MIME type
 const getFileExtensionFromMimeType = (mimeType: string): string => {
@@ -36,7 +39,7 @@ const getFileExtensionFromMimeType = (mimeType: string): string => {
   return mimeToExtension[mimeType] || 'file';
 };
 
-export const columns: ColumnDef<TDocumentListSchema>[] = [
+const baseColumns: ColumnDef<TDocumentListSchema>[] = [
   {
     accessorKey: 'name',
     header: ({ column }) => (
@@ -76,6 +79,25 @@ export const columns: ColumnDef<TDocumentListSchema>[] = [
         {getDate(row.getValue('createdAt'))}
       </div>
     ),
+  },
+  {
+    accessorKey: 'classifierTemplateName',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Classifier' />
+    ),
+    enableHiding: false,
+    enableSorting: false,
+    cell: ({ row }) => {
+      const templateName = row.original.classifierTemplateName
+      if (!templateName) {
+        return <span className='text-muted-foreground'>—</span>
+      }
+      return (
+        <div className='w-fit text-nowrap'>
+          {templateName}
+        </div>
+      )
+    },
   },
   {
     accessorKey: 'status',
@@ -124,6 +146,50 @@ export const columns: ColumnDef<TDocumentListSchema>[] = [
     cell: DataTableRowActions,
   },
 ]
+
+export function useDocumentColumns(): ColumnDef<TDocumentListSchema>[] {
+  const { user } = useStore()
+  const navigate = useNavigate()
+  const isAdmin = user?.role === 'superuser' || user?.role === 'admin'
+
+  return useMemo(() => {
+    if (!isAdmin) return baseColumns
+
+    return baseColumns.map((col) => {
+      if (col.accessorKey === 'classifierTemplateName') {
+        return {
+          ...col,
+          cell: ({ row }) => {
+            const templateName = row.original.classifierTemplateName
+            const templateId = row.original.classifierTemplateId
+            if (!templateName) {
+              return <span className='text-muted-foreground'>—</span>
+            }
+            if (templateId) {
+              return (
+                <div
+                  className='w-fit text-nowrap text-blue-600 hover:text-blue-800 hover:underline cursor-pointer'
+                  onClick={() =>
+                    navigate({
+                      to: `/settings/classifiers/${templateId}/edit`,
+                    })
+                  }
+                >
+                  {templateName}
+                </div>
+              )
+            }
+            return <div className='w-fit text-nowrap'>{templateName}</div>
+          },
+        }
+      }
+      return col
+    })
+  }, [isAdmin, navigate])
+}
+
+// Keep static export for backward compatibility
+export const columns = baseColumns
 
 const getDate = (value) => {
   const today = new Date(value)
