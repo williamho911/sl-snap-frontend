@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useState, useEffect } from 'react'
 import { classifierApiURL } from '@/utils/env'
+import { cn } from '@/lib/utils'
 import { documentService } from '@/api/dataset'
 import {
   useCreateDocumentClassifierMutation,
@@ -513,6 +514,7 @@ function RouteComponent() {
   }
 
   return (
+    <div className="flex-1 overflow-y-auto">
     <div className="container mx-auto py-8">
       <h1 className="text-2xl font-bold tracking-tight text-primary-800 mb-6">
         Add Classifier
@@ -782,36 +784,57 @@ function RouteComponent() {
             onSubmit={form.handleSubmit(handleSubmit)}
             className="space-y-4"
           >
-            <FormField
-              control={form.control}
-              name="datasetIdentifier"
-              render={({ field }) => (
-                <FormItem className="space-y-1">
-                  <FormLabel>
-                    Dataset Identifier <span className="text-red-500">*</span>
-                  </FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Input placeholder="Enter dataset identifier" {...field} />
-                      {isCheckingName && (
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                          <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
-                        </div>
-                      )}
-                    </div>
-                  </FormControl>
-                  <FormDescription>
-                    Must be unique. This name identifies the dataset in the system.
-                  </FormDescription>
-                  <FormMessage />
-                  {isNameTaken && (
-                    <p className="text-sm font-medium text-destructive">
-                      This dataset name already exists. Please choose a unique name.
-                    </p>
-                  )}
-                </FormItem>
+            <div className={cn("grid gap-4", isSuperAdmin ? "grid-cols-2" : "grid-cols-1")}>
+              <FormField
+                control={form.control}
+                name="datasetIdentifier"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormLabel>
+                      Dataset Identifier <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Input placeholder="Enter dataset identifier" {...field} />
+                        {isCheckingName && (
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                            <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                          </div>
+                        )}
+                      </div>
+                    </FormControl>
+                    <FormDescription>
+                      Must be unique. This name identifies the dataset in the system.
+                    </FormDescription>
+                    <FormMessage />
+                    {isNameTaken && (
+                      <p className="text-sm font-medium text-destructive">
+                        This dataset name already exists. Please choose a unique name.
+                      </p>
+                    )}
+                  </FormItem>
+                )}
+              />
+
+              {isSuperAdmin && (
+                <div className="space-y-1">
+                  <FormLabel>LLM Model</FormLabel>
+                  <Select value={selectedModel} onValueChange={setSelectedModel}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select model" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
+                      <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
+                      <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-sm text-muted-foreground">
+                    Select the AI model to use for classification.
+                  </p>
+                </div>
               )}
-            />
+            </div>
 
             <ClassifierConfigSection
               title="Sentiment Configuration"
@@ -840,25 +863,6 @@ function RouteComponent() {
               error={form.formState.errors.products?.message}
             />
 
-            {isSuperAdmin && (
-              <div className="space-y-2 pt-2">
-                <FormLabel>LLM Model</FormLabel>
-                <Select value={selectedModel} onValueChange={setSelectedModel}>
-                  <SelectTrigger className="w-[280px]">
-                    <SelectValue placeholder="Select model" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-                    <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
-                    <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-sm text-muted-foreground">
-                  Select the AI model to use for this classification.
-                </p>
-              </div>
-            )}
-
             <div className="flex justify-end gap-3 pt-4">
               <Button
                 type="button"
@@ -884,6 +888,7 @@ function RouteComponent() {
           </form>
         </Form>
       </div>
+    </div>
     </div>
   )
 }
