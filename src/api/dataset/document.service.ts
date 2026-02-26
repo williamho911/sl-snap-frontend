@@ -131,6 +131,7 @@ class DocumentService {
       sentimentPrompt?: string
       categoryPrompt?: string
       productPrompt?: string
+      llmModel?: string
     },
     options?: TApiServiceOptions
   ) {
@@ -155,6 +156,7 @@ class DocumentService {
           id: string
           templateName: string
         }
+        llmModel?: string
         createdAt: string
         updatedAt: string
       }

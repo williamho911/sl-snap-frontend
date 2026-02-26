@@ -8,7 +8,7 @@ export const columns: ColumnDef<ClassifierTemplate>[] = [
   {
     accessorKey: 'templateName',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Template Name' />
+      <DataTableColumnHeader column={column} title='Classifier Name' />
     ),
     enableHiding: false,
     enableSorting: false,

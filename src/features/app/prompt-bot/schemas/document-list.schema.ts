@@ -13,5 +13,12 @@ export const documentListSchema = z.object({
   columnMapping: z.record(z.string(), z.string().nullable()).optional(),
   classifierTemplateId: z.string().optional(),
   classifierTemplateName: z.string().optional(),
+  llmModel: z
+    .enum([
+      'gemini/gemini-2.5-flash',
+      'gemini/gemini-2.5-flash-lite',
+      'gemini/gemini-3-flash-preview',
+    ])
+    .optional(),
 })
 export type TDocumentListSchema = z.infer<typeof documentListSchema>

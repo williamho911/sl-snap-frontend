@@ -100,6 +100,30 @@ const baseColumns: ColumnDef<TDocumentListSchema>[] = [
     },
   },
   {
+    accessorKey: 'llmModel',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Model' />
+    ),
+    enableHiding: false,
+    enableSorting: false,
+    cell: ({ row }) => {
+      const model = row.original.llmModel
+      if (!model) {
+        return <span className='text-muted-foreground'>—</span>
+      }
+      const displayNames: Record<string, string> = {
+        'gemini/gemini-2.5-flash': 'Gemini 2.5 Flash',
+        'gemini/gemini-2.5-flash-lite': 'Gemini 2.5 Flash Lite',
+        'gemini/gemini-3-flash-preview': 'Gemini 3 Flash',
+      }
+      return (
+        <div className='w-fit text-nowrap text-muted-foreground text-sm'>
+          {displayNames[model] || model}
+        </div>
+      )
+    },
+  },
+  {
     accessorKey: 'status',
     header: ({ column }) => (
       <DataTableColumnHeader

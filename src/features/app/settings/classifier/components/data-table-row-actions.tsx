@@ -38,7 +38,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
       queryClient.invalidateQueries({ queryKey: [GET_CLASSIFIER_TEMPLATES_QUERY_KEY] })
       toast({
         title: 'Success',
-        description: 'Template deleted successfully!',
+        description: 'Classifier deleted successfully!',
         variant: 'default',
       })
       setDeleteDialogOpen(false)
@@ -46,7 +46,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     onError: (error: any) => {
       toast({
         title: 'Error',
-        description: error.message || 'Failed to delete template',
+        description: error.message || 'Failed to delete classifier',
         variant: 'destructive',
       })
     },
@@ -80,7 +80,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
               })
             }}
           >
-            Edit Template
+            Edit Classifier
             <DropdownMenuShortcut>
               <Edit size={16} />
             </DropdownMenuShortcut>
@@ -89,7 +89,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
             onClick={() => setDeleteDialogOpen(true)}
             className="text-red-600"
           >
-            Delete Template
+            Delete Classifier
             <DropdownMenuShortcut>
               <Trash2 size={16} />
             </DropdownMenuShortcut>
@@ -101,9 +101,9 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Template</DialogTitle>
+            <DialogTitle>Delete Classifier</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete the template "{row.original.templateName}"? This action cannot be undone.
+              Are you sure you want to delete the classifier "{row.original.templateName}"? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
