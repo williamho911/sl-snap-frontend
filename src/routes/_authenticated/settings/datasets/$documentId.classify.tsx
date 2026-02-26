@@ -60,6 +60,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { ClassifierConfigSection } from '@/features/app/settings/classifier/components/classifier-config-section'
+import { useStore } from '@/store'
 
 const sentimentSchema = z.object({
   name: z.string().min(1, 'Sentiment name is required'),
@@ -134,6 +135,12 @@ function RouteComponent() {
   const router = useRouter()
   const { toast } = useToast()
   const queryClient = useQueryClient()
+
+  const { user } = useStore()
+  const isSuperAdmin = user?.role === 'superuser'
+
+  // Model selection state (super admin only)
+  const [selectedModel, setSelectedModel] = useState('gemini/gemini-2.5-flash')
 
   // Template state
   const [saveTemplateDialogOpen, setSaveTemplateDialogOpen] = useState(false)
@@ -252,7 +259,7 @@ function RouteComponent() {
       })
       toast({
         title: 'Success',
-        description: 'Classifier template saved successfully!',
+        description: 'Classifier saved successfully!',
         variant: 'default',
       })
       setSaveTemplateDialogOpen(false)
@@ -263,7 +270,7 @@ function RouteComponent() {
     onError: (error: any) => {
       toast({
         title: 'Error',
-        description: error.message || 'Failed to save classifier template',
+        description: error.message || 'Failed to save classifier',
         variant: 'destructive',
       })
     },
@@ -276,7 +283,7 @@ function RouteComponent() {
       })
       toast({
         title: 'Success',
-        description: 'Template deleted successfully!',
+        description: 'Classifier deleted successfully!',
         variant: 'default',
       })
       refetchTemplates()
@@ -284,7 +291,7 @@ function RouteComponent() {
     onError: (error: any) => {
       toast({
         title: 'Error',
-        description: error.message || 'Failed to delete template',
+        description: error.message || 'Failed to delete classifier',
         variant: 'destructive',
       })
     },
@@ -295,7 +302,7 @@ function RouteComponent() {
     if (!templateName.trim()) {
       toast({
         title: 'Error',
-        description: 'Please enter a template name',
+        description: 'Please enter a classifier name',
         variant: 'destructive',
       })
       return
@@ -323,7 +330,7 @@ function RouteComponent() {
 
     toast({
       title: 'Success',
-      description: `Template "${template.templateName}" loaded for editing!`,
+      description: `Classifier "${template.templateName}" loaded for editing!`,
       variant: 'default',
     })
 
@@ -337,8 +344,8 @@ function RouteComponent() {
     setUseTemplateDirectly(true)
 
     toast({
-      title: 'Template Selected',
-      description: `Template "${template.templateName}" will be used directly for classification!`,
+      title: 'Classifier Selected',
+      description: `Classifier "${template.templateName}" will be used directly for classification!`,
       variant: 'default',
     })
 
@@ -346,7 +353,7 @@ function RouteComponent() {
   }
 
   const deleteTemplate = async (templateId: string) => {
-    if (window.confirm('Are you sure you want to delete this template?')) {
+    if (window.confirm('Are you sure you want to delete this classifier?')) {
       await deleteTemplateMutation.mutateAsync(templateId)
     }
   }
@@ -454,6 +461,7 @@ function RouteComponent() {
       sentimentPrompt?: string
       categoryPrompt?: string
       productPrompt?: string
+      llmModel?: string
     }
 
     if (useTemplateDirectly && selectedTemplateId) {
@@ -462,6 +470,7 @@ function RouteComponent() {
         documentId: data.documentId,
         datasetIdentifier: values.datasetIdentifier,
         templateId: selectedTemplateId,
+        ...(isSuperAdmin && { llmModel: selectedModel }),
       }
 
       console.log('🚀 Submitting classifier with template:', {
@@ -486,6 +495,7 @@ function RouteComponent() {
         sentimentPrompt: sentimentPrompt,
         categoryPrompt: categoryPrompt,
         productPrompt: productPrompt,
+        ...(isSuperAdmin && { llmModel: selectedModel }),
       }
 
       console.log('🚀 Submitting classifier payload:', {
@@ -552,17 +562,17 @@ function RouteComponent() {
                   className="flex items-center gap-2"
                 >
                   <Upload className="w-4 h-4" />
-                  Load Template
+                  Load Classifier
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[600px] max-h-[75vh] overflow-hidden flex flex-col">
                 <DialogHeader className="pb-3">
                   <DialogTitle className="text-lg font-semibold flex items-center gap-2">
                     <FileText className="w-4 h-4 text-primary-600" />
-                    Load Template
+                    Load Classifier
                   </DialogTitle>
                   <DialogDescription className="text-xs text-gray-600">
-                    Choose a saved template to load its configuration.
+                    Choose a saved classifier to load its configuration.
                   </DialogDescription>
                 </DialogHeader>
 
@@ -571,7 +581,7 @@ function RouteComponent() {
                   <div className="relative mb-3">
                     <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
                     <Input
-                      placeholder="Search templates..."
+                      placeholder="Search classifiers..."
                       value={templateSearchQuery}
                       onChange={(e) => setTemplateSearchQuery(e.target.value)}
                       className="pl-8 pr-3 h-9 text-sm"
@@ -586,10 +596,10 @@ function RouteComponent() {
                         <FileText className="w-6 h-6 text-gray-400" />
                       </div>
                       <h3 className="text-sm font-medium text-gray-900 mb-1">
-                        No templates found
+                        No classifiers found
                       </h3>
                       <p className="text-xs text-gray-500 max-w-sm">
-                        Create your first template by configuring classifiers
+                        Create your first classifier by configuring classifications
                         and saving them.
                       </p>
                     </div>
@@ -599,7 +609,7 @@ function RouteComponent() {
                         <Search className="w-6 h-6 text-gray-400" />
                       </div>
                       <h3 className="text-sm font-medium text-gray-900 mb-1">
-                        No templates match your search
+                        No classifiers match your search
                       </h3>
                       <p className="text-xs text-gray-500 max-w-sm">
                         Try adjusting your search query.
@@ -698,7 +708,7 @@ function RouteComponent() {
                   className="flex items-center gap-2"
                 >
                   <Save className="w-4 h-4" />
-                  Save as Template
+                  Save as Classifier
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[400px]">
@@ -706,7 +716,7 @@ function RouteComponent() {
                   <DialogTitle>Save Classifier</DialogTitle>
                   <DialogDescription>
                     Save the current classifier configuration as a reusable
-                    template.
+                    classifier.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -715,7 +725,7 @@ function RouteComponent() {
                       htmlFor="templateName"
                       className="text-sm font-medium"
                     >
-                      Template Name <span className="text-red-500">*</span>
+                      Classifier Name <span className="text-red-500">*</span>
                     </label>
                     <Input
                       id="templateName"
@@ -733,7 +743,7 @@ function RouteComponent() {
                     </label>
                     <Textarea
                       id="templateDescription"
-                      placeholder="Describe what this template is used for..."
+                      placeholder="Describe what this classifier is used for..."
                       value={templateDescription}
                       onChange={(e) => setTemplateDescription(e.target.value)}
                       className="resize-none h-20"
@@ -759,7 +769,7 @@ function RouteComponent() {
                   >
                     {saveTemplateMutation.isPending
                       ? 'Saving...'
-                      : 'Save Template'}
+                      : 'Save Classifier'}
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -829,6 +839,25 @@ function RouteComponent() {
               form={form}
               error={form.formState.errors.products?.message}
             />
+
+            {isSuperAdmin && (
+              <div className="space-y-2 pt-2">
+                <FormLabel>LLM Model</FormLabel>
+                <Select value={selectedModel} onValueChange={setSelectedModel}>
+                  <SelectTrigger className="w-[280px]">
+                    <SelectValue placeholder="Select model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
+                    <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
+                    <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-sm text-muted-foreground">
+                  Select the AI model to use for this classification.
+                </p>
+              </div>
+            )}
 
             <div className="flex justify-end gap-3 pt-4">
               <Button

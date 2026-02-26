@@ -13,5 +13,6 @@ export const documentListSchema = z.object({
   columnMapping: z.record(z.string(), z.string().nullable()).optional(),
   classifierTemplateId: z.string().optional(),
   classifierTemplateName: z.string().optional(),
+  llmModel: z.string().optional(),
 })
 export type TDocumentListSchema = z.infer<typeof documentListSchema>

@@ -118,7 +118,7 @@ function RouteComponent() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-sm">
-                    Template Name <span className="text-red-500">*</span>
+                    Classifier Name <span className="text-red-500">*</span>
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -143,7 +143,7 @@ function RouteComponent() {
                   </FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Describe what this template is used for..."
+                      placeholder="Describe what this classifier is used for..."
                       className="resize-none h-16 text-sm"
                       {...field}
                     />
@@ -198,7 +198,7 @@ function RouteComponent() {
               >
                 {createTemplateMutation.isPending
                   ? 'Creating...'
-                  : 'Create Template'}
+                  : 'Create Classifier'}
               </Button>
             </div>
           </form>

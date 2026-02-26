@@ -25,7 +25,7 @@ export default function ClassifierTemplateSettings() {
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>Classifiers</h2>
             <p className='text-muted-foreground'>
-              Manage your classifier templates for sentiment, category, and product classifications.
+              Manage your classifiers for sentiment, category, and product classifications.
             </p>
           </div>
           <Button
@@ -33,7 +33,7 @@ export default function ClassifierTemplateSettings() {
             className="flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
-            Create New Template
+            Create New Classifier
           </Button>
         </div>
         <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
@@ -43,17 +43,17 @@ export default function ClassifierTemplateSettings() {
                 <FileText className='w-8 h-8 text-gray-400' />
               </div>
               <h3 className='text-lg font-semibold text-gray-900 mb-2'>
-                No templates found
+                No classifiers found
               </h3>
               <p className='text-sm text-gray-600 max-w-md mb-6'>
-                Create your first classifier template by defining sentiments, categories, and products for classification tasks.
+                Create your first classifier by defining sentiments, categories, and products for classification tasks.
               </p>
               <Button
                 onClick={() => navigate({ to: '/settings/classifiers/new' })}
                 className="flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
-                Create Your First Template
+                Create Your First Classifier
               </Button>
             </div>
           ) : (
