@@ -157,6 +157,7 @@ export const useCreateDocumentClassifierMutation = (
       sentimentPrompt?: string
       categoryPrompt?: string
       productPrompt?: string
+      llmModel?: string
     }): Promise<unknown> =>
       documentService.createDocumentClassifier(
         payload.documentId,
@@ -166,6 +167,7 @@ export const useCreateDocumentClassifierMutation = (
           sentimentPrompt: payload.sentimentPrompt,
           categoryPrompt: payload.categoryPrompt,
           productPrompt: payload.productPrompt,
+          llmModel: payload.llmModel,
         }
       ),
     ...options,
