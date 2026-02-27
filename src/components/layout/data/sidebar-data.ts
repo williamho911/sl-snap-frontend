@@ -59,7 +59,7 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      role: 'admin',
+      role: 'user_admin',
       title: 'General',
       items: [
         {
@@ -70,7 +70,7 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      role: 'admin',
+      role: 'user_admin',
       title: 'Admin',
       items: [
         {
@@ -81,7 +81,7 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      role: 'admin',
+      role: 'user_admin',
       title: 'Classifications',
       items: [
         {
@@ -89,39 +89,6 @@ export const sidebarData: SidebarData = {
           url: '/settings/datasets',
           icon: IconDatabase,
         },
-        {
-          title: 'Classifiers',
-          url: '/settings/classifiers',
-          icon: IconCategoryPlus,
-        },
-      ],
-    },
-    {
-      role: 'user_admin',
-      title: 'General',
-      items: [
-        {
-          title: 'Agent',
-          url: '/agent',
-          icon: IconBrandWechat,
-        },
-      ],
-    },
-    {
-      role: 'user_admin',
-      title: 'Admin',
-      items: [
-        {
-          title: 'Users',
-          url: '/users',
-          icon: IconUsers,
-        },
-      ],
-    },
-    {
-      role: 'user_admin',
-      title: 'Classifications',
-      items: [
         {
           title: 'Classifiers',
           url: '/settings/classifiers',

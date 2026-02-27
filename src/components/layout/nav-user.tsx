@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '@/store/store.ts'
-import { ChevronsUpDown, LogOut, Trash2, Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, LogOut, Trash2, Loader2 } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,13 +30,24 @@ import { Input } from '@/components/ui/input'
 import { useAppLayout } from '@/features/app/useAppLayout.ts'
 import { useArchiveAllChatsMutation } from '@/api/chat'
 
+const roleLabels: Record<string, string> = {
+  superuser: 'Super Admin',
+  admin: 'User Admin',
+  user_admin: 'User Admin',
+  user: 'User',
+}
+
 export function NavUser() {
   const { user } = useStore.getState()
   const { isMobile } = useSidebar()
   const { handleLogout } = useAppLayout()
   const archiveAllMutation = useArchiveAllChatsMutation()
+  const [dropdownOpen, setDropdownOpen] = useState(false)
   const [showDeleteAllDialog, setShowDeleteAllDialog] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
+
+  const displayName = user?.name || user?.email?.split('@')[0] || ''
+  const roleLabel = user?.role ? roleLabels[user.role] ?? user.role : ''
 
   const handleDeleteAllChats = async () => {
     await archiveAllMutation.mutateAsync()
@@ -49,7 +61,7 @@ export function NavUser() {
     <>
       <SidebarMenu>
         <SidebarMenuItem>
-          <DropdownMenu>
+          <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
                 size='lg'
@@ -57,33 +69,41 @@ export function NavUser() {
               >
                 <Avatar className='h-8 w-8 rounded-lg'>
                   <AvatarFallback className='rounded-lg uppercase'>
-                    {user?.email[0]}
+                    {displayName[0]}
                   </AvatarFallback>
                 </Avatar>
                 <div className='grid flex-1 text-left text-sm leading-tight'>
-                  <span className='truncate font-semibold'>{user?.name}</span>
-                  <span className='truncate text-xs'>{user?.email}</span>
+                  <span className='truncate font-semibold'>{displayName}</span>
+                  <span className='truncate text-xs text-muted-foreground'>
+                    {roleLabel}
+                  </span>
                 </div>
-                <ChevronsUpDown className='ml-auto size-4' />
+                {dropdownOpen ? (
+                  <ChevronUp className='ml-auto size-4' />
+                ) : (
+                  <ChevronDown className='ml-auto size-4' />
+                )}
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className='w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg'
+              className='min-w-56 rounded-lg'
               side={isMobile ? 'bottom' : 'right'}
               align='end'
               sideOffset={4}
             >
               <DropdownMenuLabel className='p-0 font-normal'>
                 <div className='flex items-center gap-2 px-1 py-1.5 text-left text-sm'>
-                  <Avatar className='h-8 w-8 rounded-lg'>
-                    <AvatarImage src={user?.avatar} alt={user?.name} />
+                  <Avatar className='h-8 w-8 rounded-lg shrink-0'>
+                    <AvatarImage src={user?.avatar} alt={displayName} />
                     <AvatarFallback className='rounded-lg uppercase'>
-                      {user?.email[0]}
+                      {displayName[0]}
                     </AvatarFallback>
                   </Avatar>
                   <div className='grid flex-1 text-left text-sm leading-tight'>
-                    <span className='truncate font-semibold'>{user?.name}</span>
-                    <span className='truncate text-xs'>{user?.email}</span>
+                    <span className='break-all font-semibold'>{user?.email}</span>
+                    <Badge variant='outline' className='w-fit text-xs mt-0.5'>
+                      {roleLabel}
+                    </Badge>
                   </div>
                 </div>
               </DropdownMenuLabel>

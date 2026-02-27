@@ -1,6 +1,8 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState, useMemo, useEffect } from 'react'
 import { documentService } from '@/api/dataset'
+import { requireRoles } from '@/utils/role-guard'
+import { USER_ROLES } from '@/api/user/user.types'
 import {
   usePreviewMappingMutation,
   useConfirmColumnMappingMutation,
@@ -63,6 +65,7 @@ const FIELD_DISPLAY_LABELS: Record<string, string> = {
 export const Route = createFileRoute(
   '/_authenticated/settings/datasets/$documentId/map-columns',
 )({
+  beforeLoad: () => requireRoles([USER_ROLES.superuser, USER_ROLES.user_admin]),
   loader: async ({ params }) => {
     const { documentId } = params
     const documentDetail = await documentService.getDocument(documentId)

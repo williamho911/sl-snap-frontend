@@ -1,5 +1,7 @@
 import React from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { requireRoles } from '@/utils/role-guard'
+import { USER_ROLES } from '@/api/user/user.types'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -48,6 +50,7 @@ type EditTemplateFormData = z.infer<typeof editTemplateFormSchema>
 export const Route = createFileRoute(
   '/_authenticated/settings/classifiers/$templateId/edit',
 )({
+  beforeLoad: () => requireRoles([USER_ROLES.superuser, USER_ROLES.user_admin]),
   loader: async ({ params }) => {
     return {
       templateId: params.templateId,

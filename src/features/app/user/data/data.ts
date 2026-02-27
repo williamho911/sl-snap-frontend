@@ -30,12 +30,12 @@ export const documentStatusTypes = new Map<string, string>([
 
 export const userTypes = [
   {
-    label: 'Superuser',
+    label: 'Super Admin',
     value: 'superuser',
     icon: IconShield,
   },
   {
-    label: 'Admin',
+    label: 'User Admin',
     value: 'admin',
     icon: IconUserShield,
   },

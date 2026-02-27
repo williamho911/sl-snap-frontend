@@ -7,122 +7,124 @@ import { userTypes } from '../data/data'
 import { User } from '../data/schema'
 import { DataTableColumnHeader } from './data-table-column-header'
 
-export const columns: ColumnDef<User>[] = [
-  // {
-  //   id: 'select',
-  //   header: ({ table }) => (
-  //     <Checkbox
-  //       checked={
-  //         table.getIsAllPageRowsSelected() ||
-  //         (table.getIsSomePageRowsSelected() && 'indeterminate')
-  //       }
-  //       onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-  //       aria-label='Select all'
-  //       className='translate-y-[2px]'
-  //     />
-  //   ),
-  //   meta: {
-  //     className: cn(
-  //       'sticky md:table-cell left-0 z-10 rounded-tl',
-  //       'bg-background transition-colors duration-200 group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted'
-  //     ),
-  //   },
-  //   cell: ({ row }) => (
-  //     <Checkbox
-  //       checked={row.getIsSelected()}
-  //       onCheckedChange={(value) => row.toggleSelected(!!value)}
-  //       aria-label='Select row'
-  //       className='translate-y-[2px]'
-  //     />
-  //   ),
-  //   enableSorting: false,
-  //   enableHiding: false,
-  // },
-  {
-    accessorKey: 'email',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Email' />
-    ),
-    enableHiding: false,
-    enableSorting: false,
-    cell: ({ row }) => (
-      <div className='w-fit text-nowrap'>{row.getValue('email')}</div>
-    ),
-  },
-  {
-    accessorKey: 'isActive',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        className='flex justify-center'
-        column={column}
-        title='Email Verified'
-      />
-    ),
-    cell: ({ row }) => {
-      const { isEmailConfirmed } = row.original
-      // const badgeColor = callTypes.get(status)
-      return (
-        <div className='flex justify-center'>
-          {/*<Badge variant='outline' className={cn('capitalize')}>*/}
-          {isEmailConfirmed ? (
-            <Badge
-              variant='outline'
-              className={cn('capitalize', 'text-protective-700')}
-            >
-              Yes
-            </Badge>
-          ) : (
-            <Badge
-              variant='outline'
-              className={cn('capitalize', 'text-destructive-700')}
-            >
-              No
-            </Badge>
-          )}
-          {/*</Badge>*/}
-        </div>
-      )
+export function getColumns(currentUserRole?: string): ColumnDef<User>[] {
+  const cols: ColumnDef<User>[] = [
+    {
+      accessorKey: 'email',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='Email' />
+      ),
+      enableHiding: false,
+      enableSorting: false,
+      cell: ({ row }) => (
+        <div className='w-fit text-nowrap'>{row.getValue('email')}</div>
+      ),
     },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
+    {
+      accessorKey: 'isActive',
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          className='flex justify-center'
+          column={column}
+          title='Email Verified'
+        />
+      ),
+      cell: ({ row }) => {
+        const { isEmailConfirmed } = row.original
+        return (
+          <div className='flex justify-center'>
+            {isEmailConfirmed ? (
+              <Badge
+                variant='outline'
+                className={cn('capitalize', 'text-protective-700')}
+              >
+                Yes
+              </Badge>
+            ) : (
+              <Badge
+                variant='outline'
+                className={cn('capitalize', 'text-destructive-700')}
+              >
+                No
+              </Badge>
+            )}
+          </div>
+        )
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id))
+      },
+      enableHiding: false,
+      enableSorting: false,
     },
-    enableHiding: false,
-    enableSorting: false,
-  },
-  {
-    accessorKey: 'role',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        className='flex justify-center'
-        column={column}
-        title='Role'
-      />
-    ),
-    cell: ({ row }) => {
-      const { role } = row.original
-      const userType = userTypes.find(({ value }) => value === role)
+    {
+      accessorKey: 'role',
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          className='flex justify-center'
+          column={column}
+          title='Role'
+        />
+      ),
+      cell: ({ row }) => {
+        const { role } = row.original
+        const userType = userTypes.find(({ value }) => value === role)
 
-      if (!userType) {
-        return null
-      }
+        if (!userType) {
+          return null
+        }
 
-      return (
-        <div className='flex gap-x-2 justify-center'>
-          {userType.icon && (
-            <userType.icon size={16} className='text-muted-foreground' />
-          )}
-          <span className='capitalize text-sm'>{row.getValue('role')}</span>
-        </div>
-      )
+        return (
+          <div className='flex gap-x-2 justify-center'>
+            {userType.icon && (
+              <userType.icon size={16} className='text-muted-foreground' />
+            )}
+            <span className='text-sm'>{userType.label}</span>
+          </div>
+        )
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id))
+      },
+      enableSorting: false,
+      enableHiding: false,
     },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
-    },
-    enableSorting: false,
-    enableHiding: false,
-  },
-  {
+  ]
+
+  if (currentUserRole === 'superuser') {
+    cols.push({
+      accessorKey: 'isInternal',
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          className='flex justify-center'
+          column={column}
+          title='Internal'
+        />
+      ),
+      cell: ({ row }) => {
+        const { isInternal } = row.original
+        return (
+          <div className='flex justify-center'>
+            {isInternal ? (
+              <Badge variant='outline' className={cn('text-amber-700')}>
+                Internal
+              </Badge>
+            ) : null}
+          </div>
+        )
+      },
+      enableSorting: false,
+      enableHiding: false,
+    })
+  }
+
+  cols.push({
     id: 'actions',
     cell: DataTableRowActions,
-  },
-]
+  })
+
+  return cols
+}
+
+/** @deprecated Use getColumns(role) instead */
+export const columns = getColumns()

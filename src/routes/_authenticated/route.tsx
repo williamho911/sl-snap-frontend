@@ -1,5 +1,5 @@
 import Cookies from 'js-cookie'
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import moment from 'moment'
 import { useGetTenantSubscriptionQuery } from '@/api/tenant'
 import { cn } from '@/lib/utils'
@@ -8,15 +8,14 @@ import { SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
 import WarningButton from '@/components/warning-button'
+import { useStore } from '@/store'
 
 export const Route = createFileRoute('/_authenticated')({
-  preload: true,
-  loader: async () => {
-    // add isAuthenticated here
-    //const {data, error} = await userService.getCurrentUserDetail();
-    // const { user } = useStore.getState();
-    // if(!user)
-    //   return redirect({ to: '/sign-in'});
+  beforeLoad: () => {
+    const { accessToken, user } = useStore.getState()
+    if (!accessToken || !user) {
+      throw redirect({ to: '/sign-in' })
+    }
   },
   component: RouteComponent,
 })

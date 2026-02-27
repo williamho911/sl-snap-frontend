@@ -4,10 +4,13 @@ import ContentSection from '@/components/content-section.tsx'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
 import SubscriptionPlanForm from '@/features/app/subscription-plan/components/subscription-plan-form.tsx'
+import { requireRoles } from '@/utils/role-guard'
+import { USER_ROLES } from '@/api/user/user.types'
 
 export const Route = createFileRoute(
   '/_authenticated/subscription-plans/subscription-plan/create'
 )({
+  beforeLoad: () => requireRoles([USER_ROLES.superuser]),
   component: RouteComponent,
 })
 

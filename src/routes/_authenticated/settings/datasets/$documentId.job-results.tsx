@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { useStore } from '@/store'
+import { requireRoles } from '@/utils/role-guard'
+import { USER_ROLES } from '@/api/user/user.types'
 import {
   useClassifierJobResultsQuery,
   useInvalidRecordsQuery,
@@ -267,6 +269,7 @@ function InvalidRecordsTable({
 export const Route = createFileRoute(
   '/_authenticated/settings/datasets/$documentId/job-results',
 )({
+  beforeLoad: () => requireRoles([USER_ROLES.superuser, USER_ROLES.user_admin]),
   loader: async ({ params }) => {
     const { documentId } = params
     const documentDetail = await documentService.getDocument(documentId)

@@ -1,5 +1,7 @@
 import React from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { requireRoles } from '@/utils/role-guard'
+import { USER_ROLES } from '@/api/user/user.types'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -47,6 +49,7 @@ type CreateTemplateFormData = z.infer<typeof createTemplateFormSchema>
 export const Route = createFileRoute(
   '/_authenticated/settings/classifiers/new',
 )({
+  beforeLoad: () => requireRoles([USER_ROLES.superuser, USER_ROLES.user_admin]),
   component: RouteComponent,
 })
 

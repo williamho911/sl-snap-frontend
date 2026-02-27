@@ -24,6 +24,7 @@ const userSchema = z.object({
   phoneNumber: z.string(),
   isActive: z.boolean(),
   isEmailConfirmed: z.boolean(),
+  isInternal: z.boolean().optional(),
   role: userRoleSchema,
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
