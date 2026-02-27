@@ -1,7 +1,9 @@
+import { useMemo } from 'react'
 import { useGetUsersQuery } from '@/api/user/user.hook'
+import { useStore } from '@/store'
 import { Header } from '@/components/layout/header.tsx'
 import { Main } from '@/components/layout/main.tsx'
-import { columns } from '@/features/app/user/components/users-columns.tsx'
+import { getColumns } from '@/features/app/user/components/users-columns.tsx'
 import { UsersDialogs } from '@/features/app/user/components/users-dialogs.tsx'
 import { UsersPrimaryButtons } from '@/features/app/user/components/users-primary-buttons.tsx'
 import { UsersTable } from '@/features/app/user/components/users-table.tsx'
@@ -9,6 +11,8 @@ import UsersProvider from '@/features/app/user/context/users-context.tsx'
 
 export default function User() {
   const { data: users, isPending } = useGetUsersQuery({ staleTime: 0 })
+  const user = useStore.use.user()
+  const columns = useMemo(() => getColumns(user?.role), [user?.role])
 
   if (isPending) return <>loading...</>
 
@@ -38,7 +42,7 @@ export default function User() {
         {/*  </Button>*/}
         {/*</div>*/}
         <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
-          <UsersTable data={users?.data} columns={columns} />
+          <UsersTable data={users?.data ?? []} columns={columns} />
         </div>
       </Main>
       <UsersDialogs />

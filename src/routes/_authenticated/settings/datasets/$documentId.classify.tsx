@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useState, useEffect } from 'react'
 import { classifierApiURL } from '@/utils/env'
-import { cn } from '@/lib/utils'
 import { documentService } from '@/api/dataset'
 import {
   useCreateDocumentClassifierMutation,
@@ -61,7 +60,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { ClassifierConfigSection } from '@/features/app/settings/classifier/components/classifier-config-section'
-import { useStore } from '@/store'
+import { requireRoles } from '@/utils/role-guard'
+import { USER_ROLES } from '@/api/user/user.types'
 
 const sentimentSchema = z.object({
   name: z.string().min(1, 'Sentiment name is required'),
@@ -118,6 +118,7 @@ const getFileExtensionFromMimeType = (mimeType: string): string => {
 export const Route = createFileRoute(
   '/_authenticated/settings/datasets/$documentId/classify',
 )({
+  beforeLoad: () => requireRoles([USER_ROLES.superuser, USER_ROLES.user_admin]),
   loader: async ({ params }) => {
     const { documentId } = params
     const documentDetail = await documentService.getDocument(documentId)
@@ -137,10 +138,7 @@ function RouteComponent() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
 
-  const { user } = useStore()
-  const isSuperAdmin = user?.role === 'superuser'
-
-  // Model selection state (super admin only)
+  // Model selection state
   const [selectedModel, setSelectedModel] = useState('gemini/gemini-2.5-flash')
 
   // Template state
@@ -471,7 +469,7 @@ function RouteComponent() {
         documentId: data.documentId,
         datasetIdentifier: values.datasetIdentifier,
         templateId: selectedTemplateId,
-        ...(isSuperAdmin && { llmModel: selectedModel }),
+        llmModel: selectedModel,
       }
 
       console.log('🚀 Submitting classifier with template:', {
@@ -496,7 +494,7 @@ function RouteComponent() {
         sentimentPrompt: sentimentPrompt,
         categoryPrompt: categoryPrompt,
         productPrompt: productPrompt,
-        ...(isSuperAdmin && { llmModel: selectedModel }),
+        llmModel: selectedModel,
       }
 
       console.log('🚀 Submitting classifier payload:', {
@@ -784,7 +782,7 @@ function RouteComponent() {
             onSubmit={form.handleSubmit(handleSubmit)}
             className="space-y-4"
           >
-            <div className={cn("grid gap-4", isSuperAdmin ? "grid-cols-2" : "grid-cols-1")}>
+            <div className="grid gap-4 grid-cols-2">
               <FormField
                 control={form.control}
                 name="datasetIdentifier"
@@ -816,24 +814,22 @@ function RouteComponent() {
                 )}
               />
 
-              {isSuperAdmin && (
-                <div className="space-y-1">
-                  <FormLabel>LLM Model</FormLabel>
-                  <Select value={selectedModel} onValueChange={setSelectedModel}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select model" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-                      <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
-                      <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-sm text-muted-foreground">
-                    Select the AI model to use for classification.
-                  </p>
-                </div>
-              )}
+              <div className="space-y-1">
+                <FormLabel>LLM Model</FormLabel>
+                <Select value={selectedModel} onValueChange={setSelectedModel}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
+                    <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
+                    <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-sm text-muted-foreground">
+                  Select the AI model to use for classification.
+                </p>
+              </div>
             </div>
 
             <ClassifierConfigSection

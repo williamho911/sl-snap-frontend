@@ -10,6 +10,7 @@ import {
   useUserUpdateMutation,
 } from '@/api/user/user.hook.ts'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,7 @@ const formSchema = z
     role: z.string().min(1, { message: 'Role is required.' }),
     isEdit: z.boolean(),
     tenants: z.array(z.string()).optional(),
+    isInternal: z.boolean().optional(),
   })
   .superRefine(() => {
     // Add validation logic here if needed
@@ -90,19 +92,10 @@ export function UsersActionDialog({ currentRow, open, onOpenChange }: Props) {
   const userRoles = userTypes.filter(({ label, value }) => {
     switch (user?.role) {
       case 'superuser': {
-        if (tenant?.slug === 'cmrs') {
-          return ['superuser', 'admin'].includes(value)
-        }
-        return ['user_admin', 'user'].includes(value)
-      }
-      case 'admin': {
-        if (tenant?.slug === 'cmrs') {
-          return ['admin', 'user_admin', 'user'].includes(value)
-        }
-        return ['user_admin', 'user'].includes(value)
+        return ['superuser', 'user_admin', 'user'].includes(value)
       }
       case 'user_admin': {
-        return ['user'].includes(value)
+        return ['user_admin', 'user'].includes(value)
       }
     }
   })
@@ -194,6 +187,25 @@ export function UsersActionDialog({ currentRow, open, onOpenChange }: Props) {
                         </div>
                       </FormControl>
                       <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              {user?.role === 'superuser' && (
+                <FormField
+                  control={form.control}
+                  name='isInternal'
+                  render={({ field }) => (
+                    <FormItem className='flex flex-row items-center gap-2 space-y-0'>
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormLabel className='text-sm font-normal'>
+                        Mark as internal user
+                      </FormLabel>
                     </FormItem>
                   )}
                 />

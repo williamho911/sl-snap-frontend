@@ -18,6 +18,7 @@ import { Route as AuthenticatedAgentRouteImport } from './routes/_authenticated/
 import { Route as authVerifyOtpRouteImport } from './routes/(auth)/verify-otp'
 import { Route as authVerifyEmailRouteImport } from './routes/(auth)/verify-email'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
+import { Route as AuthenticatedTenantSettingsRouteRouteImport } from './routes/_authenticated/tenant-settings/route'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedTenantsIndexRouteImport } from './routes/_authenticated/tenants/index'
 import { Route as AuthenticatedSubscriptionsIndexRouteImport } from './routes/_authenticated/subscriptions/index'
@@ -38,9 +39,6 @@ import { Route as AuthenticatedSettingsDatasetsDocumentIdClassifyRouteImport } f
 import { Route as AuthenticatedSettingsDatasetsDocumentFieldIdValuesRouteImport } from './routes/_authenticated/settings/datasets/$documentFieldId.values'
 import { Route as AuthenticatedSettingsClassifiersTemplateIdEditRouteImport } from './routes/_authenticated/settings/classifiers/$templateId.edit'
 
-const AuthenticatedTenantSettingsRouteLazyRouteImport = createFileRoute(
-  '/_authenticated/tenant-settings',
-)()
 const AuthenticatedTenantSettingsLlmModelsIndexLazyRouteImport =
   createFileRoute('/_authenticated/tenant-settings/llm-models/')()
 const AuthenticatedTenantSettingsClassificationSchemasIndexLazyRouteImport =
@@ -55,16 +53,6 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedTenantSettingsRouteLazyRoute =
-  AuthenticatedTenantSettingsRouteLazyRouteImport.update({
-    id: '/tenant-settings',
-    path: '/tenant-settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/tenant-settings/route.lazy').then(
-      (d) => d.Route,
-    ),
-  )
 const AuthenticatedReplyRecommendationRoute =
   AuthenticatedReplyRecommendationRouteImport.update({
     id: '/reply-recommendation',
@@ -91,6 +79,16 @@ const authSignInRoute = authSignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedTenantSettingsRouteRoute =
+  AuthenticatedTenantSettingsRouteRouteImport.update({
+    id: '/tenant-settings',
+    path: '/tenant-settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/tenant-settings/route.lazy').then(
+      (d) => d.Route,
+    ),
+  )
 const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -130,7 +128,7 @@ const AuthenticatedTenantSettingsLlmModelsIndexLazyRoute =
   AuthenticatedTenantSettingsLlmModelsIndexLazyRouteImport.update({
     id: '/llm-models/',
     path: '/llm-models/',
-    getParentRoute: () => AuthenticatedTenantSettingsRouteLazyRoute,
+    getParentRoute: () => AuthenticatedTenantSettingsRouteRoute,
   } as any).lazy(() =>
     import('./routes/_authenticated/tenant-settings/llm-models/index.lazy').then(
       (d) => d.Route,
@@ -140,7 +138,7 @@ const AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute =
   AuthenticatedTenantSettingsClassificationSchemasIndexLazyRouteImport.update({
     id: '/classification-schemas/',
     path: '/classification-schemas/',
-    getParentRoute: () => AuthenticatedTenantSettingsRouteLazyRoute,
+    getParentRoute: () => AuthenticatedTenantSettingsRouteRoute,
   } as any).lazy(() =>
     import('./routes/_authenticated/tenant-settings/classification-schemas/index.lazy').then(
       (d) => d.Route,
@@ -227,12 +225,12 @@ const AuthenticatedSettingsClassifiersTemplateIdEditRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
+  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteRouteWithChildren
   '/sign-in': typeof authSignInRoute
   '/verify-email': typeof authVerifyEmailRoute
   '/verify-otp': typeof authVerifyOtpRoute
   '/agent': typeof AuthenticatedAgentRouteWithChildren
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
-  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
   '/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
   '/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
@@ -256,12 +254,12 @@ export interface FileRoutesByFullPath {
   '/subscription-plans/subscription-plan/$planId/edit': typeof AuthenticatedSubscriptionPlansSubscriptionPlanPlanIdEditRoute
 }
 export interface FileRoutesByTo {
+  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteRouteWithChildren
   '/sign-in': typeof authSignInRoute
   '/verify-email': typeof authVerifyEmailRoute
   '/verify-otp': typeof authVerifyOtpRoute
   '/agent': typeof AuthenticatedAgentRouteWithChildren
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
-  '/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/': typeof AuthenticatedIndexRoute
   '/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
   '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
@@ -288,12 +286,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/tenant-settings': typeof AuthenticatedTenantSettingsRouteRouteWithChildren
   '/(auth)/sign-in': typeof authSignInRoute
   '/(auth)/verify-email': typeof authVerifyEmailRoute
   '/(auth)/verify-otp': typeof authVerifyOtpRoute
   '/_authenticated/agent': typeof AuthenticatedAgentRouteWithChildren
   '/_authenticated/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
-  '/_authenticated/tenant-settings': typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
   '/_authenticated/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
@@ -321,12 +319,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/tenant-settings'
     | '/sign-in'
     | '/verify-email'
     | '/verify-otp'
     | '/agent'
     | '/reply-recommendation'
-    | '/tenant-settings'
     | '/agent/$chatId'
     | '/prompt-bot/'
     | '/subscription-plans/'
@@ -350,12 +348,12 @@ export interface FileRouteTypes {
     | '/subscription-plans/subscription-plan/$planId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/tenant-settings'
     | '/sign-in'
     | '/verify-email'
     | '/verify-otp'
     | '/agent'
     | '/reply-recommendation'
-    | '/tenant-settings'
     | '/'
     | '/agent/$chatId'
     | '/prompt-bot'
@@ -381,12 +379,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authenticated'
+    | '/_authenticated/tenant-settings'
     | '/(auth)/sign-in'
     | '/(auth)/verify-email'
     | '/(auth)/verify-otp'
     | '/_authenticated/agent'
     | '/_authenticated/reply-recommendation'
-    | '/_authenticated/tenant-settings'
     | '/_authenticated/'
     | '/_authenticated/agent/$chatId'
     | '/_authenticated/prompt-bot/'
@@ -434,13 +432,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/tenant-settings': {
-      id: '/_authenticated/tenant-settings'
-      path: '/tenant-settings'
-      fullPath: '/tenant-settings'
-      preLoaderRoute: typeof AuthenticatedTenantSettingsRouteLazyRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/reply-recommendation': {
       id: '/_authenticated/reply-recommendation'
       path: '/reply-recommendation'
@@ -475,6 +466,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sign-in'
       preLoaderRoute: typeof authSignInRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/tenant-settings': {
+      id: '/_authenticated/tenant-settings'
+      path: '/tenant-settings'
+      fullPath: '/tenant-settings'
+      preLoaderRoute: typeof AuthenticatedTenantSettingsRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/users/': {
       id: '/_authenticated/users/'
@@ -523,14 +521,14 @@ declare module '@tanstack/react-router' {
       path: '/llm-models'
       fullPath: '/tenant-settings/llm-models/'
       preLoaderRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRouteImport
-      parentRoute: typeof AuthenticatedTenantSettingsRouteLazyRoute
+      parentRoute: typeof AuthenticatedTenantSettingsRouteRoute
     }
     '/_authenticated/tenant-settings/classification-schemas/': {
       id: '/_authenticated/tenant-settings/classification-schemas/'
       path: '/classification-schemas'
       fullPath: '/tenant-settings/classification-schemas/'
       preLoaderRoute: typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRouteImport
-      parentRoute: typeof AuthenticatedTenantSettingsRouteLazyRoute
+      parentRoute: typeof AuthenticatedTenantSettingsRouteRoute
     }
     '/_authenticated/settings/datasets/': {
       id: '/_authenticated/settings/datasets/'
@@ -626,6 +624,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedTenantSettingsRouteRouteChildren {
+  AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute: typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
+  AuthenticatedTenantSettingsLlmModelsIndexLazyRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
+}
+
+const AuthenticatedTenantSettingsRouteRouteChildren: AuthenticatedTenantSettingsRouteRouteChildren =
+  {
+    AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute:
+      AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute,
+    AuthenticatedTenantSettingsLlmModelsIndexLazyRoute:
+      AuthenticatedTenantSettingsLlmModelsIndexLazyRoute,
+  }
+
+const AuthenticatedTenantSettingsRouteRouteWithChildren =
+  AuthenticatedTenantSettingsRouteRoute._addFileChildren(
+    AuthenticatedTenantSettingsRouteRouteChildren,
+  )
+
 interface AuthenticatedAgentRouteChildren {
   AuthenticatedAgentChatIdRoute: typeof AuthenticatedAgentChatIdRoute
 }
@@ -637,28 +653,10 @@ const AuthenticatedAgentRouteChildren: AuthenticatedAgentRouteChildren = {
 const AuthenticatedAgentRouteWithChildren =
   AuthenticatedAgentRoute._addFileChildren(AuthenticatedAgentRouteChildren)
 
-interface AuthenticatedTenantSettingsRouteLazyRouteChildren {
-  AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute: typeof AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute
-  AuthenticatedTenantSettingsLlmModelsIndexLazyRoute: typeof AuthenticatedTenantSettingsLlmModelsIndexLazyRoute
-}
-
-const AuthenticatedTenantSettingsRouteLazyRouteChildren: AuthenticatedTenantSettingsRouteLazyRouteChildren =
-  {
-    AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute:
-      AuthenticatedTenantSettingsClassificationSchemasIndexLazyRoute,
-    AuthenticatedTenantSettingsLlmModelsIndexLazyRoute:
-      AuthenticatedTenantSettingsLlmModelsIndexLazyRoute,
-  }
-
-const AuthenticatedTenantSettingsRouteLazyRouteWithChildren =
-  AuthenticatedTenantSettingsRouteLazyRoute._addFileChildren(
-    AuthenticatedTenantSettingsRouteLazyRouteChildren,
-  )
-
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedTenantSettingsRouteRoute: typeof AuthenticatedTenantSettingsRouteRouteWithChildren
   AuthenticatedAgentRoute: typeof AuthenticatedAgentRouteWithChildren
   AuthenticatedReplyRecommendationRoute: typeof AuthenticatedReplyRecommendationRoute
-  AuthenticatedTenantSettingsRouteLazyRoute: typeof AuthenticatedTenantSettingsRouteLazyRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedPromptBotIndexRoute: typeof AuthenticatedPromptBotIndexRoute
   AuthenticatedSubscriptionPlansIndexRoute: typeof AuthenticatedSubscriptionPlansIndexRoute
@@ -681,10 +679,10 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedTenantSettingsRouteRoute:
+    AuthenticatedTenantSettingsRouteRouteWithChildren,
   AuthenticatedAgentRoute: AuthenticatedAgentRouteWithChildren,
   AuthenticatedReplyRecommendationRoute: AuthenticatedReplyRecommendationRoute,
-  AuthenticatedTenantSettingsRouteLazyRoute:
-    AuthenticatedTenantSettingsRouteLazyRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedPromptBotIndexRoute: AuthenticatedPromptBotIndexRoute,
   AuthenticatedSubscriptionPlansIndexRoute:

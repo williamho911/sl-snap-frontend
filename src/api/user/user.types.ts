@@ -3,8 +3,8 @@ import { z } from 'zod'
 export const USER_ROLES = {
   superuser: 'superuser',
   admin: 'admin',
-  basic: 'basic',
-  pro: 'pro',
+  user_admin: 'user_admin',
+  user: 'user',
 } as const
 
 export const userRoleSchema = z.nativeEnum(USER_ROLES)
