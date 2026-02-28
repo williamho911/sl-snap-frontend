@@ -1,6 +1,7 @@
 import { ApiService } from '../apiService'
 import { withAuthHooks } from '@/api/auth'
 import { classifierApiURL } from '@/utils/env'
+import { useStore } from '@/store'
 import {
   AskQuestionRequest,
   ChatRequest,
@@ -208,12 +209,11 @@ class AmaApiService extends ApiService {
   }
 
   private getAuthHeaders(): Record<string, string> {
-    // Get auth headers from the existing service configuration
-    // This will include any authentication tokens
     const headers: Record<string, string> = {}
-
-    // Add any auth headers that are configured in the base service
-    // You may need to adjust this based on your auth implementation
+    const { tenant } = useStore.getState()
+    if (tenant?.slug) {
+      headers['X-Tenant-Slug'] = tenant.slug
+    }
     return headers
   }
 }
