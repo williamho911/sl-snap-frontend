@@ -247,7 +247,7 @@ export const useColumnMappingFieldInfoQuery = (
 }
 
 export const useCancelClassifierJobMutation = (
-  options?: UseMutationOptions<[TApiServiceError | null, { cancelled: boolean; message: string } | null], TApiServiceError, string>
+  options?: UseMutationOptions<{ cancelled: boolean; message: string }, TApiServiceError, string>
 ) => {
   return useMutation({
     mutationFn: (documentId: string) => documentService.cancelClassifierJob(documentId),
