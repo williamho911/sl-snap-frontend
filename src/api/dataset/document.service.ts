@@ -220,11 +220,9 @@ class DocumentService {
   }
 
   cancelClassifierJob(documentId: string, options?: TApiServiceOptions) {
-    return handleAsync<TApiServiceError, { cancelled: boolean; message: string }>(() =>
-      apiService.delete<{ cancelled: boolean; message: string }>(
-        `${this.rootEndpoint}/${documentId}/classifiers/cancel`,
-        options
-      )
+    return apiService.delete<{ cancelled: boolean; message: string }>(
+      `${this.rootEndpoint}/${documentId}/classifiers/cancel`,
+      options
     )
   }
 
