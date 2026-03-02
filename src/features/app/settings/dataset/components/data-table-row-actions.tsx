@@ -90,8 +90,8 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     )
   }
 
-  // Show "View Results" for processing, "View Results" + "Download" for completed
-  if (documentStatus === 'processing' || documentStatus === 'completed') {
+  // Show "View Results" for processing/completed/cancelled
+  if (documentStatus === 'processing' || documentStatus === 'completed' || documentStatus === 'cancelled') {
     return (
       <div className='flex gap-1'>
         <Button

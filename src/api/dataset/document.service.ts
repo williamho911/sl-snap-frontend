@@ -219,6 +219,15 @@ class DocumentService {
     )
   }
 
+  cancelClassifierJob(documentId: string, options?: TApiServiceOptions) {
+    return handleAsync<TApiServiceError, { cancelled: boolean; message: string }>(() =>
+      apiService.delete<{ cancelled: boolean; message: string }>(
+        `${this.rootEndpoint}/${documentId}/classifiers/cancel`,
+        options
+      )
+    )
+  }
+
   getInvalidRecords(documentId: string, limit: number = 100, offset: number = 0, options?: TApiServiceOptions) {
     return apiService.get<InvalidRecordsResponse>(
       `${this.rootEndpoint}/${documentId}/classifiers/invalid-records`,

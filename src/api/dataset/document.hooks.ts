@@ -246,6 +246,15 @@ export const useColumnMappingFieldInfoQuery = (
   })
 }
 
+export const useCancelClassifierJobMutation = (
+  options?: UseMutationOptions<[TApiServiceError | null, { cancelled: boolean; message: string } | null], TApiServiceError, string>
+) => {
+  return useMutation({
+    mutationFn: (documentId: string) => documentService.cancelClassifierJob(documentId),
+    ...options,
+  })
+}
+
 export const useInvalidRecordsQuery = (
   documentId: string,
   limit: number = 100,

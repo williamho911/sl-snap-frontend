@@ -6,6 +6,7 @@ import { USER_ROLES } from '@/api/user/user.types'
 import {
   useClassifierJobResultsQuery,
   useInvalidRecordsQuery,
+  useCancelClassifierJobMutation,
 } from '@/api/dataset'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema'
 import { documentService } from '@/api/dataset'
@@ -34,7 +35,20 @@ import {
   AlertCircle,
   RefreshCw,
   Loader2,
+  StopCircle,
+  Ban,
 } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { formatDistanceToNow } from 'date-fns'
 
 const FIELD_DISPLAY_LABELS: Record<string, string> = {
@@ -57,6 +71,9 @@ const getStatusIcon = (status: string) => {
     case 'failed':
     case 'error':
       return <XCircle className="w-5 h-5 text-red-600" />
+    case 'revoked':
+    case 'cancelled':
+      return <Ban className="w-5 h-5 text-orange-600" />
     case 'pending':
     case 'processing':
     case 'running':
@@ -76,6 +93,9 @@ const getStatusVariant = (
     case 'failed':
     case 'error':
       return 'destructive'
+    case 'revoked':
+    case 'cancelled':
+      return 'outline'
     case 'pending':
     case 'processing':
     case 'running':
@@ -302,6 +322,8 @@ function RouteComponent() {
     staleTime: 30000,
   })
 
+  const cancelMutation = useCancelClassifierJobMutation()
+
   const jobStatus = jobResults?.jobResults?.status || data.documentDetail.status
   const isStillProcessing = [
     'pending',
@@ -310,6 +332,15 @@ function RouteComponent() {
     'progress',
     'started',
   ].includes(jobStatus?.toLowerCase())
+  const isCancelled = ['revoked', 'cancelled'].includes(jobStatus?.toLowerCase())
+
+  const handleCancelJob = useCallback(() => {
+    cancelMutation.mutate(data.documentId, {
+      onSuccess: () => {
+        refetch()
+      },
+    })
+  }, [cancelMutation, data.documentId, refetch])
 
   // Countdown timer for auto-refresh while processing
   useEffect(() => {
@@ -413,6 +444,38 @@ function RouteComponent() {
         </div>
 
         <div className="flex items-center space-x-2">
+          {isStillProcessing && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={cancelMutation.isPending}
+                >
+                  {cancelMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <StopCircle className="w-4 h-4 mr-2" />
+                  )}
+                  Cancel Job
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Cancel Classification Job?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will stop the classification task. Any batches already processed and saved to the database will be kept, but remaining rows will not be classified.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep Running</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleCancelJob}>
+                    Cancel Job
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -428,6 +491,19 @@ function RouteComponent() {
       {job?.is_batch_mode && isStillProcessing && (
         <div className="bg-amber-50 border border-amber-200 px-4 py-3 rounded-md text-sm text-amber-800">
           This dataset is being processed using the Batch API. It is expected to complete within 24 hours from the time processing started.
+        </div>
+      )}
+
+      {/* Cancelled notice */}
+      {isCancelled && (
+        <div className="bg-orange-50 border border-orange-200 px-4 py-3 rounded-md text-sm text-orange-800">
+          <div className="flex items-center gap-2">
+            <Ban className="w-4 h-4 shrink-0" />
+            <span className="font-medium">This classification job was cancelled.</span>
+          </div>
+          {job?.error && (
+            <p className="mt-1 ml-6 text-orange-700">{job.error}</p>
+          )}
         </div>
       )}
 
@@ -466,6 +542,15 @@ function RouteComponent() {
                   <CheckCircle className="w-4 h-4 text-green-500" />
                   <span className="text-sm font-semibold text-green-600">
                     Completed
+                  </span>
+                </div>
+              ) : ['revoked', 'cancelled'].includes(
+                  effectiveStatus?.toLowerCase(),
+                ) ? (
+                <div className="flex items-center space-x-2">
+                  <Ban className="w-4 h-4 text-orange-500" />
+                  <span className="text-sm font-semibold text-orange-600">
+                    Cancelled
                   </span>
                 </div>
               ) : ['failed', 'error', 'failure'].includes(
@@ -552,7 +637,7 @@ function RouteComponent() {
       </div>
 
       {/* Error Details */}
-      {job?.error && (
+      {job?.error && !isCancelled && (
         <div className="bg-white border border-red-200 p-6">
           <div className="flex items-center text-red-700 mb-4">
             <XCircle className="w-5 h-5 mr-2" />
