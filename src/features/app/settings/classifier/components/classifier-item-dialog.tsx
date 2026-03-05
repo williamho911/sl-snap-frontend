@@ -18,8 +18,8 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
 
 const classifierItemSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -67,7 +67,7 @@ export function ClassifierItemDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[800px] max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -77,13 +77,13 @@ export function ClassifierItemDialog({
               e.stopPropagation()
               form.handleSubmit(handleFormSubmit)(e)
             }}
-            className="space-y-4"
+            className="flex flex-col gap-4 min-h-0"
           >
             <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex-shrink-0">
                   <FormLabel>Name <span className="text-red-500">*</span></FormLabel>
                   <FormControl>
                     <Input placeholder="e.g., Positive" {...field} />
@@ -96,20 +96,19 @@ export function ClassifierItemDialog({
               control={form.control}
               name="description"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description <span className="text-red-500">*</span></FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Enter detailed description..."
-                      className="min-h-[120px] resize-none"
-                      {...field}
-                    />
-                  </FormControl>
+                <FormItem className="min-h-0 flex flex-col">
+                  <FormLabel className="flex-shrink-0">Description <span className="text-red-500">*</span></FormLabel>
+                  <RichTextEditor
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Enter detailed description..."
+                    className="min-h-0 flex flex-col overflow-hidden [&_.ProseMirror]:overflow-y-auto [&_.ProseMirror]:min-h-[300px] [&_.ProseMirror]:max-h-[60vh]"
+                  />
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className="flex-shrink-0">
               <Button
                 type="button"
                 variant="outline"
