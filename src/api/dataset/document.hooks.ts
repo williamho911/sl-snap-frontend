@@ -246,6 +246,15 @@ export const useColumnMappingFieldInfoQuery = (
   })
 }
 
+export const useDeleteDocumentMutation = (
+  options?: UseMutationOptions<{ success: boolean; documentId: string; classifierResult?: any }, TApiServiceError, string>
+) => {
+  return useMutation({
+    mutationFn: (documentId: string) => documentService.deleteDocument(documentId),
+    ...options,
+  })
+}
+
 export const useCancelClassifierJobMutation = (
   options?: UseMutationOptions<{ cancelled: boolean; message: string }, TApiServiceError, string>
 ) => {

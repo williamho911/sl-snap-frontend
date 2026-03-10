@@ -219,6 +219,14 @@ class DocumentService {
     )
   }
 
+  deleteDocument(documentId: string, options?: TApiServiceOptions) {
+    return apiService.delete<{ success: boolean; documentId: string; classifierResult?: any }>(
+      `${this.rootEndpoint}/${documentId}`,
+      undefined,
+      options
+    )
+  }
+
   cancelClassifierJob(documentId: string, options?: TApiServiceOptions) {
     return apiService.delete<{ cancelled: boolean; message: string }>(
       `${this.rootEndpoint}/${documentId}/classifiers/cancel`,

@@ -37,6 +37,7 @@ import {
   Loader2,
   StopCircle,
   Ban,
+  Trash2,
 } from 'lucide-react'
 import {
   AlertDialog,
@@ -50,6 +51,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { formatDistanceToNow } from 'date-fns'
+import { DatasetDeleteDialog } from '@/features/app/settings/dataset/components/dataset-delete-dialog'
 
 const FIELD_DISPLAY_LABELS: Record<string, string> = {
   uid: 'UID',
@@ -323,6 +325,7 @@ function RouteComponent() {
   })
 
   const cancelMutation = useCancelClassifierJobMutation()
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const jobStatus = jobResults?.jobResults?.status || data.documentDetail.status
   const isStillProcessing = [
@@ -475,6 +478,16 @@ function RouteComponent() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+          )}
+          {!isStillProcessing && classifier?.datasetIdentifier && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setDeleteDialogOpen(true)}
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete Dataset
+            </Button>
           )}
           <Button
             variant="outline"
@@ -806,6 +819,17 @@ function RouteComponent() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Delete Dataset Dialog */}
+      {classifier?.datasetIdentifier && (
+        <DatasetDeleteDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          documentId={data.documentId}
+          datasetIdentifier={classifier.datasetIdentifier}
+          onSuccess={() => navigate({ to: '/settings/datasets' })}
+        />
       )}
     </div>
   )
