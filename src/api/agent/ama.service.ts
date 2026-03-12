@@ -208,6 +208,20 @@ class AmaApiService extends ApiService {
     return response.json()
   }
 
+  async getQueryStatus(queryId: string): Promise<{ status: string | null; query_id: string }> {
+    const response = await fetch(classifierApiURL(`/classifier/v1/ama/status/${queryId}`).toString(), {
+      method: 'GET',
+      headers: {
+        'Authorization': 'Bearer cmrs2024',
+        ...this.getAuthHeaders(),
+      },
+    })
+    if (!response.ok) {
+      return { status: null, query_id: queryId }
+    }
+    return response.json()
+  }
+
   private getAuthHeaders(): Record<string, string> {
     const headers: Record<string, string> = {}
     const { tenant } = useStore.getState()

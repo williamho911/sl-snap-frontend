@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, ChevronDown, Download, Loader2, Check, SlidersHorizontal, Plus, BarChart3, X, AlertCircle } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -15,7 +16,7 @@ import { MessageInput } from '@/components/ui/message-input'
 import { type Message, ThinkingSection } from '@/components/ui/chat-message'
 import SmartChatMessage from '@/components/ui/SmartChatMessage'
 import { useChatMutation, useEnhancedChatMutation, useThinkingMutation, useDatasetChartsQuery, useDatasetFiltersQuery, useStreamlitStyleChatMutation, useStreamlitStyleStreaming } from '@/api/agent'
-import { useChatDetailQuery } from '@/api/chat'
+import { useChatDetailQuery, CHAT_DETAIL_QUERY_KEY } from '@/api/chat'
 import { useTenantQuota, useDecrementQuota } from '@/api/tenant'
 import { useStore } from '@/store'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat, type AnalyticsChartItem } from '@/api/agent/ama.types'
@@ -96,6 +97,7 @@ export function ChatInterface({
   }, [])
 
   // Get current tenant, user and quota information
+  const queryClient = useQueryClient()
   const { tenant, user } = useStore()
   const { data: quotaData, isLoading: isQuotaLoading, error: quotaError } = useTenantQuota(tenant?.id)
   const decrementQuotaMutation = useDecrementQuota(tenant?.id)
@@ -139,6 +141,24 @@ export function ChatInterface({
 
     // Update ref for next render
     prevChatIdRef.current = chatId
+
+    if (chatIdChanged && !isInitialMount) {
+      // Chat ID changed - close the SSE reader (stop receiving events in UI)
+      // but do NOT cancel the backend query — it keeps processing
+      disconnectStream()
+      // Reset UI streaming state so chat B doesn't show chat A's progress
+      setStreamingAnswerContent('')
+      setIsStreamingAnswer(false)
+      setStreamingThinkingContent('')
+      setIsStreamingThinking(false)
+      setIsSeparateApisProcessing(false)
+      setStreamingMessageId(null)
+      setPendingRelatedData([])
+      setAnswerComplete(false)
+      setRawDataComplete(false)
+      setAnswerCompleteData(null)
+      setStreamingCharts([])
+    }
 
     if (chatId === null && chatIdChanged && !isInitialMount) {
       // Chat ID changed to null (user clicked "New Chat") - clear messages
@@ -464,7 +484,7 @@ export function ChatInterface({
 
   // NEW: Streamlit-style APIs
   const streamlitChatMutation = useStreamlitStyleChatMutation()
-  const { startStreaming, cancelCurrentQuery } = useStreamlitStyleStreaming()
+  const { startStreaming, reconnectToStream, disconnectStream, cancelCurrentQuery } = useStreamlitStyleStreaming()
 
   // Computed state to determine if system is currently processing
   const isProcessing = useMemo(() => {
@@ -484,6 +504,153 @@ export function ChatInterface({
     thinkingMutation.isPending,
     streamlitChatMutation.isPending
   ])
+
+  // Reconnect to an active stream when navigating back to a chat
+  useEffect(() => {
+    const activeQueryId = chatDetailData?.active_query_id
+    if (!activeQueryId || !chatDetailData) {
+      console.log(`[Reconnect] No active_query_id for chat ${chatId} (active_query_id=${activeQueryId})`)
+      return
+    }
+
+    console.log(`[Reconnect] Chat ${chatId} has active_query_id=${activeQueryId}, checking status...`)
+
+    // Check if query is still active
+    amaApiService.getQueryStatus(activeQueryId).then(({ status }) => {
+      console.log(`[Reconnect] Query ${activeQueryId} status: ${status}`)
+      if (status === 'queued' || status === 'processing') {
+        console.log(`Reconnecting to active stream: ${activeQueryId}`)
+        // Set UI to streaming state
+        setIsSeparateApisProcessing(true)
+        setStreamingThinkingContent('Reconnecting to analysis...')
+
+        // Reconnect using same callbacks as regular streaming
+        reconnectToStream(activeQueryId, {
+          onThinkingStart: (message) => {
+            setStreamingThinkingContent(message || 'Thinking...')
+          },
+          onThinkingUpdate: (message) => {
+            setStreamingThinkingContent(message)
+          },
+          onSegmentProgress: (progress, total, message) => {
+            const displayMessage = message || `Analyzing data... (${progress}/${total} data segments processed)`
+            setStreamingThinkingContent(displayMessage)
+          },
+          onThinkingComplete: () => {
+            setStreamingThinkingContent('Analysis completed, generating final answer...')
+          },
+          onAnalysisComplete: (message) => {
+            setStreamingThinkingContent(message || 'Analysis complete, generating answer...')
+          },
+          onAnswerStart: () => {
+            setIsRealTimeThinkingOpen(false)
+            setStreamingThinkingContent('')
+            setIsSeparateApisProcessing(false)
+            setIsStreamingThinking(false)
+            setIsStreamingAnswer(true)
+            setStreamingAnswerContent('')
+
+            const reconnectMessageId = `streaming-${Date.now()}`
+            setStreamingMessageId(reconnectMessageId)
+
+            const streamingMessage: Message = {
+              id: reconnectMessageId,
+              role: 'assistant',
+              content: 'Generating final synthesis...',
+              createdAt: new Date(),
+              isStreaming: true
+            } as Message & { relatedData?: any; messageType?: string }
+
+            setMessages(prev => [...prev, streamingMessage])
+          },
+          onAnswerChunk: (content) => {
+            setStreamingAnswerContent(prev => {
+              const isFirstChunk = prev === ''
+              const newContent = isFirstChunk ? content : prev + content
+
+              setMessages(prevMessages => {
+                return prevMessages.map(msg => {
+                  if (msg.isStreaming === true && msg.role === 'assistant') {
+                    return { ...msg, content: newContent }
+                  }
+                  return msg
+                })
+              })
+
+              return newContent
+            })
+
+            setIsRealTimeThinkingOpen(false)
+            setStreamingThinkingContent('')
+            setIsSeparateApisProcessing(false)
+          },
+          onRawDataComplete: (rawData) => {
+            let processedData: any[] = []
+
+            if (rawData && rawData.data && Array.isArray(rawData.data)) {
+              processedData = rawData.data
+            } else if (Array.isArray(rawData)) {
+              processedData = rawData
+            } else if (rawData && typeof rawData === 'object' && !Array.isArray(rawData)) {
+              const possibleArrayProps = Object.keys(rawData).filter(key => Array.isArray(rawData[key]))
+              if (possibleArrayProps.length > 0) {
+                processedData = rawData[possibleArrayProps[0]]
+              }
+            }
+
+            if (processedData.length > 0) {
+              const tableData = processedData.map((item: any, index: number) => ({
+                answer: item.answer || 'Analysis result',
+                UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
+                datasets: Array.isArray(item.datasets) ? item.datasets : [],
+                chunk_index: index
+              })).filter((item: any) => item.UIDs.length > 0)
+
+              setPendingRelatedData(tableData)
+            }
+
+            setRawDataComplete(true)
+          },
+          onChartData: (charts) => {
+            setStreamingCharts(charts)
+          },
+          onAnswerComplete: (data) => {
+            setAnswerComplete(true)
+            setAnswerCompleteData(data)
+
+            if (data?._complete || data?._stream_end) {
+              setRawDataComplete(true)
+            }
+
+            // Refetch chat to get the final saved message
+            queryClient.invalidateQueries({ queryKey: [CHAT_DETAIL_QUERY_KEY, chatId] })
+          },
+          onCancelled: () => {
+            setStreamingThinkingContent('')
+            setIsSeparateApisProcessing(false)
+            setIsRealTimeThinkingOpen(false)
+            setIsStreamingThinking(false)
+            setIsStreamingAnswer(false)
+            setStreamingAnswerContent('')
+          },
+          onError: (error) => {
+            console.error('Reconnection stream error:', error)
+            setStreamingThinkingContent('')
+            setIsSeparateApisProcessing(false)
+            setIsRealTimeThinkingOpen(false)
+            setIsStreamingThinking(false)
+            setIsStreamingAnswer(false)
+            setStreamingAnswerContent('')
+          },
+        })
+      } else if (status === 'completed') {
+        // Query finished while we were away - refetch to get saved answer
+        queryClient.invalidateQueries({ queryKey: [CHAT_DETAIL_QUERY_KEY, chatId] })
+      }
+    }).catch(() => {
+      // Status check failed - don't reconnect
+    })
+  }, [chatId, chatDetailData?.active_query_id])
 
   // Model options with aliases (matching cmrs-poc)
   const modelsData = {

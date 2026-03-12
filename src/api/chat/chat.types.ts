@@ -34,6 +34,7 @@ export interface Chat {
 export interface ChatWithMessages extends Chat {
   filters?: Record<string, unknown> | null
   messages: ChatMessage[]
+  active_query_id?: string | null  // Currently processing query ID
   total_messages: number
   message_limit: number
   message_offset: number

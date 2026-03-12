@@ -555,6 +555,185 @@ export const useStreamlitStyleStreaming = () => {
     return cleanup
   }
 
+  // Reconnect to an existing stream (e.g., after page navigation)
+  const reconnectToStream = (queryId: string, callbacks: StreamlitStyleStreamingCallbacks) => {
+    // Reset cancelled flag
+    isCancelledRef.current = false
+    currentQueryIdRef.current = queryId
+
+    const startReconnection = async () => {
+      try {
+        if (isCancelledRef.current) return
+
+        const response = await amaApiService.streamCeleryResults(queryId)
+
+        if (isCancelledRef.current) return
+
+        if (!response.body) {
+          callbacks.onError?.('No response body available')
+          return
+        }
+
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+
+        const cleanup = () => {
+          reader.cancel()
+          reader.releaseLock()
+        }
+        cleanupRef.current = cleanup
+
+        // Same stream processing logic as startStreaming
+        let buffer = ''
+        try {
+          while (true) {
+            if (isCancelledRef.current) return
+            const { done, value } = await reader.read()
+            if (done) break
+            if (isCancelledRef.current) return
+
+            const chunk = decoder.decode(value, { stream: true })
+            buffer += chunk
+            const lines = buffer.split('\n')
+            buffer = lines.pop() || ''
+
+            for (const line of lines) {
+              if (isCancelledRef.current) return
+              if (line.trim() === '') continue
+              if (!line.startsWith('data: ')) continue
+
+              const jsonStr = line.slice(6)
+              if (jsonStr.trim() === '') continue
+
+              try {
+                const eventData = parseStreamlitSSEEvent(jsonStr)
+                const isCancelled = () => isCancelledRef.current
+
+                switch (eventData.type) {
+                  case 'thinking_start':
+                    if (!isCancelled()) callbacks.onThinkingStart?.(eventData.content || eventData.message || 'Starting analysis...')
+                    break
+                  case 'segment_progress':
+                    if (!isCancelled()) callbacks.onSegmentProgress?.(
+                      eventData.progress || 0,
+                      eventData.total || 0,
+                      eventData.content || eventData.message || `Processing segment ${eventData.progress}/${eventData.total}`
+                    )
+                    break
+                  case 'status':
+                    if (!isCancelled()) callbacks.onThinkingUpdate?.(eventData.content || eventData.message || 'Processing...')
+                    break
+                  case 'thinking_update':
+                    if (!isCancelled()) callbacks.onThinkingUpdate?.(eventData.content || eventData.message || 'Processing...')
+                    break
+                  case 'thinking_complete':
+                    if (!isCancelled()) callbacks.onThinkingComplete?.()
+                    break
+                  case 'analysis_complete':
+                    if (!isCancelled()) callbacks.onAnalysisComplete?.(eventData.content || eventData.message || 'Analysis complete')
+                    break
+                  case 'answer_start':
+                    if (!isCancelled()) callbacks.onAnswerStart?.()
+                    break
+                  case 'answer_chunk':
+                    if (!isCancelled()) callbacks.onAnswerChunk?.(eventData.content || '')
+                    break
+                  case 'raw_data_chunk':
+                    break
+                  case 'raw_data_complete':
+                    if (isCancelled()) break
+                    if (eventData.content) {
+                      try {
+                        let rawDataItems = []
+                        if (typeof eventData.content === 'string') {
+                          rawDataItems = JSON.parse(eventData.content)
+                        } else if (Array.isArray(eventData.content)) {
+                          rawDataItems = eventData.content
+                        } else {
+                          rawDataItems = [eventData.content]
+                        }
+                        const processedData = rawDataItems.map((item: any, index: number) => ({
+                          answer: item.answer || 'Analysis result',
+                          UIDs: Array.isArray(item.UIDs) ? item.UIDs.map((uid: any) => String(uid)) : [],
+                          datasets: Array.isArray(item.datasets) ? item.datasets : [],
+                          chunk_index: item.chunk_index ?? index,
+                          record_count: item.record_count || item.UIDs?.length || 0
+                        })).filter((item: any) => item.UIDs.length > 0)
+                        callbacks.onRawDataComplete?.({
+                          data: processedData,
+                          total_records: processedData.reduce((sum: number, item: any) => sum + (item.record_count || 0), 0),
+                          total_chunks: processedData.length
+                        })
+                      } catch (e) {
+                        callbacks.onRawDataComplete?.({ data: [], total_records: 0, total_chunks: 0 })
+                      }
+                    } else {
+                      callbacks.onRawDataComplete?.({ data: [], total_records: 0, total_chunks: 0 })
+                    }
+                    break
+                  case 'chart_data':
+                    if (isCancelled()) break
+                    if (eventData.content) {
+                      try {
+                        const charts = typeof eventData.content === 'string'
+                          ? JSON.parse(eventData.content) : eventData.content
+                        if (Array.isArray(charts)) callbacks.onChartData?.(charts)
+                      } catch (e) {}
+                    }
+                    break
+                  case 'complete':
+                    if (isCancelled()) return
+                    callbacks.onAnswerComplete?.({ main_text: eventData.content || 'Analysis completed successfully', _complete: true })
+                    return
+                  case 'stream_end':
+                    if (isCancelled()) return
+                    callbacks.onAnswerComplete?.({ main_text: eventData.content || 'Stream completed', _stream_end: true })
+                    return
+                  case 'answer_complete':
+                    if (eventData.data) {
+                      callbacks.onAnswerComplete?.(eventData.data)
+                    } else {
+                      callbacks.onAnswerComplete?.({ main_text: eventData.content || 'Analysis completed', _legacy_complete: true })
+                    }
+                    return
+                  case 'cancelled':
+                    callbacks.onCancelled?.()
+                    currentQueryIdRef.current = null
+                    return
+                  case 'error':
+                    callbacks.onError?.(new Error(eventData.content || eventData.message || 'Unknown error'))
+                    return
+                }
+              } catch (error) {
+                // Continue processing other events
+              }
+            }
+          }
+        } catch (error) {
+          callbacks.onError?.(error instanceof Error ? error : new Error('Unknown streaming error'))
+        } finally {
+          reader.releaseLock()
+        }
+      } catch (error) {
+        console.error('Error reconnecting to stream:', error)
+        callbacks.onError?.(error instanceof Error ? error.message : 'Unknown error')
+      }
+    }
+
+    startReconnection()
+  }
+
+  // Disconnect the SSE reader without cancelling the backend query
+  // Used when switching chats — backend keeps processing
+  const disconnectStream = () => {
+    isCancelledRef.current = true
+    try {
+      cleanupRef.current()
+      cleanupRef.current = () => {}
+    } catch {}
+    currentQueryIdRef.current = null
+  }
+
   // Cancel the current query
   const cancelCurrentQuery = () => {
     console.log('🛑 Cancelling current query...')
@@ -580,7 +759,7 @@ export const useStreamlitStyleStreaming = () => {
     }
   }
 
-  return { startStreaming, cancelCurrentQuery, getCurrentQueryId: () => currentQueryIdRef.current }
+  return { startStreaming, reconnectToStream, disconnectStream, cancelCurrentQuery, getCurrentQueryId: () => currentQueryIdRef.current }
 }
 
 // Streaming Thinking Hook
