@@ -851,7 +851,7 @@ Using the classification framework outlined above, please analyze each entry in 
                             placeholder="Describe what this classifier is used for..."
                             value={templateDescription}
                             onChange={(e) => setTemplateDescription(e.target.value)}
-                            className="resize-none h-20"
+                            className="resize-y min-h-[10.5rem]"
                           />
                         </div>
                       </div>
@@ -982,7 +982,7 @@ Using the classification framework outlined above, please analyze each entry in 
                           <FormControl>
                             <Textarea
                               placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone and intensity."
-                              className="resize-y min-h-[5rem]"
+                              className="resize-y min-h-[10.5rem]"
                               {...field}
                             />
                           </FormControl>
@@ -1000,7 +1000,7 @@ Using the classification framework outlined above, please analyze each entry in 
                             <FormControl>
                               <Textarea
                                 placeholder='e.g., "uid_001", "Great service!", "positive", "I love the new app", "John", "2025-01-01", "c001", "US", "Acme"'
-                                className="resize-y min-h-[5rem]"
+                                className="resize-y min-h-[10.5rem]"
                                 {...field}
                               />
                             </FormControl>
@@ -1016,7 +1016,7 @@ Using the classification framework outlined above, please analyze each entry in 
                             <FormControl>
                               <Textarea
                                 placeholder="e.g., uid_001 should be classified as Positive because the comment expresses satisfaction."
-                                className="resize-y min-h-[5rem]"
+                                className="resize-y min-h-[10.5rem]"
                                 {...field}
                               />
                             </FormControl>
@@ -1033,7 +1033,7 @@ Using the classification framework outlined above, please analyze each entry in 
                           <FormControl>
                             <Textarea
                               placeholder="e.g., Focus on detecting negative sentiment first, then classify the rest."
-                              className="resize-y min-h-[5rem]"
+                              className="resize-y min-h-[10.5rem]"
                               {...field}
                             />
                           </FormControl>
@@ -1065,7 +1065,7 @@ Using the classification framework outlined above, please analyze each entry in 
                           <FormControl>
                             <Textarea
                               placeholder="e.g., You are a topic classifier. Choose the most relevant category for each record."
-                              className="resize-y min-h-[5rem]"
+                              className="resize-y min-h-[10.5rem]"
                               {...field}
                             />
                           </FormControl>
@@ -1083,7 +1083,7 @@ Using the classification framework outlined above, please analyze each entry in 
                             <FormControl>
                               <Textarea
                                 placeholder='e.g., "uid_002", "App crashed again", "negative", "The mobile app keeps freezing", "Jane", "2025-02-15", "c002", "TH", "Acme"'
-                                className="resize-y min-h-[5rem]"
+                                className="resize-y min-h-[10.5rem]"
                                 {...field}
                               />
                             </FormControl>
@@ -1099,7 +1099,7 @@ Using the classification framework outlined above, please analyze each entry in 
                             <FormControl>
                               <Textarea
                                 placeholder="e.g., uid_002 belongs to Technical Issues because the user reports an app crash."
-                                className="resize-y min-h-[5rem]"
+                                className="resize-y min-h-[10.5rem]"
                                 {...field}
                               />
                             </FormControl>
@@ -1116,7 +1116,7 @@ Using the classification framework outlined above, please analyze each entry in 
                           <FormControl>
                             <Textarea
                               placeholder="e.g., Prioritize product-related categories over general feedback."
-                              className="resize-y min-h-[5rem]"
+                              className="resize-y min-h-[10.5rem]"
                               {...field}
                             />
                           </FormControl>
@@ -1148,7 +1148,7 @@ Using the classification framework outlined above, please analyze each entry in 
                           <FormControl>
                             <Textarea
                               placeholder="e.g., You are a product classifier. Identify which product or service each record relates to."
-                              className="resize-y min-h-[5rem]"
+                              className="resize-y min-h-[10.5rem]"
                               {...field}
                             />
                           </FormControl>
@@ -1166,7 +1166,7 @@ Using the classification framework outlined above, please analyze each entry in 
                             <FormControl>
                               <Textarea
                                 placeholder='e.g., "uid_003", "Love the rewards", "positive", "Credit card cashback is amazing", "Bob", "2025-03-01", "c003", "US", "Acme"'
-                                className="resize-y min-h-[5rem]"
+                                className="resize-y min-h-[10.5rem]"
                                 {...field}
                               />
                             </FormControl>
@@ -1182,7 +1182,7 @@ Using the classification framework outlined above, please analyze each entry in 
                             <FormControl>
                               <Textarea
                                 placeholder="e.g., uid_003 relates to Credit Card because the user discusses cashback rewards."
-                                className="resize-y min-h-[5rem]"
+                                className="resize-y min-h-[10.5rem]"
                                 {...field}
                               />
                             </FormControl>
@@ -1199,7 +1199,7 @@ Using the classification framework outlined above, please analyze each entry in 
                           <FormControl>
                             <Textarea
                               placeholder="e.g., Focus on identifying the primary product even when multiple are mentioned."
-                              className="resize-y min-h-[5rem]"
+                              className="resize-y min-h-[10.5rem]"
                               {...field}
                             />
                           </FormControl>
