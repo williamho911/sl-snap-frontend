@@ -1,4 +1,4 @@
-import React from 'react'
+import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { requireRoles } from '@/utils/role-guard'
 import { USER_ROLES } from '@/api/user/user.types'
@@ -23,6 +23,10 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { ClassifierConfigSection } from '@/features/app/settings/classifier/components/classifier-config-section'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { BarChart3, Tag, Package } from 'lucide-react'
 
 const classifierConfigSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -67,6 +71,7 @@ function RouteComponent() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const queryClient = useQueryClient()
+  const [activeTab, setActiveTab] = useState('sentiment')
 
   const form = useForm<CreateTemplateFormData>({
     resolver: zodResolver(createTemplateFormSchema),
@@ -118,198 +123,257 @@ function RouteComponent() {
     })
   }
 
+  const handleInvalidSubmit = () => {
+    const errors = form.formState.errors
+    if (errors.sentiments || errors.sentimentPromptConfig) {
+      setActiveTab('sentiment')
+    } else if (errors.categories || errors.categoryPromptConfig) {
+      setActiveTab('category')
+    } else if (errors.products || errors.productPromptConfig) {
+      setActiveTab('product')
+    }
+  }
+
   return (
-    <div className="container mx-auto py-6">
-      <h1 className="text-2xl font-bold tracking-tight text-primary-800 mb-4">
+    <div className="container mx-auto py-6 space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight text-primary-800">
         Create Classifier
       </h1>
 
-      <div>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4"
-          >
-            {/* Template Name */}
-            <FormField
-              control={form.control}
-              name="templateName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm">
-                    Classifier Name <span className="text-red-500">*</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="e.g., Banking Customer Feedback"
-                      className="text-sm"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Description */}
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm">
-                    Description (Optional)
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Describe what this classifier is used for..."
-                      className="resize-none h-16 text-sm"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <ClassifierConfigSection
-              title="Sentiment Configuration"
-              description="Define sentiments for classification"
-              fieldName="sentiments"
-              items={form.watch('sentiments')}
-              form={form}
-              error={form.formState.errors.sentiments?.message}
-            />
-            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Sentiment Prompt Configuration</h4>
-              <FormField control={form.control} name="sentimentPromptConfig.introduction" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
-                  <FormControl><Textarea placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone." className="resize-none h-16 text-sm" {...field} /></FormControl>
-                </FormItem>
-              )} />
-              <div className="grid gap-4 grid-cols-2">
-                <FormField control={form.control} name="sentimentPromptConfig.exampleInput" render={({ field }) => (
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(handleSubmit, handleInvalidSubmit)}
+          className="space-y-6"
+        >
+          {/* Block 1: Classifier Info */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Classifier Info</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Template Name */}
+              <FormField
+                control={form.control}
+                name="templateName"
+                render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
-                    <FormControl><Textarea placeholder='e.g., "uid_001", "Great service!", "positive", "I love the app", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
+                    <FormLabel className="text-sm">
+                      Classifier Name <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g., Banking Customer Feedback"
+                        className="text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
                   </FormItem>
-                )} />
-                <FormField control={form.control} name="sentimentPromptConfig.exampleOutput" render={({ field }) => (
+                )}
+              />
+
+              {/* Description */}
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
-                    <FormControl><Textarea placeholder="e.g., uid_001 should be Positive because the comment expresses satisfaction." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                    <FormLabel className="text-sm">
+                      Description (Optional)
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Describe what this classifier is used for..."
+                        className="resize-none h-16 text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
                   </FormItem>
-                )} />
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Block 2: Classification Types */}
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="sentiment" className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4" />
+                Sentiment
+                <Badge variant={form.watch('sentiments').length > 0 ? 'secondary' : 'outline'} className="ml-1 text-xs">
+                  {form.watch('sentiments').length}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger value="category" className="flex items-center gap-2">
+                <Tag className="w-4 h-4" />
+                Category
+                <Badge variant={form.watch('categories').length > 0 ? 'secondary' : 'outline'} className="ml-1 text-xs">
+                  {form.watch('categories').length}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger value="product" className="flex items-center gap-2">
+                <Package className="w-4 h-4" />
+                Product
+                <Badge variant={form.watch('products').length > 0 ? 'secondary' : 'outline'} className="ml-1 text-xs">
+                  {form.watch('products').length}
+                </Badge>
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Sentiment Tab */}
+            <TabsContent value="sentiment" className="mt-4 space-y-4">
+              <ClassifierConfigSection
+                title="Sentiment Configuration"
+                description="Define sentiments for classification"
+                fieldName="sentiments"
+                items={form.watch('sentiments')}
+                form={form}
+                error={form.formState.errors.sentiments?.message}
+              />
+
+              <div className="space-y-3 border rounded-lg p-4">
+                <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Prompt Configuration</h4>
+                    <FormField control={form.control} name="sentimentPromptConfig.introduction" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
+                        <FormControl><Textarea placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <div className="grid gap-4 grid-cols-2">
+                      <FormField control={form.control} name="sentimentPromptConfig.exampleInput" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
+                          <FormControl><Textarea placeholder='e.g., "uid_001", "Great service!", "positive", "I love the app", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="sentimentPromptConfig.exampleOutput" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
+                          <FormControl><Textarea placeholder="e.g., uid_001 should be Positive because the comment expresses satisfaction." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        </FormItem>
+                      )} />
+                    </div>
+                    <FormField control={form.control} name="sentimentPromptConfig.priority" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
+                        <FormControl><Textarea placeholder="e.g., Focus on detecting negative sentiment first." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                      </FormItem>
+                    )} />
               </div>
-              <FormField control={form.control} name="sentimentPromptConfig.priority" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
-                  <FormControl><Input placeholder="e.g., Focus on detecting negative sentiment first." className="text-sm" {...field} /></FormControl>
-                </FormItem>
-              )} />
-            </div>
+            </TabsContent>
 
-            <ClassifierConfigSection
-              title="Category Configuration"
-              description="Define categories for classification"
-              fieldName="categories"
-              items={form.watch('categories')}
-              form={form}
-              error={form.formState.errors.categories?.message}
-            />
-            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Category Prompt Configuration</h4>
-              <FormField control={form.control} name="categoryPromptConfig.introduction" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
-                  <FormControl><Textarea placeholder="e.g., You are a topic classifier. Categorize each record by subject matter." className="resize-none h-16 text-sm" {...field} /></FormControl>
-                </FormItem>
-              )} />
-              <div className="grid gap-4 grid-cols-2">
-                <FormField control={form.control} name="categoryPromptConfig.exampleInput" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
-                    <FormControl><Textarea placeholder='e.g., "uid_001", "The login page is broken", "bug report", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="categoryPromptConfig.exampleOutput" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
-                    <FormControl><Textarea placeholder="e.g., uid_001 should be Technical Issue because it describes a broken feature." className="resize-none h-16 text-sm" {...field} /></FormControl>
-                  </FormItem>
-                )} />
+            {/* Category Tab */}
+            <TabsContent value="category" className="mt-4 space-y-4">
+              <ClassifierConfigSection
+                title="Category Configuration"
+                description="Define categories for classification"
+                fieldName="categories"
+                items={form.watch('categories')}
+                form={form}
+                error={form.formState.errors.categories?.message}
+              />
+
+              <div className="space-y-3 border rounded-lg p-4">
+                <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Prompt Configuration</h4>
+                    <FormField control={form.control} name="categoryPromptConfig.introduction" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
+                        <FormControl><Textarea placeholder="e.g., You are a topic classifier. Categorize each record by subject matter." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <div className="grid gap-4 grid-cols-2">
+                      <FormField control={form.control} name="categoryPromptConfig.exampleInput" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
+                          <FormControl><Textarea placeholder='e.g., "uid_002", "App crashed again", "negative", "The mobile app keeps freezing", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="categoryPromptConfig.exampleOutput" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
+                          <FormControl><Textarea placeholder="e.g., uid_002 should be Technical Issue because it describes a broken feature." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        </FormItem>
+                      )} />
+                    </div>
+                    <FormField control={form.control} name="categoryPromptConfig.priority" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
+                        <FormControl><Textarea placeholder="e.g., Prioritize complaint categories over praise categories." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                      </FormItem>
+                    )} />
               </div>
-              <FormField control={form.control} name="categoryPromptConfig.priority" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
-                  <FormControl><Input placeholder="e.g., Prioritize complaint categories over praise categories." className="text-sm" {...field} /></FormControl>
-                </FormItem>
-              )} />
-            </div>
+            </TabsContent>
 
-            <ClassifierConfigSection
-              title="Product Configuration"
-              description="Define products for classification"
-              fieldName="products"
-              items={form.watch('products')}
-              form={form}
-              error={form.formState.errors.products?.message}
-            />
-            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Product Prompt Configuration</h4>
-              <FormField control={form.control} name="productPromptConfig.introduction" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
-                  <FormControl><Textarea placeholder="e.g., You are a product classifier. Identify which product each record refers to." className="resize-none h-16 text-sm" {...field} /></FormControl>
-                </FormItem>
-              )} />
-              <div className="grid gap-4 grid-cols-2">
-                <FormField control={form.control} name="productPromptConfig.exampleInput" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
-                    <FormControl><Textarea placeholder='e.g., "uid_001", "I love the mobile app", "product feedback", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="productPromptConfig.exampleOutput" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
-                    <FormControl><Textarea placeholder="e.g., uid_001 should be Mobile App because the comment mentions the app." className="resize-none h-16 text-sm" {...field} /></FormControl>
-                  </FormItem>
-                )} />
+            {/* Product Tab */}
+            <TabsContent value="product" className="mt-4 space-y-4">
+              <ClassifierConfigSection
+                title="Product Configuration"
+                description="Define products for classification"
+                fieldName="products"
+                items={form.watch('products')}
+                form={form}
+                error={form.formState.errors.products?.message}
+              />
+
+              <div className="space-y-3 border rounded-lg p-4">
+                <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Prompt Configuration</h4>
+                    <FormField control={form.control} name="productPromptConfig.introduction" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
+                        <FormControl><Textarea placeholder="e.g., You are a product classifier. Identify which product each record refers to." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <div className="grid gap-4 grid-cols-2">
+                      <FormField control={form.control} name="productPromptConfig.exampleInput" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
+                          <FormControl><Textarea placeholder='e.g., "uid_003", "Love the rewards", "positive", "Credit card cashback is amazing", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="productPromptConfig.exampleOutput" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
+                          <FormControl><Textarea placeholder="e.g., uid_003 should be Credit Card because the user discusses cashback rewards." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                        </FormItem>
+                      )} />
+                    </div>
+                    <FormField control={form.control} name="productPromptConfig.priority" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
+                        <FormControl><Textarea placeholder="e.g., Default to the primary product if the comment is ambiguous." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                      </FormItem>
+                    )} />
               </div>
-              <FormField control={form.control} name="productPromptConfig.priority" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
-                  <FormControl><Input placeholder="e.g., Default to the primary product if the comment is ambiguous." className="text-sm" {...field} /></FormControl>
-                </FormItem>
-              )} />
-            </div>
+            </TabsContent>
+          </Tabs>
 
-            <div className="flex justify-end gap-3 pt-3 mt-2 border-t border-gray-200">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  navigate({ to: '/settings/classifiers' })
-                }
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={
-                  createTemplateMutation.isPending || !form.formState.isValid
-                }
-              >
-                {createTemplateMutation.isPending
-                  ? 'Creating...'
-                  : 'Create Classifier'}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </div>
+          <div className="flex justify-end gap-3 pt-3 border-t border-gray-200">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                navigate({ to: '/settings/classifiers' })
+              }
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={
+                createTemplateMutation.isPending || !form.formState.isValid
+              }
+            >
+              {createTemplateMutation.isPending
+                ? 'Creating...'
+                : 'Create Classifier'}
+            </Button>
+          </div>
+        </form>
+      </Form>
     </div>
   )
 }
