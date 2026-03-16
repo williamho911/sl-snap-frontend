@@ -953,16 +953,16 @@ Using the classification framework outlined above, please analyze each entry in 
                   name="exampleOutput"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Example Output (Optional)</FormLabel>
+                      <FormLabel>Example Classification (Optional)</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder='e.g., [{"uid": "uid_001", "sentiment_scores": {"Positive": 0.9}, "main_sentiment": "Positive"}]'
+                          placeholder='e.g., uid_001 should be classified as Positive because the comment expresses satisfaction with the service.'
                           className="resize-none h-20"
                           {...field}
                         />
                       </FormControl>
                       <FormDescription>
-                        Expected output format example for the model.
+                        Describe the expected classification choices in plain text, not JSON.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
