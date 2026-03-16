@@ -30,22 +30,28 @@ const classifierConfigSchema = z.object({
   description: z.string().min(1, 'Description is required'),
 })
 
-const editTemplateFormSchema = z.object({
-  templateName: z.string().min(1, 'Template name is required'),
-  description: z.string().optional(),
-  introduction: z.string().optional(),
+const promptConfigSchema = z.object({
+  introduction: z.string().min(1, 'Introduction is required'),
   exampleInput: z.string().optional(),
   exampleOutput: z.string().optional(),
   priority: z.string().optional(),
+})
+
+const editTemplateFormSchema = z.object({
+  templateName: z.string().min(1, 'Template name is required'),
+  description: z.string().optional(),
   sentiments: z
     .array(classifierConfigSchema)
     .min(1, 'At least one sentiment is required'),
+  sentimentPromptConfig: promptConfigSchema,
   categories: z
     .array(classifierConfigSchema)
     .min(1, 'At least one category is required'),
+  categoryPromptConfig: promptConfigSchema,
   products: z
     .array(classifierConfigSchema)
     .min(1, 'At least one product is required'),
+  productPromptConfig: promptConfigSchema,
   isPublic: z.boolean().optional(),
 })
 
@@ -76,13 +82,12 @@ function RouteComponent() {
     defaultValues: {
       templateName: '',
       description: '',
-      introduction: '',
-      exampleInput: '',
-      exampleOutput: '',
-      priority: '',
       sentiments: [],
+      sentimentPromptConfig: { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
       categories: [],
+      categoryPromptConfig: { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
       products: [],
+      productPromptConfig: { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
       isPublic: false,
     },
   })
@@ -93,13 +98,12 @@ function RouteComponent() {
       form.reset({
         templateName: template.templateName,
         description: template.description || '',
-        introduction: template.introduction || '',
-        exampleInput: template.exampleInput || '',
-        exampleOutput: template.exampleOutput || '',
-        priority: template.priority || '',
         sentiments: template.sentimentConfig,
+        sentimentPromptConfig: template.sentimentPromptConfig || { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
         categories: template.categoryConfig,
+        categoryPromptConfig: template.categoryPromptConfig || { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
         products: template.productConfig,
+        productPromptConfig: template.productPromptConfig || { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
         isPublic: template.isPublic,
       })
     }
@@ -135,10 +139,9 @@ function RouteComponent() {
         sentimentConfig: values.sentiments,
         categoryConfig: values.categories,
         productConfig: values.products,
-        introduction: values.introduction || undefined,
-        exampleInput: values.exampleInput || undefined,
-        exampleOutput: values.exampleOutput || undefined,
-        priority: values.priority || undefined,
+        sentimentPromptConfig: values.sentimentPromptConfig,
+        categoryPromptConfig: values.categoryPromptConfig,
+        productPromptConfig: values.productPromptConfig,
         isPublic: values.isPublic,
       },
     })
@@ -200,85 +203,6 @@ function RouteComponent() {
               )}
             />
 
-            {/* Prompt Configuration */}
-            <div className="space-y-4 border rounded-lg p-4 bg-gray-50">
-              <h4 className="text-sm font-medium text-gray-900">Prompt Configuration</h4>
-
-              <FormField
-                control={form.control}
-                name="introduction"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm">Introduction (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., You are a sentiment analyst. Using the data provided, perform sentiment analysis on each record."
-                        className="resize-none h-20 text-sm"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid gap-4 grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="exampleInput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder='e.g., "uid_001", "Great service!", "positive", "I love the app", "John", "2025-01-01", "c001", "US", "Acme"'
-                          className="resize-none h-20 text-sm"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="exampleOutput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder='e.g., uid_001 should be classified as Positive because the comment expresses satisfaction with the service.'
-                          className="resize-none h-20 text-sm"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="priority"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="e.g., Focus on detecting negative sentiment first, then classify the rest."
-                        className="text-sm"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
             <ClassifierConfigSection
               title="Sentiment Configuration"
               description="Define sentiments for classification"
@@ -287,6 +211,35 @@ function RouteComponent() {
               form={form}
               error={form.formState.errors.sentiments?.message}
             />
+            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
+              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Sentiment Prompt Configuration</h4>
+              <FormField control={form.control} name="sentimentPromptConfig.introduction" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
+                  <FormControl><Textarea placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                </FormItem>
+              )} />
+              <div className="grid gap-4 grid-cols-2">
+                <FormField control={form.control} name="sentimentPromptConfig.exampleInput" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
+                    <FormControl><Textarea placeholder='e.g., "uid_001", "Great service!", "positive", "I love the app", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="sentimentPromptConfig.exampleOutput" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
+                    <FormControl><Textarea placeholder="e.g., uid_001 should be Positive because the comment expresses satisfaction." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                  </FormItem>
+                )} />
+              </div>
+              <FormField control={form.control} name="sentimentPromptConfig.priority" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
+                  <FormControl><Input placeholder="e.g., Focus on detecting negative sentiment first." className="text-sm" {...field} /></FormControl>
+                </FormItem>
+              )} />
+            </div>
 
             <ClassifierConfigSection
               title="Category Configuration"
@@ -296,6 +249,35 @@ function RouteComponent() {
               form={form}
               error={form.formState.errors.categories?.message}
             />
+            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
+              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Category Prompt Configuration</h4>
+              <FormField control={form.control} name="categoryPromptConfig.introduction" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
+                  <FormControl><Textarea placeholder="e.g., You are a topic classifier. Categorize each record by subject matter." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                </FormItem>
+              )} />
+              <div className="grid gap-4 grid-cols-2">
+                <FormField control={form.control} name="categoryPromptConfig.exampleInput" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
+                    <FormControl><Textarea placeholder='e.g., "uid_001", "The login page is broken", "bug report", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="categoryPromptConfig.exampleOutput" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
+                    <FormControl><Textarea placeholder="e.g., uid_001 should be Technical Issue because it describes a broken feature." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                  </FormItem>
+                )} />
+              </div>
+              <FormField control={form.control} name="categoryPromptConfig.priority" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
+                  <FormControl><Input placeholder="e.g., Prioritize complaint categories over praise categories." className="text-sm" {...field} /></FormControl>
+                </FormItem>
+              )} />
+            </div>
 
             <ClassifierConfigSection
               title="Product Configuration"
@@ -305,6 +287,35 @@ function RouteComponent() {
               form={form}
               error={form.formState.errors.products?.message}
             />
+            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
+              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Product Prompt Configuration</h4>
+              <FormField control={form.control} name="productPromptConfig.introduction" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
+                  <FormControl><Textarea placeholder="e.g., You are a product classifier. Identify which product each record refers to." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                </FormItem>
+              )} />
+              <div className="grid gap-4 grid-cols-2">
+                <FormField control={form.control} name="productPromptConfig.exampleInput" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
+                    <FormControl><Textarea placeholder='e.g., "uid_001", "I love the mobile app", "product feedback", ...' className="resize-none h-16 text-sm" {...field} /></FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="productPromptConfig.exampleOutput" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
+                    <FormControl><Textarea placeholder="e.g., uid_001 should be Mobile App because the comment mentions the app." className="resize-none h-16 text-sm" {...field} /></FormControl>
+                  </FormItem>
+                )} />
+              </div>
+              <FormField control={form.control} name="productPromptConfig.priority" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
+                  <FormControl><Input placeholder="e.g., Default to the primary product if the comment is ambiguous." className="text-sm" {...field} /></FormControl>
+                </FormItem>
+              )} />
+            </div>
 
             <div className="flex justify-end gap-3 pt-3 mt-2 border-t border-gray-200">
               <Button

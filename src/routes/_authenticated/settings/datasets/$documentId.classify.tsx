@@ -78,6 +78,13 @@ const productSchema = z.object({
   description: z.string().min(1, 'Product description is required'),
 })
 
+const promptConfigSchema = z.object({
+  introduction: z.string().min(1, 'Introduction is required'),
+  exampleInput: z.string().optional(),
+  exampleOutput: z.string().optional(),
+  priority: z.string().optional(),
+})
+
 const classifierFormSchema = z.object({
   datasetIdentifier: z
     .string()
@@ -86,17 +93,16 @@ const classifierFormSchema = z.object({
       /^[a-zA-Z0-9 _\-\.]+$/,
       'Only letters, numbers, spaces, hyphens, underscores, and dots are allowed',
     ),
-  introduction: z.string().min(1, 'Introduction is required'),
-  exampleInput: z.string().optional(),
-  exampleOutput: z.string().optional(),
-  priority: z.string().optional(),
   sentiments: z
     .array(sentimentSchema)
     .min(1, 'At least one sentiment is required'),
+  sentimentPromptConfig: promptConfigSchema,
   categories: z
     .array(categorySchema)
     .min(1, 'At least one category is required'),
+  categoryPromptConfig: promptConfigSchema,
   products: z.array(productSchema).min(1, 'At least one product is required'),
+  productPromptConfig: promptConfigSchema,
 })
 
 type ClassifierFormData = z.infer<typeof classifierFormSchema>
@@ -164,13 +170,12 @@ function RouteComponent() {
     mode: 'onChange',
     defaultValues: {
       datasetIdentifier: '',
-      introduction: '',
-      exampleInput: '',
-      exampleOutput: '',
-      priority: '',
       sentiments: [],
+      sentimentPromptConfig: { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
       categories: [],
+      categoryPromptConfig: { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
       products: [],
+      productPromptConfig: { introduction: '', exampleInput: '', exampleOutput: '', priority: '' },
     },
   })
 
@@ -322,10 +327,9 @@ function RouteComponent() {
       sentimentConfig: formValues.sentiments,
       categoryConfig: formValues.categories,
       productConfig: formValues.products,
-      introduction: formValues.introduction || undefined,
-      exampleInput: formValues.exampleInput || undefined,
-      exampleOutput: formValues.exampleOutput || undefined,
-      priority: formValues.priority || undefined,
+      sentimentPromptConfig: formValues.sentimentPromptConfig,
+      categoryPromptConfig: formValues.categoryPromptConfig,
+      productPromptConfig: formValues.productPromptConfig,
       isPublic: false,
     })
   }
@@ -338,16 +342,13 @@ function RouteComponent() {
       shouldValidate: true,
     })
     form.setValue('products', template.productConfig, { shouldValidate: true })
-    form.setValue('introduction', template.introduction || '', {
+    form.setValue('sentimentPromptConfig', template.sentimentPromptConfig || { introduction: '', exampleInput: '', exampleOutput: '', priority: '' }, {
       shouldValidate: true,
     })
-    form.setValue('exampleInput', template.exampleInput || '', {
+    form.setValue('categoryPromptConfig', template.categoryPromptConfig || { introduction: '', exampleInput: '', exampleOutput: '', priority: '' }, {
       shouldValidate: true,
     })
-    form.setValue('exampleOutput', template.exampleOutput || '', {
-      shouldValidate: true,
-    })
-    form.setValue('priority', template.priority || '', {
+    form.setValue('productPromptConfig', template.productPromptConfig || { introduction: '', exampleInput: '', exampleOutput: '', priority: '' }, {
       shouldValidate: true,
     })
 
@@ -384,10 +385,7 @@ function RouteComponent() {
   const buildSentimentPrompt = (
     sentiments: { name: string; description: string }[],
   ) => {
-    const introduction = form.getValues('introduction')
-    const exampleInput = form.getValues('exampleInput')
-    const exampleOutput = form.getValues('exampleOutput')
-    const priority = form.getValues('priority')
+    const promptConfig = form.getValues('sentimentPromptConfig')
 
     const labelDefinitions = sentiments
       .map(
@@ -396,21 +394,21 @@ function RouteComponent() {
       )
       .join('\n\n')
 
-    const exampleInputSection = exampleInput?.trim()
-      ? `\n<Example Input>\n${exampleInput.trim()}\n</Example Input>\n`
+    const introSection = promptConfig.introduction?.trim()
+      ? `<Introduction>\n${promptConfig.introduction.trim()}\n</Introduction>\n\n`
       : ''
 
-    const exampleOutputSection = exampleOutput?.trim()
-      ? `\n<Example Output>\n${exampleOutput.trim()}\n</Example Output>\n`
+    const exampleInputSection = promptConfig.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
       : ''
 
-    const priorityLine = priority?.trim() ? `\n${priority.trim()}` : ''
+    const exampleOutputSection = promptConfig.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : ''
 
-    return `<Introduction>
-${introduction}
-</Introduction>
+    const priorityLine = promptConfig.priority?.trim() ? `\n${promptConfig.priority.trim()}` : ''
 
-${labelDefinitions}
+    return `${introSection}${labelDefinitions}
 ${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
@@ -429,10 +427,7 @@ Using the classification framework outlined above, please analyze each entry in 
   const buildCategoryPrompt = (
     categories: { name: string; description: string }[],
   ) => {
-    const introduction = form.getValues('introduction')
-    const exampleInput = form.getValues('exampleInput')
-    const exampleOutput = form.getValues('exampleOutput')
-    const priority = form.getValues('priority')
+    const promptConfig = form.getValues('categoryPromptConfig')
 
     const labelDefinitions = categories
       .map(
@@ -441,21 +436,21 @@ Using the classification framework outlined above, please analyze each entry in 
       )
       .join('\n\n')
 
-    const exampleInputSection = exampleInput?.trim()
-      ? `\n<Example Input>\n${exampleInput.trim()}\n</Example Input>\n`
+    const introSection = promptConfig.introduction?.trim()
+      ? `<Introduction>\n${promptConfig.introduction.trim()}\n</Introduction>\n\n`
       : ''
 
-    const exampleOutputSection = exampleOutput?.trim()
-      ? `\n<Example Output>\n${exampleOutput.trim()}\n</Example Output>\n`
+    const exampleInputSection = promptConfig.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
       : ''
 
-    const priorityLine = priority?.trim() ? `\n${priority.trim()}` : ''
+    const exampleOutputSection = promptConfig.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : ''
 
-    return `<Introduction>
-${introduction}
-</Introduction>
+    const priorityLine = promptConfig.priority?.trim() ? `\n${promptConfig.priority.trim()}` : ''
 
-${labelDefinitions}
+    return `${introSection}${labelDefinitions}
 ${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
@@ -474,10 +469,7 @@ Using the classification framework outlined above, please analyze each entry in 
   const buildProductPrompt = (
     products: { name: string; description: string }[],
   ) => {
-    const introduction = form.getValues('introduction')
-    const exampleInput = form.getValues('exampleInput')
-    const exampleOutput = form.getValues('exampleOutput')
-    const priority = form.getValues('priority')
+    const promptConfig = form.getValues('productPromptConfig')
 
     const labelDefinitions = products
       .map(
@@ -486,21 +478,21 @@ Using the classification framework outlined above, please analyze each entry in 
       )
       .join('\n\n')
 
-    const exampleInputSection = exampleInput?.trim()
-      ? `\n<Example Input>\n${exampleInput.trim()}\n</Example Input>\n`
+    const introSection = promptConfig.introduction?.trim()
+      ? `<Introduction>\n${promptConfig.introduction.trim()}\n</Introduction>\n\n`
       : ''
 
-    const exampleOutputSection = exampleOutput?.trim()
-      ? `\n<Example Output>\n${exampleOutput.trim()}\n</Example Output>\n`
+    const exampleInputSection = promptConfig.exampleInput?.trim()
+      ? `\n<Example Input>\n${promptConfig.exampleInput.trim()}\n</Example Input>\n`
       : ''
 
-    const priorityLine = priority?.trim() ? `\n${priority.trim()}` : ''
+    const exampleOutputSection = promptConfig.exampleOutput?.trim()
+      ? `\n<Example Output>\n${promptConfig.exampleOutput.trim()}\n</Example Output>\n`
+      : ''
 
-    return `<Introduction>
-${introduction}
-</Introduction>
+    const priorityLine = promptConfig.priority?.trim() ? `\n${promptConfig.priority.trim()}` : ''
 
-${labelDefinitions}
+    return `${introSection}${labelDefinitions}
 ${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
@@ -899,98 +891,6 @@ Using the classification framework outlined above, please analyze each entry in 
               </div>
             </div>
 
-            {/* Prompt Configuration */}
-            <div className="space-y-4 border rounded-lg p-4 bg-gray-50">
-              <h4 className="text-sm font-medium text-gray-900">Prompt Configuration</h4>
-
-              <FormField
-                control={form.control}
-                name="introduction"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Introduction <span className="text-red-500">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., You are a sentiment analyst. Using the data provided, perform sentiment analysis on each record."
-                        className="resize-none h-20"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      The introduction sets the context and role for the classification task.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid gap-4 grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="exampleInput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Example Input (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder='e.g., "uid_001", "Great service!", "positive", "I love the new app", "John", "2025-01-01", "c001", "US", "Acme"'
-                          className="resize-none h-20"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        A sample input row to guide the model.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="exampleOutput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Example Classification (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder='e.g., uid_001 should be classified as Positive because the comment expresses satisfaction with the service.'
-                          className="resize-none h-20"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Describe the expected classification choices in plain text, not JSON.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="priority"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Priority Instruction (Optional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="e.g., Focus on detecting negative sentiment first, then classify the rest."
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      Additional priority guidance appended to the closing instruction.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
             <ClassifierConfigSection
               title="Sentiment Configuration"
               description="Define sentiments for classification"
@@ -999,6 +899,76 @@ Using the classification framework outlined above, please analyze each entry in 
               form={form}
               error={form.formState.errors.sentiments?.message}
             />
+
+            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
+              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Sentiment Prompt Configuration</h4>
+              <FormField
+                control={form.control}
+                name="sentimentPromptConfig.introduction"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone and intensity."
+                        className="resize-none h-16"
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <div className="grid gap-4 grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="sentimentPromptConfig.exampleInput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Example Input (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder='e.g., "uid_001", "Great service!", "positive", "I love the new app", "John", "2025-01-01", "c001", "US", "Acme"'
+                          className="resize-none h-16"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="sentimentPromptConfig.exampleOutput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Example Classification (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="e.g., uid_001 should be classified as Positive because the comment expresses satisfaction."
+                          className="resize-none h-16"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="sentimentPromptConfig.priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priority Instruction (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., Focus on detecting negative sentiment first, then classify the rest."
+                        className="resize-none h-16"
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <ClassifierConfigSection
               title="Category Configuration"
@@ -1009,6 +979,76 @@ Using the classification framework outlined above, please analyze each entry in 
               error={form.formState.errors.categories?.message}
             />
 
+            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
+              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Category Prompt Configuration</h4>
+              <FormField
+                control={form.control}
+                name="categoryPromptConfig.introduction"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., You are a topic classifier. Choose the most relevant category for each record."
+                        className="resize-none h-16"
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <div className="grid gap-4 grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="categoryPromptConfig.exampleInput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Example Input (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder='e.g., "uid_002", "App crashed again", "negative", "The mobile app keeps freezing", "Jane", "2025-02-15", "c002", "TH", "Acme"'
+                          className="resize-none h-16"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="categoryPromptConfig.exampleOutput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Example Classification (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="e.g., uid_002 belongs to Technical Issues because the user reports an app crash."
+                          className="resize-none h-16"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="categoryPromptConfig.priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priority Instruction (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., Prioritize product-related categories over general feedback."
+                        className="resize-none h-16"
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+
             <ClassifierConfigSection
               title="Product Configuration"
               description="Define products for classification"
@@ -1017,6 +1057,76 @@ Using the classification framework outlined above, please analyze each entry in 
               form={form}
               error={form.formState.errors.products?.message}
             />
+
+            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
+              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Product Prompt Configuration</h4>
+              <FormField
+                control={form.control}
+                name="productPromptConfig.introduction"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., You are a product classifier. Identify which product or service each record relates to."
+                        className="resize-none h-16"
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <div className="grid gap-4 grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="productPromptConfig.exampleInput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Example Input (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder='e.g., "uid_003", "Love the rewards", "positive", "Credit card cashback is amazing", "Bob", "2025-03-01", "c003", "US", "Acme"'
+                          className="resize-none h-16"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="productPromptConfig.exampleOutput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Example Classification (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="e.g., uid_003 relates to Credit Card because the user discusses cashback rewards."
+                          className="resize-none h-16"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="productPromptConfig.priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priority Instruction (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., Focus on identifying the primary product even when multiple are mentioned."
+                        className="resize-none h-16"
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <div className="flex justify-end gap-3 pt-4">
               <Button
