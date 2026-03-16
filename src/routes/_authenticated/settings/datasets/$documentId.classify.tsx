@@ -956,6 +956,7 @@ Using the classification framework outlined above, please analyze each entry in 
                               {...field}
                             />
                           </FormControl>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
@@ -1038,6 +1039,7 @@ Using the classification framework outlined above, please analyze each entry in 
                               {...field}
                             />
                           </FormControl>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
@@ -1120,6 +1122,7 @@ Using the classification framework outlined above, please analyze each entry in 
                               {...field}
                             />
                           </FormControl>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
