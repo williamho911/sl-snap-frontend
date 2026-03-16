@@ -59,6 +59,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { ClassifierConfigSection } from '@/features/app/settings/classifier/components/classifier-config-section'
 import { requireRoles } from '@/utils/role-guard'
 import { USER_ROLES } from '@/api/user/user.types'
@@ -164,6 +167,7 @@ function RouteComponent() {
 
   const [isCheckingName, setIsCheckingName] = useState(false)
   const [isNameTaken, setIsNameTaken] = useState(false)
+  const [activeTab, setActiveTab] = useState('sentiment')
 
   const form = useForm<ClassifierFormData>({
     resolver: zodResolver(classifierFormSchema),
@@ -509,6 +513,17 @@ Using the classification framework outlined above, please analyze each entry in 
 </Closing Instruction>`
   }
 
+  const handleInvalidSubmit = () => {
+    const errors = form.formState.errors
+    if (errors.sentiments || errors.sentimentPromptConfig) {
+      setActiveTab('sentiment')
+    } else if (errors.categories || errors.categoryPromptConfig) {
+      setActiveTab('category')
+    } else if (errors.products || errors.productPromptConfig) {
+      setActiveTab('product')
+    }
+  }
+
   const handleSubmit = async (values: ClassifierFormData) => {
     console.log('📝 Starting classifier submission with form values:', values)
 
@@ -572,562 +587,597 @@ Using the classification framework outlined above, please analyze each entry in 
 
   return (
     <div className="flex-1 overflow-y-auto">
-    <div className="container mx-auto py-8">
-      <h1 className="text-2xl font-bold tracking-tight text-primary-800 mb-6">
-        Add Classifier
-      </h1>
+      <div className="container mx-auto py-8 space-y-6">
+        <h1 className="text-2xl font-bold tracking-tight text-primary-800">
+          Add Classifier
+        </h1>
 
-      {/* Document Info */}
-      <div className="mb-6">
-        <div className="flex items-center space-x-4">
-          <div>
-            <span className="text-sm font-medium text-gray-700">
-              Document Name:
-            </span>
-            <span className="ml-2 text-sm text-gray-900 font-bold">
-              {data.documentDetail.name}
-            </span>
-          </div>
-          <div className="text-gray-300">•</div>
-          <div>
-            <span className="text-sm font-medium text-gray-700">Type:</span>
-            <span className="ml-2 text-sm text-gray-900 uppercase font-bold">
-              {getFileExtensionFromMimeType(data.documentDetail.mime)}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Document Classifier Form */}
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-medium text-gray-900">
-            Classifier Configuration
-          </h3>
-
-          {/* Template Actions */}
-          <div className="flex gap-2">
-            <Dialog
-              open={loadTemplateDialogOpen}
-              onOpenChange={(open) => {
-                setLoadTemplateDialogOpen(open)
-                if (!open) setTemplateSearchQuery('') // Clear search when closing
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center gap-2"
-                >
-                  <Upload className="w-4 h-4" />
-                  Load Classifier
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[600px] max-h-[75vh] overflow-hidden flex flex-col">
-                <DialogHeader className="pb-3">
-                  <DialogTitle className="text-lg font-semibold flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-primary-600" />
-                    Load Classifier
-                  </DialogTitle>
-                  <DialogDescription className="text-xs text-gray-600">
-                    Choose a saved classifier to load its configuration.
-                  </DialogDescription>
-                </DialogHeader>
-
-                {/* Search Input */}
-                {templates.length > 0 && (
-                  <div className="relative mb-3">
-                    <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                    <Input
-                      placeholder="Search classifiers..."
-                      value={templateSearchQuery}
-                      onChange={(e) => setTemplateSearchQuery(e.target.value)}
-                      className="pl-8 pr-3 h-9 text-sm"
-                    />
-                  </div>
-                )}
-
-                <div className="flex-1 overflow-y-auto py-2 pr-1 min-h-[300px]">
-                  {templates.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center">
-                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                        <FileText className="w-6 h-6 text-gray-400" />
-                      </div>
-                      <h3 className="text-sm font-medium text-gray-900 mb-1">
-                        No classifiers found
-                      </h3>
-                      <p className="text-xs text-gray-500 max-w-sm">
-                        Create your first classifier by configuring classifications
-                        and saving them.
-                      </p>
-                    </div>
-                  ) : filteredTemplates.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center">
-                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                        <Search className="w-6 h-6 text-gray-400" />
-                      </div>
-                      <h3 className="text-sm font-medium text-gray-900 mb-1">
-                        No classifiers match your search
-                      </h3>
-                      <p className="text-xs text-gray-500 max-w-sm">
-                        Try adjusting your search query.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {filteredTemplates.map((template) => (
-                        <div
-                          key={template.id}
-                          className="group relative bg-white border border-gray-200 rounded-lg p-3 hover:border-primary-300 hover:shadow-sm transition-all duration-200"
-                        >
-                          {/* Header with template name and action buttons */}
-                          <div className="flex items-start justify-between mb-2">
-                            <div className="flex-1 min-w-0 pr-3">
-                              <h4 className="font-medium text-sm text-gray-900 truncate">
-                                {template.templateName}
-                              </h4>
-                              {template.description && (
-                                <div className="flex items-start gap-1 mt-0.5">
-                                  <Info className="w-3 h-3 text-gray-400 mt-0.5 flex-shrink-0" />
-                                  <p className="text-xs text-gray-600 line-clamp-1">
-                                    {template.description}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                            <div className="flex gap-1.5 flex-shrink-0">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => loadTemplate(template)}
-                                disabled={saveTemplateMutation.isPending}
-                                className="h-7 text-xs px-2"
-                              >
-                                Load
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => deleteTemplate(template.id)}
-                                disabled={deleteTemplateMutation.isPending}
-                                className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </Button>
-                            </div>
-                          </div>
-
-                          {/* Configuration counts with icons */}
-                          <div className="flex items-center gap-3 pt-2 border-t border-gray-100">
-                            <div className="flex items-center gap-1 text-xs">
-                              <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
-                                <BarChart3 className="w-3 h-3 text-gray-600" />
-                              </div>
-                              <span className="font-medium text-gray-900">
-                                {template.sentimentConfig.length}
-                              </span>
-                              <span className="text-gray-500">Sentiments</span>
-                            </div>
-                            <div className="flex items-center gap-1 text-xs">
-                              <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
-                                <Tag className="w-3 h-3 text-gray-600" />
-                              </div>
-                              <span className="font-medium text-gray-900">
-                                {template.categoryConfig.length}
-                              </span>
-                              <span className="text-gray-500">Categories</span>
-                            </div>
-                            <div className="flex items-center gap-1 text-xs">
-                              <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
-                                <Package className="w-3 h-3 text-gray-600" />
-                              </div>
-                              <span className="font-medium text-gray-900">
-                                {template.productConfig.length}
-                              </span>
-                              <span className="text-gray-500">Products</span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </DialogContent>
-            </Dialog>
-
-            <Dialog
-              open={saveTemplateDialogOpen}
-              onOpenChange={setSaveTemplateDialogOpen}
-            >
-              <DialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center gap-2"
-                >
-                  <Save className="w-4 h-4" />
-                  Save as Classifier
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[400px]">
-                <DialogHeader>
-                  <DialogTitle>Save Classifier</DialogTitle>
-                  <DialogDescription>
-                    Save the current classifier configuration as a reusable
-                    classifier.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="templateName"
-                      className="text-sm font-medium"
-                    >
-                      Classifier Name <span className="text-red-500">*</span>
-                    </label>
-                    <Input
-                      id="templateName"
-                      placeholder="e.g., Banking Customer Feedback"
-                      value={templateName}
-                      onChange={(e) => setTemplateName(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="templateDescription"
-                      className="text-sm font-medium"
-                    >
-                      Description (Optional)
-                    </label>
-                    <Textarea
-                      id="templateDescription"
-                      placeholder="Describe what this classifier is used for..."
-                      value={templateDescription}
-                      onChange={(e) => setTemplateDescription(e.target.value)}
-                      className="resize-none h-20"
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setSaveTemplateDialogOpen(false)
-                      setTemplateName('')
-                      setTemplateDescription('')
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={saveAsTemplate}
-                    disabled={
-                      !templateName.trim() || saveTemplateMutation.isPending
-                    }
-                  >
-                    {saveTemplateMutation.isPending
-                      ? 'Saving...'
-                      : 'Save Classifier'}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+        {/* Document Info */}
+        <div>
+          <div className="flex items-center space-x-4">
+            <div>
+              <span className="text-sm font-medium text-gray-700">
+                Document Name:
+              </span>
+              <span className="ml-2 text-sm text-gray-900 font-bold">
+                {data.documentDetail.name}
+              </span>
+            </div>
+            <div className="text-gray-300">•</div>
+            <div>
+              <span className="text-sm font-medium text-gray-700">Type:</span>
+              <span className="ml-2 text-sm text-gray-900 uppercase font-bold">
+                {getFileExtensionFromMimeType(data.documentDetail.mime)}
+              </span>
+            </div>
           </div>
         </div>
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4"
+            onSubmit={form.handleSubmit(handleSubmit, handleInvalidSubmit)}
+            className="space-y-6"
           >
-            <div className="grid gap-4 grid-cols-2">
-              <FormField
-                control={form.control}
-                name="datasetIdentifier"
-                render={({ field }) => (
-                  <FormItem className="space-y-1">
-                    <FormLabel>
-                      Dataset Identifier <span className="text-red-500">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input placeholder="Enter dataset identifier" {...field} />
-                        {isCheckingName && (
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                            <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+            {/* Block 1: Classification Setup Card */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                <CardTitle className="text-lg">Classification Setup</CardTitle>
+                <div className="flex gap-2">
+                  <Dialog
+                    open={loadTemplateDialogOpen}
+                    onOpenChange={(open) => {
+                      setLoadTemplateDialogOpen(open)
+                      if (!open) setTemplateSearchQuery('') // Clear search when closing
+                    }}
+                  >
+                    <DialogTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center gap-2"
+                      >
+                        <Upload className="w-4 h-4" />
+                        Load Classifier
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[600px] max-h-[75vh] overflow-hidden flex flex-col">
+                      <DialogHeader className="pb-3">
+                        <DialogTitle className="text-lg font-semibold flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-primary-600" />
+                          Load Classifier
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-gray-600">
+                          Choose a saved classifier to load its configuration.
+                        </DialogDescription>
+                      </DialogHeader>
+
+                      {/* Search Input */}
+                      {templates.length > 0 && (
+                        <div className="relative mb-3">
+                          <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                          <Input
+                            placeholder="Search classifiers..."
+                            value={templateSearchQuery}
+                            onChange={(e) => setTemplateSearchQuery(e.target.value)}
+                            className="pl-8 pr-3 h-9 text-sm"
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex-1 overflow-y-auto py-2 pr-1 min-h-[300px]">
+                        {templates.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center h-full text-center">
+                            <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                              <FileText className="w-6 h-6 text-gray-400" />
+                            </div>
+                            <h3 className="text-sm font-medium text-gray-900 mb-1">
+                              No classifiers found
+                            </h3>
+                            <p className="text-xs text-gray-500 max-w-sm">
+                              Create your first classifier by configuring classifications
+                              and saving them.
+                            </p>
+                          </div>
+                        ) : filteredTemplates.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center h-full text-center">
+                            <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                              <Search className="w-6 h-6 text-gray-400" />
+                            </div>
+                            <h3 className="text-sm font-medium text-gray-900 mb-1">
+                              No classifiers match your search
+                            </h3>
+                            <p className="text-xs text-gray-500 max-w-sm">
+                              Try adjusting your search query.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            {filteredTemplates.map((template) => (
+                              <div
+                                key={template.id}
+                                className="group relative bg-white border border-gray-200 rounded-lg p-3 hover:border-primary-300 hover:shadow-sm transition-all duration-200"
+                              >
+                                {/* Header with template name and action buttons */}
+                                <div className="flex items-start justify-between mb-2">
+                                  <div className="flex-1 min-w-0 pr-3">
+                                    <h4 className="font-medium text-sm text-gray-900 truncate">
+                                      {template.templateName}
+                                    </h4>
+                                    {template.description && (
+                                      <div className="flex items-start gap-1 mt-0.5">
+                                        <Info className="w-3 h-3 text-gray-400 mt-0.5 flex-shrink-0" />
+                                        <p className="text-xs text-gray-600 line-clamp-1">
+                                          {template.description}
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="flex gap-1.5 flex-shrink-0">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => loadTemplate(template)}
+                                      disabled={saveTemplateMutation.isPending}
+                                      className="h-7 text-xs px-2"
+                                    >
+                                      Load
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => deleteTemplate(template.id)}
+                                      disabled={deleteTemplateMutation.isPending}
+                                      className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </Button>
+                                  </div>
+                                </div>
+
+                                {/* Configuration counts with icons */}
+                                <div className="flex items-center gap-3 pt-2 border-t border-gray-100">
+                                  <div className="flex items-center gap-1 text-xs">
+                                    <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
+                                      <BarChart3 className="w-3 h-3 text-gray-600" />
+                                    </div>
+                                    <span className="font-medium text-gray-900">
+                                      {template.sentimentConfig.length}
+                                    </span>
+                                    <span className="text-gray-500">Sentiments</span>
+                                  </div>
+                                  <div className="flex items-center gap-1 text-xs">
+                                    <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
+                                      <Tag className="w-3 h-3 text-gray-600" />
+                                    </div>
+                                    <span className="font-medium text-gray-900">
+                                      {template.categoryConfig.length}
+                                    </span>
+                                    <span className="text-gray-500">Categories</span>
+                                  </div>
+                                  <div className="flex items-center gap-1 text-xs">
+                                    <div className="w-5 h-5 rounded bg-gray-100 flex items-center justify-center">
+                                      <Package className="w-3 h-3 text-gray-600" />
+                                    </div>
+                                    <span className="font-medium text-gray-900">
+                                      {template.productConfig.length}
+                                    </span>
+                                    <span className="text-gray-500">Products</span>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
-                    </FormControl>
-                    <FormDescription>
-                      Must be unique. This name identifies the dataset in the system.
-                    </FormDescription>
-                    <FormMessage />
-                    {isNameTaken && (
-                      <p className="text-sm font-medium text-destructive">
-                        This dataset name already exists. Please choose a unique name.
-                      </p>
+                    </DialogContent>
+                  </Dialog>
+
+                  <Dialog
+                    open={saveTemplateDialogOpen}
+                    onOpenChange={setSaveTemplateDialogOpen}
+                  >
+                    <DialogTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center gap-2"
+                      >
+                        <Save className="w-4 h-4" />
+                        Save as Classifier
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[400px]">
+                      <DialogHeader>
+                        <DialogTitle>Save Classifier</DialogTitle>
+                        <DialogDescription>
+                          Save the current classifier configuration as a reusable
+                          classifier.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                          <label
+                            htmlFor="templateName"
+                            className="text-sm font-medium"
+                          >
+                            Classifier Name <span className="text-red-500">*</span>
+                          </label>
+                          <Input
+                            id="templateName"
+                            placeholder="e.g., Banking Customer Feedback"
+                            value={templateName}
+                            onChange={(e) => setTemplateName(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label
+                            htmlFor="templateDescription"
+                            className="text-sm font-medium"
+                          >
+                            Description (Optional)
+                          </label>
+                          <Textarea
+                            id="templateDescription"
+                            placeholder="Describe what this classifier is used for..."
+                            value={templateDescription}
+                            onChange={(e) => setTemplateDescription(e.target.value)}
+                            className="resize-none h-20"
+                          />
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setSaveTemplateDialogOpen(false)
+                            setTemplateName('')
+                            setTemplateDescription('')
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          onClick={saveAsTemplate}
+                          disabled={
+                            !templateName.trim() || saveTemplateMutation.isPending
+                          }
+                        >
+                          {saveTemplateMutation.isPending
+                            ? 'Saving...'
+                            : 'Save Classifier'}
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="datasetIdentifier"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1">
+                        <FormLabel>
+                          Dataset Identifier <span className="text-red-500">*</span>
+                        </FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input placeholder="Enter dataset identifier" {...field} />
+                            {isCheckingName && (
+                              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                              </div>
+                            )}
+                          </div>
+                        </FormControl>
+                        <FormDescription>
+                          Must be unique. This name identifies the dataset in the system.
+                        </FormDescription>
+                        <FormMessage />
+                        {isNameTaken && (
+                          <p className="text-sm font-medium text-destructive">
+                            This dataset name already exists. Please choose a unique name.
+                          </p>
+                        )}
+                      </FormItem>
                     )}
-                  </FormItem>
-                )}
-              />
+                  />
 
-              <div className="space-y-1">
-                <FormLabel>LLM Model</FormLabel>
-                <Select value={selectedModel} onValueChange={setSelectedModel}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select model" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-                    <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
-                    <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-sm text-muted-foreground">
-                  Select the AI model to use for classification.
-                </p>
-              </div>
-            </div>
+                  <div className="space-y-1">
+                    <FormLabel>LLM Model</FormLabel>
+                    <Select value={selectedModel} onValueChange={setSelectedModel}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select model" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
+                        <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
+                        <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-muted-foreground">
+                      Select the AI model to use for classification.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-            <ClassifierConfigSection
-              title="Sentiment Configuration"
-              description="Define sentiments for classification"
-              fieldName="sentiments"
-              items={form.watch('sentiments')}
-              form={form}
-              error={form.formState.errors.sentiments?.message}
-            />
+            {/* Block 2: Classification Type Tabs */}
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="sentiment" className="flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4" />
+                  Sentiment
+                  <Badge variant={form.watch('sentiments').length > 0 ? 'secondary' : 'outline'} className="ml-1 text-xs">
+                    {form.watch('sentiments').length}
+                  </Badge>
+                </TabsTrigger>
+                <TabsTrigger value="category" className="flex items-center gap-2">
+                  <Tag className="w-4 h-4" />
+                  Category
+                  <Badge variant={form.watch('categories').length > 0 ? 'secondary' : 'outline'} className="ml-1 text-xs">
+                    {form.watch('categories').length}
+                  </Badge>
+                </TabsTrigger>
+                <TabsTrigger value="product" className="flex items-center gap-2">
+                  <Package className="w-4 h-4" />
+                  Product
+                  <Badge variant={form.watch('products').length > 0 ? 'secondary' : 'outline'} className="ml-1 text-xs">
+                    {form.watch('products').length}
+                  </Badge>
+                </TabsTrigger>
+              </TabsList>
 
-            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Sentiment Prompt Configuration</h4>
-              <FormField
-                control={form.control}
-                name="sentimentPromptConfig.introduction"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone and intensity."
-                        className="resize-none h-16"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <div className="grid gap-4 grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="sentimentPromptConfig.exampleInput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Example Input (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder='e.g., "uid_001", "Great service!", "positive", "I love the new app", "John", "2025-01-01", "c001", "US", "Acme"'
-                          className="resize-none h-16"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
+              {/* Sentiment Tab */}
+              <TabsContent value="sentiment" className="space-y-4 mt-4">
+                <ClassifierConfigSection
+                  title="Sentiment Configuration"
+                  description="Define sentiments for classification"
+                  fieldName="sentiments"
+                  items={form.watch('sentiments')}
+                  form={form}
+                  error={form.formState.errors.sentiments?.message}
                 />
-                <FormField
-                  control={form.control}
-                  name="sentimentPromptConfig.exampleOutput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Example Classification (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="e.g., uid_001 should be classified as Positive because the comment expresses satisfaction."
-                          className="resize-none h-16"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <FormField
-                control={form.control}
-                name="sentimentPromptConfig.priority"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Priority Instruction (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., Focus on detecting negative sentiment first, then classify the rest."
-                        className="resize-none h-16"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
 
-            <ClassifierConfigSection
-              title="Category Configuration"
-              description="Define categories for classification"
-              fieldName="categories"
-              items={form.watch('categories')}
-              form={form}
-              error={form.formState.errors.categories?.message}
-            />
-
-            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Category Prompt Configuration</h4>
-              <FormField
-                control={form.control}
-                name="categoryPromptConfig.introduction"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., You are a topic classifier. Choose the most relevant category for each record."
-                        className="resize-none h-16"
-                        {...field}
+                <div className="space-y-3 border rounded-lg p-4">
+                  <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Prompt Configuration</h4>
+                    <FormField
+                      control={form.control}
+                      name="sentimentPromptConfig.introduction"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone and intensity."
+                              className="resize-none h-16"
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <div className="grid gap-4 grid-cols-2">
+                      <FormField
+                        control={form.control}
+                        name="sentimentPromptConfig.exampleInput"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Example Input (Optional)</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder='e.g., "uid_001", "Great service!", "positive", "I love the new app", "John", "2025-01-01", "c001", "US", "Acme"'
+                                className="resize-none h-16"
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
                       />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <div className="grid gap-4 grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="categoryPromptConfig.exampleInput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Example Input (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder='e.g., "uid_002", "App crashed again", "negative", "The mobile app keeps freezing", "Jane", "2025-02-15", "c002", "TH", "Acme"'
-                          className="resize-none h-16"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="categoryPromptConfig.exampleOutput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Example Classification (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="e.g., uid_002 belongs to Technical Issues because the user reports an app crash."
-                          className="resize-none h-16"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <FormField
-                control={form.control}
-                name="categoryPromptConfig.priority"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Priority Instruction (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., Prioritize product-related categories over general feedback."
-                        className="resize-none h-16"
-                        {...field}
+                      <FormField
+                        control={form.control}
+                        name="sentimentPromptConfig.exampleOutput"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Example Classification (Optional)</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder="e.g., uid_001 should be classified as Positive because the comment expresses satisfaction."
+                                className="resize-none h-16"
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
                       />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="sentimentPromptConfig.priority"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Priority Instruction (Optional)</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="e.g., Focus on detecting negative sentiment first, then classify the rest."
+                              className="resize-none h-16"
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                </div>
+              </TabsContent>
 
-            <ClassifierConfigSection
-              title="Product Configuration"
-              description="Define products for classification"
-              fieldName="products"
-              items={form.watch('products')}
-              form={form}
-              error={form.formState.errors.products?.message}
-            />
-
-            <div className="space-y-3 border rounded-lg p-4 bg-gray-50/30 -mt-2">
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Product Prompt Configuration</h4>
-              <FormField
-                control={form.control}
-                name="productPromptConfig.introduction"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., You are a product classifier. Identify which product or service each record relates to."
-                        className="resize-none h-16"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <div className="grid gap-4 grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="productPromptConfig.exampleInput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Example Input (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder='e.g., "uid_003", "Love the rewards", "positive", "Credit card cashback is amazing", "Bob", "2025-03-01", "c003", "US", "Acme"'
-                          className="resize-none h-16"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
+              {/* Category Tab */}
+              <TabsContent value="category" className="space-y-4 mt-4">
+                <ClassifierConfigSection
+                  title="Category Configuration"
+                  description="Define categories for classification"
+                  fieldName="categories"
+                  items={form.watch('categories')}
+                  form={form}
+                  error={form.formState.errors.categories?.message}
                 />
-                <FormField
-                  control={form.control}
-                  name="productPromptConfig.exampleOutput"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Example Classification (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="e.g., uid_003 relates to Credit Card because the user discusses cashback rewards."
-                          className="resize-none h-16"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <FormField
-                control={form.control}
-                name="productPromptConfig.priority"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Priority Instruction (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., Focus on identifying the primary product even when multiple are mentioned."
-                        className="resize-none h-16"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
 
+                <div className="space-y-3 border rounded-lg p-4">
+                  <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Prompt Configuration</h4>
+                    <FormField
+                      control={form.control}
+                      name="categoryPromptConfig.introduction"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="e.g., You are a topic classifier. Choose the most relevant category for each record."
+                              className="resize-none h-16"
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <div className="grid gap-4 grid-cols-2">
+                      <FormField
+                        control={form.control}
+                        name="categoryPromptConfig.exampleInput"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Example Input (Optional)</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder='e.g., "uid_002", "App crashed again", "negative", "The mobile app keeps freezing", "Jane", "2025-02-15", "c002", "TH", "Acme"'
+                                className="resize-none h-16"
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="categoryPromptConfig.exampleOutput"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Example Classification (Optional)</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder="e.g., uid_002 belongs to Technical Issues because the user reports an app crash."
+                                className="resize-none h-16"
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="categoryPromptConfig.priority"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Priority Instruction (Optional)</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="e.g., Prioritize product-related categories over general feedback."
+                              className="resize-none h-16"
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                </div>
+              </TabsContent>
+
+              {/* Product Tab */}
+              <TabsContent value="product" className="space-y-4 mt-4">
+                <ClassifierConfigSection
+                  title="Product Configuration"
+                  description="Define products for classification"
+                  fieldName="products"
+                  items={form.watch('products')}
+                  form={form}
+                  error={form.formState.errors.products?.message}
+                />
+
+                <div className="space-y-3 border rounded-lg p-4">
+                  <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">Prompt Configuration</h4>
+                    <FormField
+                      control={form.control}
+                      name="productPromptConfig.introduction"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Introduction <span className="text-red-500">*</span></FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="e.g., You are a product classifier. Identify which product or service each record relates to."
+                              className="resize-none h-16"
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <div className="grid gap-4 grid-cols-2">
+                      <FormField
+                        control={form.control}
+                        name="productPromptConfig.exampleInput"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Example Input (Optional)</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder='e.g., "uid_003", "Love the rewards", "positive", "Credit card cashback is amazing", "Bob", "2025-03-01", "c003", "US", "Acme"'
+                                className="resize-none h-16"
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="productPromptConfig.exampleOutput"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Example Classification (Optional)</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder="e.g., uid_003 relates to Credit Card because the user discusses cashback rewards."
+                                className="resize-none h-16"
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="productPromptConfig.priority"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Priority Instruction (Optional)</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="e.g., Focus on identifying the primary product even when multiple are mentioned."
+                              className="resize-none h-16"
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            {/* Submit buttons */}
             <div className="flex justify-end gap-3 pt-4">
               <Button
                 type="button"
@@ -1153,7 +1203,6 @@ Using the classification framework outlined above, please analyze each entry in 
           </form>
         </Form>
       </div>
-    </div>
     </div>
   )
 }
