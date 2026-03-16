@@ -464,14 +464,6 @@ Return a JSON list with the following fields:
 - category_name: The name of the matched category
 
 Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
-
-[
-  {
-    "uid": "...",
-    "category_id": "..",
-    "category_name": ".."
-  }
-]
 </Output format>
 
 <Closing Instruction>
@@ -518,14 +510,6 @@ Return a JSON list with the following fields:
 
 IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.
 Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
-
-[
-  {
-    "uid": "...",
-    "product_id": "..",
-    "product_name": ".."
-  }
-]
 </Output format>
 
 <Closing Instruction>
