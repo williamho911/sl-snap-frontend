@@ -31,6 +31,7 @@ import { BarChart3, Tag, Package } from 'lucide-react'
 const classifierConfigSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string().min(1, 'Description is required'),
+  exclusion: z.string().optional(),
 })
 
 const promptConfigSchema = z.object({
