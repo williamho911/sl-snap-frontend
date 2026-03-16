@@ -33,6 +33,10 @@ const classifierConfigSchema = z.object({
 const editTemplateFormSchema = z.object({
   templateName: z.string().min(1, 'Template name is required'),
   description: z.string().optional(),
+  introduction: z.string().optional(),
+  exampleInput: z.string().optional(),
+  exampleOutput: z.string().optional(),
+  priority: z.string().optional(),
   sentiments: z
     .array(classifierConfigSchema)
     .min(1, 'At least one sentiment is required'),
@@ -72,6 +76,10 @@ function RouteComponent() {
     defaultValues: {
       templateName: '',
       description: '',
+      introduction: '',
+      exampleInput: '',
+      exampleOutput: '',
+      priority: '',
       sentiments: [],
       categories: [],
       products: [],
@@ -85,6 +93,10 @@ function RouteComponent() {
       form.reset({
         templateName: template.templateName,
         description: template.description || '',
+        introduction: template.introduction || '',
+        exampleInput: template.exampleInput || '',
+        exampleOutput: template.exampleOutput || '',
+        priority: template.priority || '',
         sentiments: template.sentimentConfig,
         categories: template.categoryConfig,
         products: template.productConfig,
@@ -123,6 +135,10 @@ function RouteComponent() {
         sentimentConfig: values.sentiments,
         categoryConfig: values.categories,
         productConfig: values.products,
+        introduction: values.introduction || undefined,
+        exampleInput: values.exampleInput || undefined,
+        exampleOutput: values.exampleOutput || undefined,
+        priority: values.priority || undefined,
         isPublic: values.isPublic,
       },
     })
@@ -183,6 +199,85 @@ function RouteComponent() {
                 </FormItem>
               )}
             />
+
+            {/* Prompt Configuration */}
+            <div className="space-y-4 border rounded-lg p-4 bg-gray-50">
+              <h4 className="text-sm font-medium text-gray-900">Prompt Configuration</h4>
+
+              <FormField
+                control={form.control}
+                name="introduction"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm">Introduction (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., You are a sentiment analyst. Using the data provided, perform sentiment analysis on each record."
+                        className="resize-none h-20 text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid gap-4 grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="exampleInput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder='e.g., "uid_001", "Great service!", "positive", "I love the app", "John", "2025-01-01", "c001", "US", "Acme"'
+                          className="resize-none h-20 text-sm"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="exampleOutput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm">Example Output (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder='e.g., [{"uid": "uid_001", "sentiment_scores": {"Positive": 0.9}, "main_sentiment": "Positive"}]'
+                          className="resize-none h-20 text-sm"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g., Focus on detecting negative sentiment first, then classify the rest."
+                        className="text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <ClassifierConfigSection
               title="Sentiment Configuration"
