@@ -9,6 +9,7 @@ import { ClassifierItemDialog } from './classifier-item-dialog'
 type ClassifierItem = {
   name: string
   description: string
+  exclusion?: string
 }
 
 interface ClassifierConfigSectionProps {
@@ -108,6 +109,7 @@ export function ClassifierConfigSection({
               number={index + 1}
               name={item.name}
               description={item.description}
+              exclusion={item.exclusion}
               onEdit={() => openDialog(index)}
               onDelete={() => handleDeleteItem(index)}
             />

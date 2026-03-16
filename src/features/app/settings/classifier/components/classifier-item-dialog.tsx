@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 const classifierItemSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string().min(1, 'Description is required'),
+  exclusion: z.string().optional(),
 })
 
 type ClassifierItemFormData = z.infer<typeof classifierItemSchema>
@@ -32,8 +33,8 @@ interface ClassifierItemDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  item?: { name: string; description: string }
-  onSave: (data: { name: string; description: string }) => void
+  item?: { name: string; description: string; exclusion?: string }
+  onSave: (data: { name: string; description: string; exclusion?: string }) => void
 }
 
 export function ClassifierItemDialog({
@@ -48,6 +49,7 @@ export function ClassifierItemDialog({
     defaultValues: {
       name: item?.name || '',
       description: item?.description || '',
+      exclusion: item?.exclusion || '',
     },
   })
 
@@ -56,6 +58,7 @@ export function ClassifierItemDialog({
       form.reset({
         name: item?.name || '',
         description: item?.description || '',
+        exclusion: item?.exclusion || '',
       })
     }
   }, [open, item, form])
@@ -102,6 +105,23 @@ export function ClassifierItemDialog({
                     <Textarea
                       placeholder="Enter detailed description..."
                       className="min-h-[120px] resize-none"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="exclusion"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Exclusion (Optional)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="e.g., Do not classify promotional content or automated bot messages under this label."
+                      className="min-h-[80px] resize-y"
                       {...field}
                     />
                   </FormControl>

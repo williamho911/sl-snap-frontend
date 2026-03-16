@@ -6,6 +6,7 @@ interface ClassifierItemCardProps {
   number: number
   name: string
   description: string
+  exclusion?: string
   onEdit: () => void
   onDelete: () => void
 }
@@ -14,6 +15,7 @@ export function ClassifierItemCard({
   number,
   name,
   description,
+  exclusion,
   onEdit,
   onDelete,
 }: ClassifierItemCardProps) {
@@ -26,6 +28,9 @@ export function ClassifierItemCard({
         <div className="flex-1 min-w-0">
           <h4 className="font-medium text-gray-900 text-sm mb-0.5">{name}</h4>
           <p className="text-xs text-gray-600 line-clamp-1">{description}</p>
+          {exclusion && (
+            <p className="text-xs text-amber-600 line-clamp-1 mt-0.5">Excludes: {exclusion}</p>
+          )}
         </div>
         <div className="flex items-center gap-0.5 flex-shrink-0">
           <Button

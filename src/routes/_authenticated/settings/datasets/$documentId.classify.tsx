@@ -69,16 +69,19 @@ import { USER_ROLES } from '@/api/user/user.types'
 const sentimentSchema = z.object({
   name: z.string().min(1, 'Sentiment name is required'),
   description: z.string().min(1, 'Sentiment description is required'),
+  exclusion: z.string().optional(),
 })
 
 const categorySchema = z.object({
   name: z.string().min(1, 'Category name is required'),
   description: z.string().min(1, 'Category description is required'),
+  exclusion: z.string().optional(),
 })
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required'),
   description: z.string().min(1, 'Product description is required'),
+  exclusion: z.string().optional(),
 })
 
 const promptConfigSchema = z.object({
@@ -387,7 +390,7 @@ function RouteComponent() {
   }
 
   const buildSentimentPrompt = (
-    sentiments: { name: string; description: string }[],
+    sentiments: { name: string; description: string; exclusion?: string }[],
   ) => {
     const promptConfig = form.getValues('sentimentPromptConfig')
 
@@ -397,6 +400,15 @@ function RouteComponent() {
           `<${sent.name} Sentiment Definition>\n${sent.description}\n</${sent.name} Sentiment Definition>`,
       )
       .join('\n\n')
+
+    const exclusions = sentiments
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n')
+
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : ''
 
     const introSection = promptConfig.introduction?.trim()
       ? `<Introduction>\n${promptConfig.introduction.trim()}\n</Introduction>\n\n`
@@ -413,7 +425,7 @@ function RouteComponent() {
     const priorityLine = promptConfig.priority?.trim() ? `\n${promptConfig.priority.trim()}` : ''
 
     return `${introSection}${labelDefinitions}
-${exampleInputSection}${exampleOutputSection}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier
@@ -429,7 +441,7 @@ Using the classification framework outlined above, please analyze each entry in 
   }
 
   const buildCategoryPrompt = (
-    categories: { name: string; description: string }[],
+    categories: { name: string; description: string; exclusion?: string }[],
   ) => {
     const promptConfig = form.getValues('categoryPromptConfig')
 
@@ -439,6 +451,15 @@ Using the classification framework outlined above, please analyze each entry in 
           `<${cat.name} Category Definition>\n${cat.description}\n</${cat.name} Category Definition>`,
       )
       .join('\n\n')
+
+    const exclusions = categories
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n')
+
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : ''
 
     const introSection = promptConfig.introduction?.trim()
       ? `<Introduction>\n${promptConfig.introduction.trim()}\n</Introduction>\n\n`
@@ -455,7 +476,7 @@ Using the classification framework outlined above, please analyze each entry in 
     const priorityLine = promptConfig.priority?.trim() ? `\n${promptConfig.priority.trim()}` : ''
 
     return `${introSection}${labelDefinitions}
-${exampleInputSection}${exampleOutputSection}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier
@@ -471,7 +492,7 @@ Using the classification framework outlined above, please analyze each entry in 
   }
 
   const buildProductPrompt = (
-    products: { name: string; description: string }[],
+    products: { name: string; description: string; exclusion?: string }[],
   ) => {
     const promptConfig = form.getValues('productPromptConfig')
 
@@ -481,6 +502,15 @@ Using the classification framework outlined above, please analyze each entry in 
           `<${prod.name} Product Definition>\n${prod.description}\n</${prod.name} Product Definition>`,
       )
       .join('\n\n')
+
+    const exclusions = products
+      .filter((item) => item.exclusion?.trim())
+      .map((item) => `- ${item.name}: ${item.exclusion!.trim()}`)
+      .join('\n')
+
+    const negativePromptSection = exclusions
+      ? `\n<Negative Prompt>\n${exclusions}\n</Negative Prompt>\n`
+      : ''
 
     const introSection = promptConfig.introduction?.trim()
       ? `<Introduction>\n${promptConfig.introduction.trim()}\n</Introduction>\n\n`
@@ -497,7 +527,7 @@ Using the classification framework outlined above, please analyze each entry in 
     const priorityLine = promptConfig.priority?.trim() ? `\n${promptConfig.priority.trim()}` : ''
 
     return `${introSection}${labelDefinitions}
-${exampleInputSection}${exampleOutputSection}
+${negativePromptSection}${exampleInputSection}${exampleOutputSection}
 <Formatted JSON Output>
 Return a JSON list with the following fields:
 - uid: Unique identifier

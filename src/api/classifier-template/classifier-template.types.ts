@@ -1,6 +1,7 @@
 export interface ClassifierConfig {
   name: string;
   description: string;
+  exclusion?: string;
 }
 
 export interface PromptConfig {

@@ -32,6 +32,7 @@ import { ClassifierConfigSection } from '@/features/app/settings/classifier/comp
 const classifierConfigSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string().min(1, 'Description is required'),
+  exclusion: z.string().optional(),
 })
 
 const promptConfigSchema = z.object({
