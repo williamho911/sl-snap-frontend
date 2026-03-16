@@ -86,6 +86,10 @@ const classifierFormSchema = z.object({
       /^[a-zA-Z0-9 _\-\.]+$/,
       'Only letters, numbers, spaces, hyphens, underscores, and dots are allowed',
     ),
+  introduction: z.string().min(1, 'Introduction is required'),
+  exampleInput: z.string().optional(),
+  exampleOutput: z.string().optional(),
+  priority: z.string().optional(),
   sentiments: z
     .array(sentimentSchema)
     .min(1, 'At least one sentiment is required'),
@@ -160,6 +164,10 @@ function RouteComponent() {
     mode: 'onChange',
     defaultValues: {
       datasetIdentifier: '',
+      introduction: '',
+      exampleInput: '',
+      exampleOutput: '',
+      priority: '',
       sentiments: [],
       categories: [],
       products: [],
@@ -314,7 +322,11 @@ function RouteComponent() {
       sentimentConfig: formValues.sentiments,
       categoryConfig: formValues.categories,
       productConfig: formValues.products,
-      isPublic: false, // Default to private
+      introduction: formValues.introduction || undefined,
+      exampleInput: formValues.exampleInput || undefined,
+      exampleOutput: formValues.exampleOutput || undefined,
+      priority: formValues.priority || undefined,
+      isPublic: false,
     })
   }
 
@@ -326,6 +338,18 @@ function RouteComponent() {
       shouldValidate: true,
     })
     form.setValue('products', template.productConfig, { shouldValidate: true })
+    form.setValue('introduction', template.introduction || '', {
+      shouldValidate: true,
+    })
+    form.setValue('exampleInput', template.exampleInput || '', {
+      shouldValidate: true,
+    })
+    form.setValue('exampleOutput', template.exampleOutput || '', {
+      shouldValidate: true,
+    })
+    form.setValue('priority', template.priority || '', {
+      shouldValidate: true,
+    })
 
     toast({
       title: 'Success',
@@ -360,94 +384,153 @@ function RouteComponent() {
   const buildSentimentPrompt = (
     sentiments: { name: string; description: string }[],
   ) => {
-    const sentimentsList = sentiments
+    const introduction = form.getValues('introduction')
+    const exampleInput = form.getValues('exampleInput')
+    const exampleOutput = form.getValues('exampleOutput')
+    const priority = form.getValues('priority')
+
+    const labelDefinitions = sentiments
       .map(
-        (sent, index) => `**${index + 1}. ${sent.name}**: ${sent.description}`,
+        (sent) =>
+          `<${sent.name} Sentiment Definition>\n${sent.description}\n</${sent.name} Sentiment Definition>`,
       )
-      .join('\n    ')
+      .join('\n\n')
 
-    return `Using the data provided (each line formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'),
-    perform sentiment analysis and spaminess detection.
+    const exampleInputSection = exampleInput?.trim()
+      ? `\n<Example Input>\n${exampleInput.trim()}\n</Example Input>\n`
+      : ''
 
-    Return a JSON list with the following fields:
-    - uid: Unique identifier
-    - sentiment_scores: A dictionary with keys "Positive", "Neutral", and "Negative", each mapped to a score between 0 and 1 (1 = 100% confidence in classification)
+    const exampleOutputSection = exampleOutput?.trim()
+      ? `\n<Example Output>\n${exampleOutput.trim()}\n</Example Output>\n`
+      : ''
 
-    ### **Sentiments:**
+    const priorityLine = priority?.trim() ? `\n${priority.trim()}` : ''
 
-    ${sentimentsList}
+    return `<Introduction>
+${introduction}
+</Introduction>
 
-    **Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
+${labelDefinitions}
+${exampleInputSection}${exampleOutputSection}
+<Output format>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- sentiment_scores: A dictionary with keys for each sentiment above, each mapped to a score between 0 and 1 (1 = 100% confidence)
+- main_sentiment: The sentiment with the highest score
 
-    Example response:
-      [
-        {
-          "uid": "...",
-          "sentiment_scores": {"Positive": 0.8, "Neutral": 0.1, "Negative": 0.1},
-          "main_sentiment": "..."
-        }
-      ]`
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
+</Output format>
+
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`
   }
 
   const buildCategoryPrompt = (
     categories: { name: string; description: string }[],
   ) => {
-    const categoriesList = categories
-      .map((cat, index) => `**${index + 1}. ${cat.name}**: ${cat.description}`)
-      .join('\n    ')
+    const introduction = form.getValues('introduction')
+    const exampleInput = form.getValues('exampleInput')
+    const exampleOutput = form.getValues('exampleOutput')
+    const priority = form.getValues('priority')
 
-    return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name'), choose the most relevant category based on the specified financial topics and their criteria. Include the category ID for the classification. If the discussion does not fit any category, classify it as "Unsure"
+    const labelDefinitions = categories
+      .map(
+        (cat) =>
+          `<${cat.name} Category Definition>\n${cat.description}\n</${cat.name} Category Definition>`,
+      )
+      .join('\n\n')
 
-    ### **Categories:**
+    const exampleInputSection = exampleInput?.trim()
+      ? `\n<Example Input>\n${exampleInput.trim()}\n</Example Input>\n`
+      : ''
 
-    ${categoriesList}
+    const exampleOutputSection = exampleOutput?.trim()
+      ? `\n<Example Output>\n${exampleOutput.trim()}\n</Example Output>\n`
+      : ''
 
-    If the post is unclear or does not fit into any of the above categories. then set category_id: 999 & category_name: Unsure
+    const priorityLine = priority?.trim() ? `\n${priority.trim()}` : ''
 
-    Use this structure to accurately classify each line.
+    return `<Introduction>
+${introduction}
+</Introduction>
 
-    **Do not miss important keywords. Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
+${labelDefinitions}
+${exampleInputSection}${exampleOutputSection}
+<Output format>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- category_id: The 1-based index of the matched category
+- category_name: The name of the matched category
 
-    [
-        {
-        "uid": "...",
-        "category_id": "..",
-        "category_name": ".."
-        }
-    ]`
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
+
+[
+  {
+    "uid": "...",
+    "category_id": "..",
+    "category_name": ".."
+  }
+]
+</Output format>
+
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`
   }
 
   const buildProductPrompt = (
     products: { name: string; description: string }[],
   ) => {
-    const productsList = products
+    const introduction = form.getValues('introduction')
+    const exampleInput = form.getValues('exampleInput')
+    const exampleOutput = form.getValues('exampleOutput')
+    const priority = form.getValues('priority')
+
+    const labelDefinitions = products
       .map(
-        (prod, index) => `**${index + 1}. ${prod.name}**: ${prod.description}`,
+        (prod) =>
+          `<${prod.name} Product Definition>\n${prod.description}\n</${prod.name} Product Definition>`,
       )
-      .join('\n    ')
+      .join('\n\n')
 
-    return `Using the provided data (formatted as 'uid', 'original_post_title', 'original_sentiment', 'comment_message', 'commenter_name', 'comment_date', 'comment_id', 'country', 'brand_name').
+    const exampleInputSection = exampleInput?.trim()
+      ? `\n<Example Input>\n${exampleInput.trim()}\n</Example Input>\n`
+      : ''
 
-    **Important:** Focus on identifying whether the content involves {brand_name} Bank and its services or products.**
+    const exampleOutputSection = exampleOutput?.trim()
+      ? `\n<Example Output>\n${exampleOutput.trim()}\n</Example Output>\n`
+      : ''
 
-    ### **Products:**
+    const priorityLine = priority?.trim() ? `\n${priority.trim()}` : ''
 
-    ${productsList}
+    return `<Introduction>
+${introduction}
+</Introduction>
 
-    If the post is unclear or does not fit into any of the above product categories. then set product_id: 9999 & product_name: Unsure
+${labelDefinitions}
+${exampleInputSection}${exampleOutputSection}
+<Output format>
+Return a JSON list with the following fields:
+- uid: Unique identifier
+- product_id: The 1-based index of the matched product
+- product_name: The name of the matched product
 
+IMPORTANT: Return ONLY uid, product_id, and product_name. Do not include any relevance scores or additional fields.
+Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown.
 
-    Use this structure to accurately classify each line.
+[
+  {
+    "uid": "...",
+    "product_id": "..",
+    "product_name": ".."
+  }
+]
+</Output format>
 
-    **Do not miss important keywords. Reply with a valid JSON list and no "\`\`\`json \`\`\`" markdown:**
-
-    [
-        {
-        "uid": "...",
-        "product_id": "..",
-        "product_name": ".."
-        }
-    ]`
+<Closing Instruction>
+Using the classification framework outlined above, please analyze each entry in the input table.${priorityLine}
+</Closing Instruction>`
   }
 
   const handleSubmit = async (values: ClassifierFormData) => {
@@ -830,6 +913,98 @@ function RouteComponent() {
                   Select the AI model to use for classification.
                 </p>
               </div>
+            </div>
+
+            {/* Prompt Configuration */}
+            <div className="space-y-4 border rounded-lg p-4 bg-gray-50">
+              <h4 className="text-sm font-medium text-gray-900">Prompt Configuration</h4>
+
+              <FormField
+                control={form.control}
+                name="introduction"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Introduction <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g., You are a sentiment analyst. Using the data provided, perform sentiment analysis on each record."
+                        className="resize-none h-20"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      The introduction sets the context and role for the classification task.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid gap-4 grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="exampleInput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Example Input (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder='e.g., "uid_001", "Great service!", "positive", "I love the new app", "John", "2025-01-01", "c001", "US", "Acme"'
+                          className="resize-none h-20"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        A sample input row to guide the model.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="exampleOutput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Example Output (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder='e.g., [{"uid": "uid_001", "sentiment_scores": {"Positive": 0.9}, "main_sentiment": "Positive"}]'
+                          className="resize-none h-20"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Expected output format example for the model.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priority Instruction (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g., Focus on detecting negative sentiment first, then classify the rest."
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Additional priority guidance appended to the closing instruction.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             <ClassifierConfigSection

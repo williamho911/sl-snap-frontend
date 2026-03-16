@@ -10,6 +10,10 @@ export interface ClassifierTemplate {
   sentimentConfig: ClassifierConfig[];
   categoryConfig: ClassifierConfig[];
   productConfig: ClassifierConfig[];
+  introduction?: string;
+  exampleInput?: string;
+  exampleOutput?: string;
+  priority?: string;
   sentimentPrompt?: string;
   categoryPrompt?: string;
   productPrompt?: string;
@@ -26,6 +30,10 @@ export interface CreateClassifierTemplatePayload {
   sentimentConfig: ClassifierConfig[];
   categoryConfig: ClassifierConfig[];
   productConfig: ClassifierConfig[];
+  introduction?: string;
+  exampleInput?: string;
+  exampleOutput?: string;
+  priority?: string;
   isPublic?: boolean;
 }
 
@@ -35,6 +43,10 @@ export interface UpdateClassifierTemplatePayload {
   sentimentConfig?: ClassifierConfig[];
   categoryConfig?: ClassifierConfig[];
   productConfig?: ClassifierConfig[];
+  introduction?: string;
+  exampleInput?: string;
+  exampleOutput?: string;
+  priority?: string;
   isPublic?: boolean;
 }
 
