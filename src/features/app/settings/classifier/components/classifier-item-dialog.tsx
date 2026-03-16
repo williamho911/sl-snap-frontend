@@ -104,7 +104,7 @@ export function ClassifierItemDialog({
                   <FormControl>
                     <Textarea
                       placeholder="Enter detailed description..."
-                      className="min-h-[120px] resize-none"
+                      className="min-h-[10.5rem] resize-y"
                       {...field}
                     />
                   </FormControl>
@@ -121,7 +121,7 @@ export function ClassifierItemDialog({
                   <FormControl>
                     <Textarea
                       placeholder="e.g., Do not classify promotional content or automated bot messages under this label."
-                      className="min-h-[80px] resize-y"
+                      className="min-h-[10.5rem] resize-y"
                       {...field}
                     />
                   </FormControl>

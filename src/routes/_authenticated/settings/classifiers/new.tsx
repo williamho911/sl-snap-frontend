@@ -185,7 +185,7 @@ function RouteComponent() {
                     <FormControl>
                       <Textarea
                         placeholder="Describe what this classifier is used for..."
-                        className="resize-y min-h-[5rem] text-sm"
+                        className="resize-y min-h-[10.5rem] text-sm"
                         {...field}
                       />
                     </FormControl>
@@ -238,7 +238,7 @@ function RouteComponent() {
                     <FormField control={form.control} name="sentimentPromptConfig.introduction" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
-                        <FormControl><Textarea placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                        <FormControl><Textarea placeholder="e.g., You are a sentiment analyst. Analyze each record for emotional tone." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
@@ -246,20 +246,20 @@ function RouteComponent() {
                       <FormField control={form.control} name="sentimentPromptConfig.exampleInput" render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
-                          <FormControl><Textarea placeholder='e.g., "uid_001", "Great service!", "positive", "I love the app", ...' className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                          <FormControl><Textarea placeholder='e.g., "uid_001", "Great service!", "positive", "I love the app", ...' className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="sentimentPromptConfig.exampleOutput" render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
-                          <FormControl><Textarea placeholder="e.g., uid_001 should be Positive because the comment expresses satisfaction." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                          <FormControl><Textarea placeholder="e.g., uid_001 should be Positive because the comment expresses satisfaction." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         </FormItem>
                       )} />
                     </div>
                     <FormField control={form.control} name="sentimentPromptConfig.priority" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
-                        <FormControl><Textarea placeholder="e.g., Focus on detecting negative sentiment first." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                        <FormControl><Textarea placeholder="e.g., Focus on detecting negative sentiment first." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                       </FormItem>
                     )} />
               </div>
@@ -281,7 +281,7 @@ function RouteComponent() {
                     <FormField control={form.control} name="categoryPromptConfig.introduction" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
-                        <FormControl><Textarea placeholder="e.g., You are a topic classifier. Categorize each record by subject matter." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                        <FormControl><Textarea placeholder="e.g., You are a topic classifier. Categorize each record by subject matter." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
@@ -289,20 +289,20 @@ function RouteComponent() {
                       <FormField control={form.control} name="categoryPromptConfig.exampleInput" render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
-                          <FormControl><Textarea placeholder='e.g., "uid_002", "App crashed again", "negative", "The mobile app keeps freezing", ...' className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                          <FormControl><Textarea placeholder='e.g., "uid_002", "App crashed again", "negative", "The mobile app keeps freezing", ...' className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="categoryPromptConfig.exampleOutput" render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
-                          <FormControl><Textarea placeholder="e.g., uid_002 should be Technical Issue because it describes a broken feature." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                          <FormControl><Textarea placeholder="e.g., uid_002 should be Technical Issue because it describes a broken feature." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         </FormItem>
                       )} />
                     </div>
                     <FormField control={form.control} name="categoryPromptConfig.priority" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
-                        <FormControl><Textarea placeholder="e.g., Prioritize complaint categories over praise categories." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                        <FormControl><Textarea placeholder="e.g., Prioritize complaint categories over praise categories." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                       </FormItem>
                     )} />
               </div>
@@ -324,7 +324,7 @@ function RouteComponent() {
                     <FormField control={form.control} name="productPromptConfig.introduction" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-sm">Introduction <span className="text-red-500">*</span></FormLabel>
-                        <FormControl><Textarea placeholder="e.g., You are a product classifier. Identify which product each record refers to." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                        <FormControl><Textarea placeholder="e.g., You are a product classifier. Identify which product each record refers to." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
@@ -332,20 +332,20 @@ function RouteComponent() {
                       <FormField control={form.control} name="productPromptConfig.exampleInput" render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-sm">Example Input (Optional)</FormLabel>
-                          <FormControl><Textarea placeholder='e.g., "uid_003", "Love the rewards", "positive", "Credit card cashback is amazing", ...' className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                          <FormControl><Textarea placeholder='e.g., "uid_003", "Love the rewards", "positive", "Credit card cashback is amazing", ...' className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="productPromptConfig.exampleOutput" render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-sm">Example Classification (Optional)</FormLabel>
-                          <FormControl><Textarea placeholder="e.g., uid_003 should be Credit Card because the user discusses cashback rewards." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                          <FormControl><Textarea placeholder="e.g., uid_003 should be Credit Card because the user discusses cashback rewards." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                         </FormItem>
                       )} />
                     </div>
                     <FormField control={form.control} name="productPromptConfig.priority" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-sm">Priority Instruction (Optional)</FormLabel>
-                        <FormControl><Textarea placeholder="e.g., Default to the primary product if the comment is ambiguous." className="resize-y min-h-[5rem] text-sm" {...field} /></FormControl>
+                        <FormControl><Textarea placeholder="e.g., Default to the primary product if the comment is ambiguous." className="resize-y min-h-[10.5rem] text-sm" {...field} /></FormControl>
                       </FormItem>
                     )} />
               </div>
