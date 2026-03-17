@@ -51,13 +51,13 @@ class ClassifierService {
       formData.append('process_all_batches', String(payload.process_all_batches ?? true))
       formData.append('save_to_database', String(payload.save_to_database ?? true))
 
-      console.log('🔄 Sending classification request to:', classifierApiURL('classifier/v1/classification/queue-s3-classification').toString())
+      console.log('🔄 Sending classification request to:', classifierApiURL('classifier/v1/classification/queue-pipeline').toString())
       console.log('📝 Form data entries:')
       for (const [key, value] of formData.entries()) {
         console.log(`  ${key}:`, typeof value === 'string' && value.length > 100 ? value.substring(0, 100) + '...' : value)
       }
 
-      const response = await this.kyInstance.post('classifier/v1/classification/queue-s3-classification', {
+      const response = await this.kyInstance.post('classifier/v1/classification/queue-pipeline', {
         body: formData,
         // Let browser set Content-Type with boundary for multipart/form-data
       }).json<ClassificationJobResponse>()

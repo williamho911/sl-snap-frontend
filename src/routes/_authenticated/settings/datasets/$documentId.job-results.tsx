@@ -7,6 +7,8 @@ import {
   useClassifierJobResultsQuery,
   useInvalidRecordsQuery,
   useCancelClassifierJobMutation,
+  usePauseClassifierJobMutation,
+  useResumeClassifierJobMutation,
 } from '@/api/dataset'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema'
 import { documentService } from '@/api/dataset'
@@ -38,6 +40,8 @@ import {
   StopCircle,
   Ban,
   Trash2,
+  Pause,
+  Play,
 } from 'lucide-react'
 import {
   AlertDialog,
@@ -76,6 +80,8 @@ const getStatusIcon = (status: string) => {
     case 'revoked':
     case 'cancelled':
       return <Ban className="w-5 h-5 text-orange-600" />
+    case 'paused':
+      return <Pause className="w-5 h-5 text-amber-600" />
     case 'pending':
     case 'processing':
     case 'running':
@@ -325,6 +331,8 @@ function RouteComponent() {
   })
 
   const cancelMutation = useCancelClassifierJobMutation()
+  const pauseMutation = usePauseClassifierJobMutation()
+  const resumeMutation = useResumeClassifierJobMutation()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const jobStatus = jobResults?.jobResults?.status || data.documentDetail.status
@@ -344,6 +352,24 @@ function RouteComponent() {
       },
     })
   }, [cancelMutation, data.documentId, refetch])
+
+  const handlePauseJob = useCallback(() => {
+    pauseMutation.mutate(data.documentId, {
+      onSuccess: () => {
+        refetch()
+      },
+    })
+  }, [pauseMutation, data.documentId, refetch])
+
+  const handleResumeJob = useCallback(() => {
+    resumeMutation.mutate(data.documentId, {
+      onSuccess: () => {
+        refetch()
+      },
+    })
+  }, [resumeMutation, data.documentId, refetch])
+
+  const isPaused = jobStatus?.toLowerCase() === 'paused'
 
   // Countdown timer for auto-refresh while processing
   useEffect(() => {
@@ -448,36 +474,66 @@ function RouteComponent() {
 
         <div className="flex items-center space-x-2">
           {isStillProcessing && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  disabled={cancelMutation.isPending}
-                >
-                  {cancelMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <StopCircle className="w-4 h-4 mr-2" />
-                  )}
-                  Cancel Job
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Cancel Classification Job?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will stop the classification task. Any batches already processed and saved to the database will be kept, but remaining rows will not be classified.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Keep Running</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleCancelJob}>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePauseJob}
+                disabled={pauseMutation.isPending}
+              >
+                {pauseMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Pause className="w-4 h-4 mr-2" />
+                )}
+                Pause
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={cancelMutation.isPending}
+                  >
+                    {cancelMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <StopCircle className="w-4 h-4 mr-2" />
+                    )}
                     Cancel Job
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Cancel Classification Job?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will stop the classification task. Any batches already processed and saved to the database will be kept, but remaining rows will not be classified.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Keep Running</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleCancelJob}>
+                      Cancel Job
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
+          )}
+          {isPaused && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleResumeJob}
+              disabled={resumeMutation.isPending}
+            >
+              {resumeMutation.isPending ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Play className="w-4 h-4 mr-2" />
+              )}
+              Resume
+            </Button>
           )}
           {!isStillProcessing && classifier?.datasetIdentifier && (
             <Button
@@ -504,6 +560,17 @@ function RouteComponent() {
       {job?.is_batch_mode && isStillProcessing && (
         <div className="bg-amber-50 border border-amber-200 px-4 py-3 rounded-md text-sm text-amber-800">
           This dataset is being processed using the Batch API. It is expected to complete within 24 hours from the time processing started.
+        </div>
+      )}
+
+      {/* Paused notice */}
+      {isPaused && (
+        <div className="bg-amber-50 border border-amber-200 px-4 py-3 rounded-md text-sm text-amber-800">
+          <div className="flex items-center gap-2">
+            <Pause className="w-4 h-4 shrink-0" />
+            <span className="font-medium">Classification is paused.</span>
+            <span>In-flight batches have finished. Click Resume to continue.</span>
+          </div>
         </div>
       )}
 
@@ -564,6 +631,13 @@ function RouteComponent() {
                   <Ban className="w-4 h-4 text-orange-500" />
                   <span className="text-sm font-semibold text-orange-600">
                     Cancelled
+                  </span>
+                </div>
+              ) : effectiveStatus?.toLowerCase() === 'paused' ? (
+                <div className="flex items-center space-x-2">
+                  <Pause className="w-4 h-4 text-amber-500" />
+                  <span className="text-sm font-semibold text-amber-600">
+                    Paused
                   </span>
                 </div>
               ) : ['failed', 'error', 'failure'].includes(

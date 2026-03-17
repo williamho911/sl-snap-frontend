@@ -234,6 +234,22 @@ class DocumentService {
     )
   }
 
+  pauseClassifierJob(documentId: string, options?: TApiServiceOptions) {
+    return apiService.post<{ job_id: string; status: string; message: string }>(
+      `${this.rootEndpoint}/${documentId}/classifiers/pause`,
+      {},
+      options
+    )
+  }
+
+  resumeClassifierJob(documentId: string, options?: TApiServiceOptions) {
+    return apiService.post<{ job_id: string; status: string; message: string }>(
+      `${this.rootEndpoint}/${documentId}/classifiers/resume`,
+      {},
+      options
+    )
+  }
+
   getInvalidRecords(documentId: string, limit: number = 100, offset: number = 0, options?: TApiServiceOptions) {
     return apiService.get<InvalidRecordsResponse>(
       `${this.rootEndpoint}/${documentId}/classifiers/invalid-records`,
