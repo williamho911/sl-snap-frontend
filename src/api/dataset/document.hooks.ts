@@ -264,6 +264,24 @@ export const useCancelClassifierJobMutation = (
   })
 }
 
+export const usePauseClassifierJobMutation = (
+  options?: UseMutationOptions<{ job_id: string; status: string; message: string }, TApiServiceError, string>
+) => {
+  return useMutation({
+    mutationFn: (documentId: string) => documentService.pauseClassifierJob(documentId),
+    ...options,
+  })
+}
+
+export const useResumeClassifierJobMutation = (
+  options?: UseMutationOptions<{ job_id: string; status: string; message: string }, TApiServiceError, string>
+) => {
+  return useMutation({
+    mutationFn: (documentId: string) => documentService.resumeClassifierJob(documentId),
+    ...options,
+  })
+}
+
 export const useInvalidRecordsQuery = (
   documentId: string,
   limit: number = 100,
