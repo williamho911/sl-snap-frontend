@@ -5,15 +5,123 @@ import remarkGfm from "remark-gfm"
 import { cn } from "@/lib/utils"
 import { CopyButton } from "@/components/ui/copy-button"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
-import { ChartCard } from "@/components/charts/dataset-charts"
-import type { AnalyticsChartItem } from "@/api/agent/ama.types"
+import { EditableChartWrapper } from "@/components/charts/editable-chart-wrapper"
+import type { AnalyticsChartItem, ChartData } from "@/api/agent/ama.types"
+
+const VALID_CHART_TYPES = new Set(["bar", "pie"])
+
+/**
+ * Attempt to parse and normalize a raw JSON object into a valid AnalyticsChartItem.
+ * Returns null if the data is not salvageable — caller should fall through to
+ * rendering the raw JSON as a code block instead of showing a broken chart.
+ */
+function parseChartJson(raw: string): AnalyticsChartItem | null {
+  let parsed: any
+  try {
+    parsed = JSON.parse(raw.trim())
+  } catch {
+    return null
+  }
+
+  // Top-level shape: must be an object with title (string) and type (known chart type)
+  if (
+    parsed == null ||
+    typeof parsed !== "object" ||
+    Array.isArray(parsed) ||
+    typeof parsed.title !== "string" ||
+    !parsed.title.trim() ||
+    !VALID_CHART_TYPES.has(parsed.type)
+  ) {
+    return null
+  }
+
+  // Normalise the chart data sub-object.
+  // LLMs sometimes use "chartData" or place labels/data/colors at the top level.
+  let d: any = parsed.data
+  if (d == null || typeof d !== "object" || Array.isArray(d)) {
+    d = parsed.chartData
+  }
+  if (d == null || typeof d !== "object" || Array.isArray(d)) {
+    // Maybe the LLM flattened everything to the top level
+    if (Array.isArray(parsed.labels) && Array.isArray(parsed.values ?? parsed.data)) {
+      d = { labels: parsed.labels, data: parsed.values ?? parsed.data, colors: parsed.colors }
+    }
+  }
+  if (d == null || typeof d !== "object" || Array.isArray(d)) {
+    return null
+  }
+
+  // Handle Chart.js format: { labels: [...], datasets: [{ data: [...], backgroundColor: [...] }] }
+  if (Array.isArray(d.datasets) && d.datasets.length > 0 && !Array.isArray(d.data)) {
+    const ds = d.datasets[0]
+    if (ds && typeof ds === "object") {
+      d = {
+        labels: d.labels,
+        data: ds.data ?? ds.values,
+        colors: ds.backgroundColor ?? ds.colors ?? ds.borderColor,
+        total: d.total,
+      }
+    }
+  }
+
+  // Common LLM mistake: "values" instead of "data" inside the data object
+  const numericData: unknown = d.data ?? d.values
+  const labels: unknown = d.labels
+  const colors: unknown = d.colors
+
+  // labels and numeric data must be non-empty arrays of the same length
+  if (
+    !Array.isArray(labels) ||
+    !Array.isArray(numericData) ||
+    labels.length === 0 ||
+    numericData.length === 0 ||
+    labels.length !== numericData.length
+  ) {
+    return null
+  }
+
+  // Coerce all label values to strings, all data values to numbers
+  const safeLabels = labels.map((l: unknown) => String(l ?? ""))
+  const safeData = numericData.map((v: unknown) => {
+    const n = Number(v)
+    return Number.isFinite(n) ? n : 0
+  })
+
+  // Colors: use provided array (padded/trimmed to match length), or generate defaults
+  const DEFAULT_COLORS = [
+    "#3b82f6", "#ef4444", "#22c55e", "#f59e0b", "#8b5cf6",
+    "#ec4899", "#14b8a6", "#f97316", "#6366f1", "#06b6d4",
+  ]
+  let safeColors: string[]
+  if (Array.isArray(colors) && colors.length > 0) {
+    safeColors = safeLabels.map(
+      (_, i) => typeof colors[i] === "string" ? colors[i] : DEFAULT_COLORS[i % DEFAULT_COLORS.length]
+    )
+  } else {
+    safeColors = safeLabels.map((_, i) => DEFAULT_COLORS[i % DEFAULT_COLORS.length])
+  }
+
+  const chartData: ChartData = {
+    labels: safeLabels,
+    data: safeData,
+    colors: safeColors,
+    total: typeof d.total === "number" && Number.isFinite(d.total)
+      ? d.total
+      : safeData.reduce((a: number, b: number) => a + b, 0),
+  }
+
+  return {
+    title: parsed.title.trim(),
+    type: parsed.type as "bar" | "pie",
+    data: chartData,
+  }
+}
 
 interface MarkdownRendererProps {
   children: string
 }
 
 export function MarkdownRenderer({ children }: MarkdownRendererProps) {
-  // Apply :: cleanup right before rendering
   const cleanedContent = children.replace(/::/g, ':');
 
   return (
@@ -167,29 +275,22 @@ const COMPONENTS = {
   code: ({ children, className, node, ...rest }: any) => {
     const match = /language-(\w+)/.exec(className || "")
 
-    // Inline chart fence: parse JSON and render ChartCard
+    // Inline chart fence: parse JSON and render EditableChartWrapper
     if (match?.[1] === "chart") {
       const raw = typeof children === "string"
         ? children
         : childrenTakeAllStringContents(children)
-      try {
-        const chart: AnalyticsChartItem = JSON.parse(raw.trim())
-        if (chart.title && chart.type && chart.data) {
-          return (
-            <ErrorBoundary level="component" name={chart.title}>
-              <div className="my-3 h-[340px]">
-                <ChartCard
-                  title={chart.title}
-                  type={chart.type}
-                  chartData={chart.data}
-                />
-              </div>
-            </ErrorBoundary>
-          )
-        }
-      } catch {
-        // Fall through to render as regular code block
+      const chart = parseChartJson(raw)
+      if (chart) {
+        return (
+          <ErrorBoundary level="component" name={chart.title}>
+            <div className="my-4 h-[380px]">
+              <EditableChartWrapper chart={chart} />
+            </div>
+          </ErrorBoundary>
+        )
       }
+      // Fall through to render as regular code block
     }
 
     return match ? (

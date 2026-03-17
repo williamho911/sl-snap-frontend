@@ -31,6 +31,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   error,
 }) => {
   const data = useMemo(() => {
+    if (!chartData?.labels || !chartData?.data || !chartData?.colors) return []
     if (type === 'pie') {
       return chartData.labels.map((label, index) => ({
         name: label,
@@ -62,8 +63,9 @@ export const ChartCard: React.FC<ChartCardProps> = ({
       const value = entry.value
       if (data == null || value == null) return null
 
+      const total = chartData?.total
       const percentage =
-        chartData.total > 0 ? ((value / chartData.total) * 100).toFixed(1) : '0'
+        total && total > 0 ? ((value / total) * 100).toFixed(1) : '0'
 
       return (
         <div className='bg-white dark:bg-gray-800 p-2 border border-gray-200 dark:border-gray-700 rounded-md shadow-md'>
@@ -106,7 +108,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
     )
   }
 
-  if (!chartData.data.length) {
+  if (!chartData?.data?.length) {
     return (
       <div className='bg-white dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-700 shadow-sm min-h-[320px] flex items-center justify-center'>
         <div className='text-center'>
@@ -122,9 +124,10 @@ export const ChartCard: React.FC<ChartCardProps> = ({
 
   return (
     <div className='bg-white dark:bg-gray-900 rounded-lg p-3 sm:p-4 border border-gray-200 dark:border-gray-700 shadow-sm h-full min-h-[300px] sm:min-h-[340px] flex flex-col'>
-      <h3 className='text-sm font-medium text-gray-900 dark:text-gray-100 mb-2 sm:mb-3 text-center'>
+      <h3 className='text-sm font-medium text-gray-900 dark:text-gray-100 text-center mb-2 sm:mb-3'>
         {title}
       </h3>
+
       <div className='flex-1'>
         <ResponsiveContainer width='100%' height='100%'>
           {type === 'bar' ? (
@@ -201,11 +204,6 @@ export const ChartCard: React.FC<ChartCardProps> = ({
           )}
         </ResponsiveContainer>
       </div>
-      {/* <div className={`text-center ${type === 'pie' && data.length > 6 ? 'mt-1' : 'mt-2'}`}>
-        <span className="text-xs text-gray-600 dark:text-gray-400">
-          Total: {chartData.total.toLocaleString()} items
-        </span>
-      </div> */}
     </div>
   )
 }

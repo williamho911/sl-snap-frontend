@@ -173,18 +173,23 @@ export function ChatInterface({
           createdAt: new Date(msg.created_at),
         }
 
-        // For assistant messages, restore relatedData and messageType from metadata
+        // For assistant messages, restore relatedData, charts, and messageType from metadata
         if (msg.role === 'assistant' && msg.metadata) {
           const metadata = msg.metadata as {
             related_data?: Array<{ answer: string; UIDs: (string | number)[] }>
+            charts?: import('@/api/agent/ama.types').AnalyticsChartItem[]
             message_type?: string
           }
 
-          if (metadata.related_data && metadata.related_data.length > 0) {
+          const hasRelatedData = metadata.related_data && metadata.related_data.length > 0
+          const hasCharts = metadata.charts && metadata.charts.length > 0
+
+          if (hasRelatedData || hasCharts) {
             return {
               ...baseMessage,
-              relatedData: metadata.related_data,
-              messageType: metadata.message_type || 'final_answer_with_related_data'
+              ...(hasRelatedData && { relatedData: metadata.related_data }),
+              ...(hasCharts && { analyticsCharts: metadata.charts }),
+              messageType: metadata.message_type || (hasRelatedData ? 'final_answer_with_related_data' : 'final_answer')
             } as Message & { relatedData?: any; messageType?: string }
           }
         }
@@ -522,7 +527,7 @@ export function ChatInterface({
         console.log(`Reconnecting to active stream: ${activeQueryId}`)
         // Set UI to streaming state
         setIsSeparateApisProcessing(true)
-        setStreamingThinkingContent('Reconnecting to analysis...')
+        setStreamingThinkingContent('Starting analysis...')
 
         // Reconnect using same callbacks as regular streaming
         reconnectToStream(activeQueryId, {
