@@ -81,6 +81,7 @@ export const EditableChartWrapper: React.FC<EditableChartWrapperProps> = ({ char
             <Input
               value={displayTitle}
               onChange={(e) => setEditedTitle(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') setIsEditing(false) }}
               className="text-sm font-medium text-center h-7"
               autoFocus
             />
@@ -150,6 +151,7 @@ export const EditableChartWrapper: React.FC<EditableChartWrapperProps> = ({ char
                 <Input
                   value={label}
                   onChange={(e) => handleLabelChange(i, e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') setIsEditing(false) }}
                   className="h-6 text-xs flex-1 bg-white/60 dark:bg-gray-800/60"
                 />
               </div>
