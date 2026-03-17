@@ -147,22 +147,26 @@ const ExpandableUIDContent = ({ item, index, dataset }: { item: RelatedDataItem;
   const effectiveDataset = (item.datasets && item.datasets.length > 0) ? item.datasets[0] : dataset
 
   const answerText = (() => {
+    let text: string
     if (typeof item.answer === 'string') {
-      return item.answer.replace(/::/g, ':')
+      text = item.answer.replace(/::/g, ':')
     } else if (typeof item.answer === 'object' && item.answer !== null) {
       const answerObj = item.answer as any
       try {
-        return answerObj.executive_summary ||
+        text = answerObj.executive_summary ||
                answerObj.insight ||
                answerObj.headline ||
                answerObj.summary ||
                answerObj.main_text ||
                JSON.stringify(answerObj).substring(0, 200) + '...'
       } catch {
-        return 'Analysis insight'
+        text = 'Analysis insight'
       }
+    } else {
+      text = 'Analysis insight'
     }
-    return 'Analysis insight'
+    // Strip chart fences — charts should not appear in the related data section
+    return text.replace(/```chart[\s\S]*?```/g, '').trim() || 'Analysis insight'
   })()
 
   return (
