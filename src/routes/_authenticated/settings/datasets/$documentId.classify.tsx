@@ -33,11 +33,12 @@ import {
   Tag,
   Package,
   Info,
-  Search,
   Trash2,
   Loader2,
   Database,
   Plus,
+  ChevronsUpDown,
+  Check,
 } from 'lucide-react'
 import {
   useClassifierTemplatesQuery,
@@ -55,6 +56,19 @@ import {
 } from '@/components/ui/select'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Label } from '@/components/ui/label'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
 import {
   Dialog,
   DialogContent,
@@ -182,6 +196,7 @@ function RouteComponent() {
   const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null)
   const [datasetSearch, setDatasetSearch] = useState('')
   const [debouncedDatasetSearch, setDebouncedDatasetSearch] = useState('')
+  const [datasetComboboxOpen, setDatasetComboboxOpen] = useState(false)
 
   // Debounce dataset search
   useEffect(() => {
@@ -966,47 +981,66 @@ Using the classification framework outlined above, please analyze each entry in 
                 </div>
 
                 {appendMode ? (
-                  /* Append mode — dataset selector */
+                  /* Append mode — dataset combobox */
                   <div className="space-y-3">
                     <FormLabel>
                       Select Dataset <span className="text-red-500">*</span>
                     </FormLabel>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <Input
-                        placeholder="Search datasets by name..."
-                        value={datasetSearch}
-                        onChange={(e) => setDatasetSearch(e.target.value)}
-                        className="pl-9"
-                      />
-                    </div>
-                    {existingDatasets && existingDatasets.length > 0 ? (
-                      <div className="border rounded-md max-h-48 overflow-y-auto">
-                        {existingDatasets.map((ds) => (
-                          <button
-                            key={ds.id}
-                            type="button"
-                            onClick={() => setSelectedDatasetId(ds.id)}
-                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors flex items-center justify-between ${
-                              selectedDatasetId === ds.id
-                                ? 'bg-primary-50 border-l-2 border-primary-500'
-                                : ''
-                            }`}
-                          >
-                            <div>
-                              <span className="font-medium">{ds.name}</span>
-                            </div>
-                            {selectedDatasetId === ds.id && (
-                              <Badge variant="secondary" className="text-xs">Selected</Badge>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        {datasetSearch ? 'No datasets found matching your search.' : 'No datasets available.'}
-                      </p>
-                    )}
+                    <Popover open={datasetComboboxOpen} onOpenChange={setDatasetComboboxOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={datasetComboboxOpen}
+                          className="w-full justify-between font-normal"
+                        >
+                          {selectedDataset ? (
+                            <span className="flex items-center gap-2">
+                              <Database className="w-4 h-4 text-muted-foreground" />
+                              {selectedDataset.name}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">Select a dataset...</span>
+                          )}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                        <Command shouldFilter={false}>
+                          <CommandInput
+                            placeholder="Search datasets..."
+                            value={datasetSearch}
+                            onValueChange={setDatasetSearch}
+                          />
+                          <CommandList>
+                            <CommandEmpty>
+                              {datasetSearch ? 'No datasets found.' : 'No datasets available.'}
+                            </CommandEmpty>
+                            <CommandGroup>
+                              {existingDatasets?.map((ds) => (
+                                <CommandItem
+                                  key={ds.id}
+                                  value={ds.id}
+                                  onSelect={() => {
+                                    setSelectedDatasetId(ds.id === selectedDatasetId ? null : ds.id)
+                                    setDatasetComboboxOpen(false)
+                                    setDatasetSearch('')
+                                  }}
+                                >
+                                  <Check
+                                    className={`mr-2 h-4 w-4 ${
+                                      selectedDatasetId === ds.id ? 'opacity-100' : 'opacity-0'
+                                    }`}
+                                  />
+                                  <Database className="mr-2 h-4 w-4 text-muted-foreground" />
+                                  {ds.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                     {selectedDataset && (
                       <div className="rounded-md bg-blue-50 border border-blue-200 p-3">
                         <p className="text-sm text-blue-800">
