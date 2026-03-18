@@ -127,6 +127,7 @@ class DocumentService {
     documentId: string,
     payload: {
       datasetIdentifier: string
+      targetDatasetId?: string
       templateId?: string
       sentimentPrompt?: string
       categoryPrompt?: string
@@ -215,6 +216,14 @@ class DocumentService {
   getColumnMappingFieldInfo(options?: TApiServiceOptions) {
     return apiService.get<FieldInfoResponse>(
       `${this.rootEndpoint}/column-mapping-field-info`,
+      options
+    )
+  }
+
+  listClassifierDatasets(search?: string, options?: TApiServiceOptions) {
+    const params = search ? `?search=${encodeURIComponent(search)}` : ''
+    return apiService.get<Array<{ id: string; name: string; identifier: string }>>(
+      `${this.rootEndpoint}/datasets/list${params}`,
       options
     )
   }

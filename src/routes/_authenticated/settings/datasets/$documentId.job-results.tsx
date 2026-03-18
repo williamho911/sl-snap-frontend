@@ -42,6 +42,7 @@ import {
   Trash2,
   Pause,
   Play,
+  Database,
 } from 'lucide-react'
 import {
   AlertDialog,
@@ -666,6 +667,14 @@ function RouteComponent() {
             <p className="text-sm font-semibold text-gray-900 mt-1">
               {classifier?.datasetIdentifier || 'N/A'}
             </p>
+            {classifier?.targetDatasetId && (
+              <div className="flex items-center gap-1.5 mt-1.5">
+                <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                  <Database className="w-3 h-3 mr-1" />
+                  Appended to existing dataset
+                </Badge>
+              </div>
+            )}
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700">

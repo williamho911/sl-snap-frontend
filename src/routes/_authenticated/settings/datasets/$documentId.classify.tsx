@@ -2,11 +2,12 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { classifierApiURL } from '@/utils/env'
 import { documentService } from '@/api/dataset'
 import {
   useCreateDocumentClassifierMutation,
+  useClassifierDatasetsQuery,
   GET_PAGINATED_DOCUMENT_QUERY_KEY,
 } from '@/api/dataset'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema'
@@ -35,6 +36,8 @@ import {
   Search,
   Trash2,
   Loader2,
+  Database,
+  Plus,
 } from 'lucide-react'
 import {
   useClassifierTemplatesQuery,
@@ -50,6 +53,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Label } from '@/components/ui/label'
 import {
   Dialog,
   DialogContent,
@@ -172,6 +177,25 @@ function RouteComponent() {
   const [isNameTaken, setIsNameTaken] = useState(false)
   const [activeTab, setActiveTab] = useState('sentiment')
 
+  // Append mode state
+  const [appendMode, setAppendMode] = useState(false)
+  const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null)
+  const [datasetSearch, setDatasetSearch] = useState('')
+  const [debouncedDatasetSearch, setDebouncedDatasetSearch] = useState('')
+
+  // Debounce dataset search
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedDatasetSearch(datasetSearch), 300)
+    return () => clearTimeout(timer)
+  }, [datasetSearch])
+
+  const { data: existingDatasets } = useClassifierDatasetsQuery(debouncedDatasetSearch)
+
+  const selectedDataset = useMemo(
+    () => existingDatasets?.find(d => d.id === selectedDatasetId),
+    [existingDatasets, selectedDatasetId]
+  )
+
   const form = useForm<ClassifierFormData>({
     resolver: zodResolver(classifierFormSchema),
     mode: 'onChange',
@@ -189,6 +213,11 @@ function RouteComponent() {
   const datasetIdentifier = form.watch('datasetIdentifier')
 
   useEffect(() => {
+    if (appendMode) {
+      setIsNameTaken(false)
+      setIsCheckingName(false)
+      return
+    }
     if (!datasetIdentifier || !/^[a-zA-Z0-9 _\-\.]+$/.test(datasetIdentifier)) {
       setIsNameTaken(false)
       return
@@ -560,6 +589,7 @@ Using the classification framework outlined above, please analyze each entry in 
     let classifierPayload: {
       documentId: string
       datasetIdentifier: string
+      targetDatasetId?: string
       templateId?: string
       sentimentPrompt?: string
       categoryPrompt?: string
@@ -567,7 +597,15 @@ Using the classification framework outlined above, please analyze each entry in 
       llmModel?: string
     }
 
-    if (useTemplateDirectly && selectedTemplateId) {
+    if (appendMode && selectedDatasetId && selectedDataset) {
+      // APPEND MODE — backend inherits prompts/template from original dataset
+      console.log('📎 Append mode: appending to dataset:', selectedDataset.name)
+      classifierPayload = {
+        documentId: data.documentId,
+        datasetIdentifier: selectedDataset.name,
+        targetDatasetId: selectedDatasetId,
+      }
+    } else if (useTemplateDirectly && selectedTemplateId) {
       console.log('🎯 Using template directly:', selectedTemplateId)
       classifierPayload = {
         documentId: data.documentId,
@@ -605,9 +643,9 @@ Using the classification framework outlined above, please analyze each entry in 
         documentId: classifierPayload.documentId,
         datasetIdentifier: classifierPayload.datasetIdentifier,
         promptLengths: {
-          sentiment: classifierPayload.sentimentPrompt.length,
-          category: classifierPayload.categoryPrompt.length,
-          product: classifierPayload.productPrompt.length,
+          sentiment: classifierPayload.sentimentPrompt!.length,
+          category: classifierPayload.categoryPrompt!.length,
+          product: classifierPayload.productPrompt!.length,
         },
       })
     }
@@ -645,14 +683,26 @@ Using the classification framework outlined above, please analyze each entry in 
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(handleSubmit, handleInvalidSubmit)}
+            onSubmit={(e) => {
+              if (appendMode) {
+                e.preventDefault()
+                if (selectedDatasetId && selectedDataset) {
+                  handleSubmit(form.getValues())
+                }
+              } else {
+                form.handleSubmit(handleSubmit, handleInvalidSubmit)(e)
+              }
+            }}
             className="space-y-6"
           >
             {/* Block 1: Classification Setup Card */}
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                <CardTitle className="text-lg">Classification Setup</CardTitle>
+                <CardTitle className="text-lg">
+                  {appendMode ? 'Append to Dataset' : 'Classification Setup'}
+                </CardTitle>
                 <div className="flex gap-2">
+                  {appendMode ? null : (<>
                   <Dialog
                     open={loadTemplateDialogOpen}
                     onOpenChange={(open) => {
@@ -879,63 +929,151 @@ Using the classification framework outlined above, please analyze each entry in 
                       </DialogFooter>
                     </DialogContent>
                   </Dialog>
+                  </>)}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid gap-4 grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="datasetIdentifier"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1">
-                        <FormLabel>
-                          Dataset Identifier <span className="text-red-500">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Input placeholder="Enter dataset identifier" {...field} />
-                            {isCheckingName && (
-                              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                                <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
-                              </div>
-                            )}
-                          </div>
-                        </FormControl>
-                        <FormDescription>
-                          Must be unique. This name identifies the dataset in the system.
-                        </FormDescription>
-                        <FormMessage />
-                        {isNameTaken && (
-                          <p className="text-sm font-medium text-destructive">
-                            This dataset name already exists. Please choose a unique name.
-                          </p>
-                        )}
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="space-y-1">
-                    <FormLabel>LLM Model</FormLabel>
-                    <Select value={selectedModel} onValueChange={setSelectedModel}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select model" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-                        <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
-                        <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-sm text-muted-foreground">
-                      Select the AI model to use for classification.
-                    </p>
-                  </div>
+                {/* Dataset Mode Toggle */}
+                <div className="space-y-3">
+                  <FormLabel>Dataset Mode</FormLabel>
+                  <RadioGroup
+                    value={appendMode ? 'append' : 'create'}
+                    onValueChange={(value) => {
+                      const isAppend = value === 'append'
+                      setAppendMode(isAppend)
+                      if (!isAppend) {
+                        setSelectedDatasetId(null)
+                        setDatasetSearch('')
+                      }
+                    }}
+                    className="flex gap-4"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="create" id="mode-create" />
+                      <Label htmlFor="mode-create" className="flex items-center gap-1.5 cursor-pointer">
+                        <Plus className="w-4 h-4" />
+                        Create new dataset
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="append" id="mode-append" />
+                      <Label htmlFor="mode-append" className="flex items-center gap-1.5 cursor-pointer">
+                        <Database className="w-4 h-4" />
+                        Append to existing dataset
+                      </Label>
+                    </div>
+                  </RadioGroup>
                 </div>
+
+                {appendMode ? (
+                  /* Append mode — dataset selector */
+                  <div className="space-y-3">
+                    <FormLabel>
+                      Select Dataset <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <Input
+                        placeholder="Search datasets by name..."
+                        value={datasetSearch}
+                        onChange={(e) => setDatasetSearch(e.target.value)}
+                        className="pl-9"
+                      />
+                    </div>
+                    {existingDatasets && existingDatasets.length > 0 ? (
+                      <div className="border rounded-md max-h-48 overflow-y-auto">
+                        {existingDatasets.map((ds) => (
+                          <button
+                            key={ds.id}
+                            type="button"
+                            onClick={() => setSelectedDatasetId(ds.id)}
+                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors flex items-center justify-between ${
+                              selectedDatasetId === ds.id
+                                ? 'bg-primary-50 border-l-2 border-primary-500'
+                                : ''
+                            }`}
+                          >
+                            <div>
+                              <span className="font-medium">{ds.name}</span>
+                            </div>
+                            {selectedDatasetId === ds.id && (
+                              <Badge variant="secondary" className="text-xs">Selected</Badge>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {datasetSearch ? 'No datasets found matching your search.' : 'No datasets available.'}
+                      </p>
+                    )}
+                    {selectedDataset && (
+                      <div className="rounded-md bg-blue-50 border border-blue-200 p-3">
+                        <p className="text-sm text-blue-800">
+                          <Info className="w-4 h-4 inline mr-1.5" />
+                          New records will be appended to <strong>{selectedDataset.name}</strong>.
+                          Classification will use the same template and prompts as the original dataset.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  /* Create mode — dataset identifier + LLM model */
+                  <div className="grid gap-4 grid-cols-2">
+                    <FormField
+                      control={form.control}
+                      name="datasetIdentifier"
+                      render={({ field }) => (
+                        <FormItem className="space-y-1">
+                          <FormLabel>
+                            Dataset Identifier <span className="text-red-500">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input placeholder="Enter dataset identifier" {...field} />
+                              {isCheckingName && (
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                  <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                                </div>
+                              )}
+                            </div>
+                          </FormControl>
+                          <FormDescription>
+                            Must be unique. This name identifies the dataset in the system.
+                          </FormDescription>
+                          <FormMessage />
+                          {isNameTaken && (
+                            <p className="text-sm font-medium text-destructive">
+                              This dataset name already exists. Please choose a unique name.
+                            </p>
+                          )}
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="space-y-1">
+                      <FormLabel>LLM Model</FormLabel>
+                      <Select value={selectedModel} onValueChange={setSelectedModel}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select model" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
+                          <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
+                          <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-sm text-muted-foreground">
+                        Select the AI model to use for classification.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
-            {/* Block 2: Classification Type Tabs */}
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
+            {/* Block 2: Classification Type Tabs — hidden in append mode */}
+            {!appendMode && <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="sentiment" className="flex items-center gap-2">
                   <BarChart3 className="w-4 h-4" />
@@ -1208,7 +1346,7 @@ Using the classification framework outlined above, please analyze each entry in 
                     />
                 </div>
               </TabsContent>
-            </Tabs>
+            </Tabs>}
 
             {/* Submit buttons */}
             <div className="flex justify-end gap-3 pt-4">
@@ -1223,14 +1361,12 @@ Using the classification framework outlined above, please analyze each entry in 
                 type="submit"
                 disabled={
                   createClassifierMutation.isPending ||
-                  !form.formState.isValid ||
-                  isCheckingName ||
-                  isNameTaken
+                  (appendMode ? !selectedDatasetId : (!form.formState.isValid || isCheckingName || isNameTaken))
                 }
               >
                 {createClassifierMutation.isPending
-                  ? 'Creating...'
-                  : 'Create Classifier'}
+                  ? 'Submitting...'
+                  : 'Submit'}
               </Button>
             </div>
           </form>
