@@ -26,6 +26,7 @@ export const GET_CLASSIFIER_JOB_RESULTS_QUERY_KEY = 'classifier-job-results'
 export const GET_COLUMN_MAPPING_QUERY_KEY = 'column-mapping'
 export const GET_COLUMN_MAPPING_FIELD_INFO_QUERY_KEY = 'column-mapping-field-info'
 export const GET_INVALID_RECORDS_QUERY_KEY = 'invalid-records'
+export const GET_CLASSIFIER_DATASETS_QUERY_KEY = 'classifier-datasets'
 
 export type TCreateDocumentMutationOptions = UseMutationOptions<
   void,
@@ -153,6 +154,7 @@ export const useCreateDocumentClassifierMutation = (
     mutationFn: async (payload: {
       documentId: string
       datasetIdentifier: string
+      targetDatasetId?: string
       templateId?: string
       sentimentPrompt?: string
       categoryPrompt?: string
@@ -163,6 +165,7 @@ export const useCreateDocumentClassifierMutation = (
         payload.documentId,
         {
           datasetIdentifier: payload.datasetIdentifier,
+          targetDatasetId: payload.targetDatasetId,
           templateId: payload.templateId,
           sentimentPrompt: payload.sentimentPrompt,
           categoryPrompt: payload.categoryPrompt,
@@ -184,6 +187,20 @@ export const useClassifierJobResultsQuery = (
   return useQuery({
     queryKey: [GET_CLASSIFIER_JOB_RESULTS_QUERY_KEY, documentId],
     queryFn: () => documentService.getClassifierJobResults(documentId),
+    ...options,
+  })
+}
+
+export const useClassifierDatasetsQuery = (
+  search?: string,
+  options?: Omit<
+    UseQueryOptions<Array<{ id: string; name: string; identifier: string }>, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: [GET_CLASSIFIER_DATASETS_QUERY_KEY, search],
+    queryFn: () => documentService.listClassifierDatasets(search),
     ...options,
   })
 }
