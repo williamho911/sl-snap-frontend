@@ -39,6 +39,7 @@ import {
   Plus,
   ChevronsUpDown,
   Check,
+  Search,
 } from 'lucide-react'
 import {
   useClassifierTemplatesQuery,
