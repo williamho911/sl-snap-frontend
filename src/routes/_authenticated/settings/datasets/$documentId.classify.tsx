@@ -204,7 +204,9 @@ function RouteComponent() {
     return () => clearTimeout(timer)
   }, [datasetSearch])
 
-  const { data: existingDatasets } = useClassifierDatasetsQuery(debouncedDatasetSearch)
+  const { data: existingDatasets } = useClassifierDatasetsQuery(debouncedDatasetSearch, {
+    enabled: appendMode,
+  })
 
   const selectedDataset = useMemo(
     () => existingDatasets?.find(d => d.id === selectedDatasetId),
@@ -263,8 +265,6 @@ function RouteComponent() {
 
   const createClassifierMutation = useCreateDocumentClassifierMutation({
     onSuccess: (result: any) => {
-      console.log('🎉 Classifier creation successful:', result)
-
       // Invalidate document list query to refresh the status
       queryClient.invalidateQueries({
         queryKey: [GET_PAGINATED_DOCUMENT_QUERY_KEY],
@@ -599,8 +599,6 @@ Using the classification framework outlined above, please analyze each entry in 
   }
 
   const handleSubmit = async (values: ClassifierFormData) => {
-    console.log('📝 Starting classifier submission with form values:', values)
-
     let classifierPayload: {
       documentId: string
       datasetIdentifier: string
@@ -614,36 +612,22 @@ Using the classification framework outlined above, please analyze each entry in 
 
     if (appendMode && selectedDatasetId && selectedDataset) {
       // APPEND MODE — backend inherits prompts/template from original dataset
-      console.log('📎 Append mode: appending to dataset:', selectedDataset.name)
       classifierPayload = {
         documentId: data.documentId,
         datasetIdentifier: selectedDataset.name,
         targetDatasetId: selectedDatasetId,
       }
     } else if (useTemplateDirectly && selectedTemplateId) {
-      console.log('🎯 Using template directly:', selectedTemplateId)
       classifierPayload = {
         documentId: data.documentId,
         datasetIdentifier: values.datasetIdentifier,
         templateId: selectedTemplateId,
         llmModel: selectedModel,
       }
-
-      console.log('🚀 Submitting classifier with template:', {
-        documentId: classifierPayload.documentId,
-        datasetIdentifier: classifierPayload.datasetIdentifier,
-        templateId: classifierPayload.templateId,
-      })
     } else {
-      console.log('📝 Building prompts manually from form data')
       const sentimentPrompt = buildSentimentPrompt(values.sentiments)
       const categoryPrompt = buildCategoryPrompt(values.categories)
       const productPrompt = buildProductPrompt(values.products)
-
-      console.log('🔍 Generated prompts:')
-      console.log('📊 Sentiment prompt length:', sentimentPrompt.length)
-      console.log('📂 Category prompt length:', categoryPrompt.length)
-      console.log('🏷️ Product prompt length:', productPrompt.length)
 
       classifierPayload = {
         documentId: data.documentId,
@@ -653,16 +637,6 @@ Using the classification framework outlined above, please analyze each entry in 
         productPrompt: productPrompt,
         llmModel: selectedModel,
       }
-
-      console.log('🚀 Submitting classifier payload:', {
-        documentId: classifierPayload.documentId,
-        datasetIdentifier: classifierPayload.datasetIdentifier,
-        promptLengths: {
-          sentiment: classifierPayload.sentimentPrompt!.length,
-          category: classifierPayload.categoryPrompt!.length,
-          product: classifierPayload.productPrompt!.length,
-        },
-      })
     }
 
     createClassifierMutation.mutate(classifierPayload)
@@ -703,6 +677,8 @@ Using the classification framework outlined above, please analyze each entry in 
                 e.preventDefault()
                 if (selectedDatasetId && selectedDataset) {
                   handleSubmit(form.getValues())
+                } else {
+                  toast({ title: 'Please select a dataset to append to.', variant: 'destructive' })
                 }
               } else {
                 form.handleSubmit(handleSubmit, handleInvalidSubmit)(e)
