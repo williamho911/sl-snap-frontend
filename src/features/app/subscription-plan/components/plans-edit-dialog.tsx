@@ -45,6 +45,9 @@ export function PlansEditDialog({ open, onOpenChange, currentRow }: Props) {
               maxUserAdmins: currentRow.maxAdmins,
               price: currentRow.price,
               amaQuota: currentRow.amaQuota,
+              creditQuota: currentRow.creditQuota,
+              outputCost: currentRow.outputCost,
+              inputCost: currentRow.inputCost,
             }}
             onSuccess={() => onOpenChange(false)}
           />

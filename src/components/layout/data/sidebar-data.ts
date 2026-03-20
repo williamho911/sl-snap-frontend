@@ -36,7 +36,7 @@ export const sidebarData: SidebarData = {
           icon: IconBuildings,
         },
         {
-          title: 'Subscriptions',
+          title: 'Subscription Plans',
           url: '/subscription-plans',
           icon: IconCreditCard,
         },
@@ -77,6 +77,11 @@ export const sidebarData: SidebarData = {
           title: 'Users',
           url: '/users',
           icon: IconUsers,
+        },
+        {
+          title: 'Subscription History',
+          url: '/subscription-history',
+          icon: IconCreditCard,
         },
       ],
     },

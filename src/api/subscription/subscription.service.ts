@@ -1,6 +1,7 @@
 import { ApiService, TApiServiceOptions } from '@/api/apiService.ts'
 import { withAuthHooks } from '@/api/auth'
 import {
+  TAdjustSubscriptionFormSchema,
   TGetAllSubscriptionPlanResponse,
   TSubscriptionPlan,
   TSubscriptionPlanFormSchema,
@@ -61,6 +62,18 @@ class SubscriptionService {
   ) {
     return apiService.patch<boolean>(
       `${this.rootEndpoint}/${id}`,
+      payload,
+      options
+    )
+  }
+
+  adjustSubscription(
+    id: string,
+    payload: TAdjustSubscriptionFormSchema,
+    options?: TApiServiceOptions
+  ) {
+    return apiService.patch<boolean>(
+      `${this.rootEndpoint}/adjust/${id}`,
       payload,
       options
     )

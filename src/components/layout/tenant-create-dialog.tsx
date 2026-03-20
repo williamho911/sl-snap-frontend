@@ -245,7 +245,7 @@ export function TenantCreateDialog({ open, onOpenChange }: Props) {
               name='discount'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Discount(%)</FormLabel>
+                  <FormLabel>Discount (%)</FormLabel>
                   <FormControl>
                     <Input type='number' placeholder='0' {...field} />
                   </FormControl>

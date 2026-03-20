@@ -59,7 +59,7 @@ export function SubscriptionHistoryDetailDrawer({
               </div>
               <div className='space-y-1'>
                 <p className='text-sm text-muted-foreground'>
-                  Applied Discount(%)
+                  Applied Discount (%)
                 </p>
                 <p className='font-medium'>
                   {currentRow?.discountPercentage} %
@@ -72,6 +72,22 @@ export function SubscriptionHistoryDetailDrawer({
               <div className='space-y-1'>
                 <p className='text-sm text-muted-foreground'>&nbsp;</p>
                 <p className='font-medium'>&nbsp;</p>
+              </div>
+              <div className='space-y-1'>
+                <p className='text-sm text-muted-foreground'>AMA Quota</p>
+                <p className='font-medium'>{currentRow?.amaQuota ?? '-'}</p>
+              </div>
+              <div className='space-y-1'>
+                <p className='text-sm text-muted-foreground'>Credit Quota</p>
+                <p className='font-medium'>{currentRow?.creditQuota ?? '-'}</p>
+              </div>
+              <div className='space-y-1'>
+                <p className='text-sm text-muted-foreground'>Output Cost (credits/token)</p>
+                <p className='font-medium'>{currentRow?.outputCost ?? '-'}</p>
+              </div>
+              <div className='space-y-1'>
+                <p className='text-sm text-muted-foreground'>Input Cost (credits/token)</p>
+                <p className='font-medium'>{currentRow?.inputCost ?? '-'}</p>
               </div>
               <div className='space-y-1'>
                 <p className='text-sm text-muted-foreground'>Starting Date</p>

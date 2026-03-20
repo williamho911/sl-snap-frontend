@@ -180,6 +180,45 @@ export default function SubscriptionPlanForm({
             </FormItem>
           )}
         />
+        <FormField
+          control={form.control}
+          name='creditQuota'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Credit Quota</FormLabel>
+              <FormControl>
+                <Input type='number' placeholder='0' {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name='outputCost'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Output Cost (credits/token)</FormLabel>
+              <FormControl>
+                <Input type='number' placeholder='0' {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name='inputCost'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Input Cost (credits/token)</FormLabel>
+              <FormControl>
+                <Input type='number' placeholder='0' {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         {!isEdit && <Button type='submit'>Create Plan</Button>}
       </form>
     </Form>

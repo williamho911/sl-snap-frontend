@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import useDialogState from '@/hooks/use-dialog-state.tsx'
 import { TSubscriptionHistoryList } from '@/features/app/subscription-history/schemas/subscription-history-list.schema.ts'
 
-type SubscriptionHistoryDialogType = 'Detail'
+type SubscriptionHistoryDialogType = 'Detail' | 'Adjust'
 interface SubscriptionHistoryContextType {
   open: SubscriptionHistoryDialogType | null
   setOpen: (str: SubscriptionHistoryDialogType | null) => void

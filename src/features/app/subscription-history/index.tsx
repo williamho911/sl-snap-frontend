@@ -11,8 +11,9 @@ import SubscriptionHistoryProvider from '@/features/app/subscription-history/con
 
 interface Props {
   tenantId: string
+  showBackButton?: boolean
 }
-export default function SubscriptionHistory({ tenantId }: Props) {
+export default function SubscriptionHistory({ tenantId, showBackButton = true }: Props) {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 10,
@@ -38,10 +39,10 @@ export default function SubscriptionHistory({ tenantId }: Props) {
               Subscription History
             </h2>
             <p className='text-muted-foreground'>
-              View tenant subscription histories.
+              View current and past client subscriptions.
             </p>
           </div>
-          <SubscriptionHistoryPrimaryButtons />
+          <SubscriptionHistoryPrimaryButtons showBackButton={showBackButton} />
         </div>
         <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
           <SubscriptionHistoryTable

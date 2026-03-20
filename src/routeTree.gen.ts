@@ -23,6 +23,7 @@ import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTenantsIndexRouteImport } from './routes/_authenticated/tenants/index'
 import { Route as AuthenticatedSubscriptionsIndexRouteImport } from './routes/_authenticated/subscriptions/index'
 import { Route as AuthenticatedSubscriptionPlansIndexRouteImport } from './routes/_authenticated/subscription-plans/index'
+import { Route as AuthenticatedSubscriptionHistoryIndexRouteImport } from './routes/_authenticated/subscription-history/index'
 import { Route as AuthenticatedPromptBotIndexRouteImport } from './routes/_authenticated/prompt-bot/index'
 import { Route as AuthenticatedAgentChatIdRouteImport } from './routes/_authenticated/agent/$chatId'
 import { Route as AuthenticatedSettingsDatasetsIndexRouteImport } from './routes/_authenticated/settings/datasets/index'
@@ -110,6 +111,12 @@ const AuthenticatedSubscriptionPlansIndexRoute =
   AuthenticatedSubscriptionPlansIndexRouteImport.update({
     id: '/subscription-plans/',
     path: '/subscription-plans/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSubscriptionHistoryIndexRoute =
+  AuthenticatedSubscriptionHistoryIndexRouteImport.update({
+    id: '/subscription-history/',
+    path: '/subscription-history/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedPromptBotIndexRoute =
@@ -233,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/reply-recommendation': typeof AuthenticatedReplyRecommendationRoute
   '/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
   '/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
+  '/subscription-history/': typeof AuthenticatedSubscriptionHistoryIndexRoute
   '/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
   '/tenants/': typeof AuthenticatedTenantsIndexRoute
@@ -263,6 +271,7 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
   '/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
   '/prompt-bot': typeof AuthenticatedPromptBotIndexRoute
+  '/subscription-history': typeof AuthenticatedSubscriptionHistoryIndexRoute
   '/subscription-plans': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/subscriptions': typeof AuthenticatedSubscriptionsIndexRoute
   '/tenants': typeof AuthenticatedTenantsIndexRoute
@@ -295,6 +304,7 @@ export interface FileRoutesById {
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/agent/$chatId': typeof AuthenticatedAgentChatIdRoute
   '/_authenticated/prompt-bot/': typeof AuthenticatedPromptBotIndexRoute
+  '/_authenticated/subscription-history/': typeof AuthenticatedSubscriptionHistoryIndexRoute
   '/_authenticated/subscription-plans/': typeof AuthenticatedSubscriptionPlansIndexRoute
   '/_authenticated/subscriptions/': typeof AuthenticatedSubscriptionsIndexRoute
   '/_authenticated/tenants/': typeof AuthenticatedTenantsIndexRoute
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/reply-recommendation'
     | '/agent/$chatId'
     | '/prompt-bot/'
+    | '/subscription-history/'
     | '/subscription-plans/'
     | '/subscriptions/'
     | '/tenants/'
@@ -357,6 +368,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agent/$chatId'
     | '/prompt-bot'
+    | '/subscription-history'
     | '/subscription-plans'
     | '/subscriptions'
     | '/tenants'
@@ -388,6 +400,7 @@ export interface FileRouteTypes {
     | '/_authenticated/'
     | '/_authenticated/agent/$chatId'
     | '/_authenticated/prompt-bot/'
+    | '/_authenticated/subscription-history/'
     | '/_authenticated/subscription-plans/'
     | '/_authenticated/subscriptions/'
     | '/_authenticated/tenants/'
@@ -500,6 +513,13 @@ declare module '@tanstack/react-router' {
       path: '/subscription-plans'
       fullPath: '/subscription-plans/'
       preLoaderRoute: typeof AuthenticatedSubscriptionPlansIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/subscription-history/': {
+      id: '/_authenticated/subscription-history/'
+      path: '/subscription-history'
+      fullPath: '/subscription-history/'
+      preLoaderRoute: typeof AuthenticatedSubscriptionHistoryIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/prompt-bot/': {
@@ -659,6 +679,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReplyRecommendationRoute: typeof AuthenticatedReplyRecommendationRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedPromptBotIndexRoute: typeof AuthenticatedPromptBotIndexRoute
+  AuthenticatedSubscriptionHistoryIndexRoute: typeof AuthenticatedSubscriptionHistoryIndexRoute
   AuthenticatedSubscriptionPlansIndexRoute: typeof AuthenticatedSubscriptionPlansIndexRoute
   AuthenticatedSubscriptionsIndexRoute: typeof AuthenticatedSubscriptionsIndexRoute
   AuthenticatedTenantsIndexRoute: typeof AuthenticatedTenantsIndexRoute
@@ -685,6 +706,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReplyRecommendationRoute: AuthenticatedReplyRecommendationRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedPromptBotIndexRoute: AuthenticatedPromptBotIndexRoute,
+  AuthenticatedSubscriptionHistoryIndexRoute:
+    AuthenticatedSubscriptionHistoryIndexRoute,
   AuthenticatedSubscriptionPlansIndexRoute:
     AuthenticatedSubscriptionPlansIndexRoute,
   AuthenticatedSubscriptionsIndexRoute: AuthenticatedSubscriptionsIndexRoute,

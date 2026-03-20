@@ -17,7 +17,7 @@ import { type Message, ThinkingSection } from '@/components/ui/chat-message'
 import SmartChatMessage from '@/components/ui/SmartChatMessage'
 import { useChatMutation, useEnhancedChatMutation, useThinkingMutation, useDatasetChartsQuery, useDatasetFiltersQuery, useStreamlitStyleChatMutation, useStreamlitStyleStreaming } from '@/api/agent'
 import { useChatDetailQuery, CHAT_DETAIL_QUERY_KEY } from '@/api/chat'
-import { useTenantQuota, useDecrementQuota } from '@/api/tenant'
+import { useTenantQuota, useTenantCreditQuota, useDecrementQuota, useDecrementCreditQuota } from '@/api/tenant'
 import { useStore } from '@/store'
 import { AmaMessage, AmaModelProvider, AmaResponseFormat, type AnalyticsChartItem } from '@/api/agent/ama.types'
 import { useStreamingChat } from '@/api/agent/ama.streaming'
@@ -33,6 +33,7 @@ import { AnalyticsInlineCharts } from '@/components/charts/analytics-inline-char
 import DateRangePicker, { type DateRange } from '@/components/ui/date-range-picker'
 import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
+import { toast } from 'sonner'
 
 const csvEscapeValue = (value: any): string => {
   if (value === null || value === undefined) return ''
@@ -100,7 +101,9 @@ export function ChatInterface({
   const queryClient = useQueryClient()
   const { tenant, user } = useStore()
   const { data: quotaData, isLoading: isQuotaLoading, error: quotaError } = useTenantQuota(tenant?.id)
+  const { data: creditQuotaData } = useTenantCreditQuota(tenant?.id)
   const decrementQuotaMutation = useDecrementQuota(tenant?.id)
+  const decrementCreditQuotaMutation = useDecrementCreditQuota(tenant?.id)
 
   // Query existing chat history when chatId is provided
   const { data: chatDetailData, isLoading: isChatLoading } = useChatDetailQuery(chatId)
@@ -425,6 +428,17 @@ export function ChatInterface({
       })
     }
 
+    // Decrement credit quota based on token usage from classifier
+    if (tenant?.id && answerCompleteData?.usage) {
+      decrementCreditQuotaMutation.mutate({
+        inputTokens: answerCompleteData.usage.input_tokens,
+        outputTokens: answerCompleteData.usage.output_tokens,
+      }, {
+        onError: (error) => console.error('Failed to decrement credit quota:', error),
+        onSuccess: (data) => console.log('Credit quota decremented. Remaining:', data.creditQuota)
+      })
+    }
+
     // Clear all completion states
     setAnswerComplete(false)
     setRawDataComplete(false)
@@ -444,7 +458,7 @@ export function ChatInterface({
     }, 1000)
 
     scrollToBottom()
-  }, [answerComplete, rawDataComplete, answerCompleteData, pendingRelatedData, streamingCharts, decrementQuotaMutation, tenant])
+  }, [answerComplete, rawDataComplete, answerCompleteData, pendingRelatedData, streamingCharts, decrementQuotaMutation, decrementCreditQuotaMutation, tenant])
 
   // Effect to trigger finalization when both events are complete or timeout
   useEffect(() => {
@@ -1166,7 +1180,12 @@ export function ChatInterface({
 
     // Check quota before submission
     if (quotaData && quotaData.amaQuota <= 0) {
-      console.error('AMA quota exceeded')
+      toast.error('AMA quota exceeded. Please upgrade your plan to continue.')
+      return
+    }
+
+    if (creditQuotaData && creditQuotaData.creditQuota <= 0) {
+      toast.error('Credit quota exceeded. Please upgrade your plan to continue.')
       return
     }
 
@@ -2027,7 +2046,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
 
       setMessages(prev => [...prev, errorMessage])
     }
-  }, [input, chatMutation, messages, chatSettings, context, selectedDataset, selectedResponseFormat, timeRange, selectedSentiments, selectedCategories, selectedProducts, quotaData])
+  }, [input, chatMutation, messages, chatSettings, context, selectedDataset, selectedResponseFormat, timeRange, selectedSentiments, selectedCategories, selectedProducts, quotaData, creditQuotaData])
 
   // Helper function to extract table data from response
   const extractTableData = useCallback((dataRecord: Record<string, unknown>) => {
@@ -3476,16 +3495,8 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   </div>
                 )}
 
-                {/* {quotaData && (
-                  <div className="mb-1 p-1 bg-slate-50 border border-slate-200 rounded-lg">
-                    <p className="text-xs text-slate-700 text-center">
-                      Dear <strong>{tenant?.name || 'user'},</strong> you currently have {quotaData.amaQuota} questions remaining in your quota.
-                    </p>
-                  </div>
-                )} */}
-
                 <ChatForm
-                  isPending={isProcessing || isQuotaLoading || !validationState.isValid || (quotaData && quotaData.amaQuota <= 0)}
+                  isPending={isProcessing || isQuotaLoading || !validationState.isValid || (quotaData && quotaData.amaQuota <= 0) || (creditQuotaData && creditQuotaData.creditQuota <= 0)}
                   handleSubmit={handleSubmit}
                   className="relative"
                 >
@@ -3503,7 +3514,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         className="border-0 bg-transparent rounded-t-2xl px-4 py-3 text-sm focus-visible:ring-0 focus-visible:ring-offset-0 resize-none min-h-[36px] pr-12"
                         stop={isProcessing ? stop : undefined}
                         isGenerating={isProcessing}
-                        disabled={isProcessing || isQuotaLoading || (quotaData && quotaData.amaQuota <= 0)}
+                        disabled={isProcessing || isQuotaLoading || (quotaData && quotaData.amaQuota <= 0) || (creditQuotaData && creditQuotaData.creditQuota <= 0)}
                       />
 
                       {/* Bottom toolbar row */}
@@ -3627,7 +3638,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 {/* ChatGPT-style footer text */}
                 {quotaData && (
                   <p className="text-center text-xs text-gray-500 mt-2 px-2">
-                    Dear <strong>{tenant?.name || 'user'},</strong> you currently have {quotaData.amaQuota} questions remaining in your quota.
+                    Dear <strong>{tenant?.name || 'user'},</strong> you currently have {quotaData.amaQuota} questions{creditQuotaData ? <> and {creditQuotaData.creditQuota} credits</> : ''} remaining in your quota.
                   </p>
                 )}
               </div>

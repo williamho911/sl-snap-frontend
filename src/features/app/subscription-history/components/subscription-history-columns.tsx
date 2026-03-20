@@ -20,7 +20,7 @@ export const columns: ColumnDef<TSubscriptionHistoryList>[] = [
   {
     accessorKey: 'discountPercentage',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Discount(%)' />
+      <DataTableColumnHeader column={column} title='Discount (%)' />
     ),
     enableHiding: false,
     enableSorting: false,

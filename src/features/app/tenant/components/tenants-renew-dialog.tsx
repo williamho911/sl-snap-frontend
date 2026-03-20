@@ -301,7 +301,7 @@ export function TenantsRenewDialog({ open, onOpenChange, currentRow }: Props) {
                 render={({ field }) => (
                   <FormItem className='grid grid-cols-6 items-center gap-x-4 gap-y-1 space-y-0'>
                     <FormLabel className='col-span-2 text-right'>
-                      Discount(%)
+                      Discount (%)
                     </FormLabel>
                     <FormControl className='col-span-4'>
                       <Input type='number' placeholder='0' {...field} />

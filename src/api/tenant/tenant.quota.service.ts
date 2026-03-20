@@ -6,6 +6,10 @@ export type TTenantQuota = {
   amaQuotaLimit: number
 }
 
+export type TTenantCreditQuota = {
+  creditQuota: number
+}
+
 const apiService = new ApiService()
 
 apiService.extend({
@@ -14,6 +18,21 @@ apiService.extend({
   },
 })
 
+export type TDecrementCreditQuotaPayload = {
+  inputTokens: number
+  outputTokens: number
+}
+
+/**
+ * Two separate quota systems:
+ *
+ * amaQuota  — counts questions (flat rate: 1 per question).
+ *             Decremented from the frontend after each successful chat completion.
+ *
+ * creditQuota — counts token cost (variable: based on prompt/completion tokens).
+ *               Decremented from the frontend after chat completion, using token
+ *               usage reported by the classifier in the SSE "complete" event.
+ */
 class TenantQuotaService {
   rootEndpoint = `tenants` as const
 
@@ -24,9 +43,27 @@ class TenantQuotaService {
     )
   }
 
+  /** Decrement amaQuota by 1 (called from frontend after chat completion) */
   decrementQuota(tenantId: string, options?: TApiServiceOptions) {
     return apiService.patch<TTenantQuota>(
       `${this.rootEndpoint}/${tenantId}/quota`,
+      undefined,
+      options
+    )
+  }
+
+  getCreditQuota(tenantId: string, options?: TApiServiceOptions) {
+    return apiService.get<TTenantCreditQuota>(
+      `${this.rootEndpoint}/${tenantId}/credit-quota`,
+      options
+    )
+  }
+
+  /** Decrement creditQuota based on token usage */
+  decrementCreditQuota(tenantId: string, payload: TDecrementCreditQuotaPayload, options?: TApiServiceOptions) {
+    return apiService.patch<TTenantCreditQuota>(
+      `${this.rootEndpoint}/${tenantId}/credit-quota`,
+      payload,
       options
     )
   }

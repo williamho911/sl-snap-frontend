@@ -30,7 +30,7 @@ export function TeamSwitcher() {
   const [activeTenant, setActiveTenant] = React.useState<TTenant | null>(null)
   const [showWarningDialog, setShowWarningDialog] = React.useState(false)
   const [pendingTenantSwitch, setPendingTenantSwitch] = React.useState<TTenant | null>(null)
-  
+
   // Get upload manager to check for active uploads
   const { hasActiveUploads, activeUploadsCount } = useUploadManager()
 
@@ -53,7 +53,7 @@ export function TeamSwitcher() {
       setShowWarningDialog(true)
       return
     }
-    
+
     // Proceed with tenant switch if no active uploads
     performTenantSwitch(selectedTenant)
   }
@@ -149,7 +149,7 @@ export function TeamSwitcher() {
               }
             >
               <DropdownMenuLabel className='text-xs text-muted-foreground'>
-                Tenants
+                Clients
               </DropdownMenuLabel>
               {allTenants?.map((tenant) => (
                 <DropdownMenuItem

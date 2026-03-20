@@ -1,6 +1,8 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { Row } from '@tanstack/react-table'
-import { IconEye } from '@tabler/icons-react'
+import { IconEdit, IconEye } from '@tabler/icons-react'
+import { useStore } from '@/store'
+import { USER_ROLES } from '@/api/user'
 import { Button } from '@/components/ui/button.tsx'
 import {
   DropdownMenu,
@@ -18,6 +20,8 @@ interface DataTableRowActionsProps {
 
 export function RowActions({ row }: DataTableRowActionsProps) {
   const { setOpen, setCurrentRow } = useSubscriptionHistory()
+  const { user } = useStore.getState()
+  const isSuperuser = user?.role === USER_ROLES.superuser
 
   return (
     <>
@@ -43,6 +47,19 @@ export function RowActions({ row }: DataTableRowActionsProps) {
               <IconEye size={16} />
             </DropdownMenuShortcut>
           </DropdownMenuItem>
+          {isSuperuser && (
+            <DropdownMenuItem
+              onClick={() => {
+                setCurrentRow(row.original)
+                setOpen('Adjust')
+              }}
+            >
+              Adjust
+              <DropdownMenuShortcut>
+                <IconEdit size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </>

@@ -7,6 +7,7 @@ import {
 import { TApiServiceError } from '@/api/apiService.ts'
 import { subscriptionService } from '@/api/subscription/subscription.service.ts'
 import {
+  TAdjustSubscriptionFormSchema,
   TSubscriptionPlan,
   TSubscriptionPlanFormSchema,
 } from '@/api/subscription/subscription.types.ts'
@@ -62,6 +63,20 @@ export const useUpdateSubscriptionPlanMutation = (
     mutationFn: async (payload: TSubscriptionPlanFormSchema & { id: string }) => {
       const { id, ...data } = payload
       return await subscriptionService.updateSubscriptionPlan(id, data)
+    },
+    ...options,
+  })
+}
+
+export const useAdjustSubscriptionMutation = (
+  options?: TCreateSubscriptionPlanMutationOptions
+) => {
+  return useMutation({
+    mutationFn: async (
+      payload: TAdjustSubscriptionFormSchema & { id: string }
+    ) => {
+      const { id, ...data } = payload
+      return await subscriptionService.adjustSubscription(id, data)
     },
     ...options,
   })

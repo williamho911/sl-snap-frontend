@@ -28,10 +28,10 @@ export default function SubscriptionPlan() {
         <div className='mb-2 flex items-center justify-between space-y-2 flex-wrap'>
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>
-              Subscriptions
+              Subscription Plans
             </h2>
             <p className='text-muted-foreground'>
-              Manage your subscription plans.
+              Manage subscription plans that clients can subscribe to.
             </p>
           </div>
           <PlansPrimaryButtons />

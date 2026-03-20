@@ -476,9 +476,21 @@ export const useStreamlitStyleStreaming = () => {
 
                     case 'complete':
                       if (isCancelled()) return
+                      let completionUsage = undefined
+                      let completionMainText: string = 'Analysis completed successfully'
+                      try {
+                        const parsed = typeof eventData.content === 'string'
+                          ? JSON.parse(eventData.content) : eventData.content
+                        if (parsed?.usage) completionUsage = parsed.usage
+                        completionMainText = parsed?.main_text || parsed?.content || completionMainText
+                      } catch {
+                        // Plain string — use as-is
+                        if (eventData.content) completionMainText = eventData.content
+                      }
                       callbacks.onAnswerComplete?.({
-                        main_text: eventData.content || 'Analysis completed successfully',
-                        _complete: true
+                        main_text: completionMainText,
+                        _complete: true,
+                        usage: completionUsage,
                       })
                       return // End streaming
 
