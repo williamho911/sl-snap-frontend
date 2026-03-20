@@ -389,19 +389,11 @@ export function ChatInterface({
         if (msg.isStreaming === true && msg.role === 'assistant') {
           let finalDataToUse = pendingRelatedData
 
-          // If no related data from backend, extract UIDs from answer text as fallback
+          // Only use related data from backend — do not guess UIDs from answer text
+          // Regex fallback previously matched arbitrary 6-digit numbers (dates, stats)
+          // which led to "No Data Found" when those numbers were not real UIDs
           if (pendingRelatedData.length === 0) {
-            const uidMatches = msg.content.match(/\b\d{6}\b/g) || []
-
-            if (uidMatches.length > 0) {
-              const uniqueUIDs = [...new Set(uidMatches)].slice(0, 20)
-              finalDataToUse = [{
-                answer: 'Reference data based on segment analysis.',
-                UIDs: uniqueUIDs
-              }]
-            } else {
-              finalDataToUse = []
-            }
+            finalDataToUse = []
           }
 
           return {
@@ -459,10 +451,10 @@ export function ChatInterface({
     if (answerComplete && rawDataComplete) {
       finalizeStreamingMessage()
     } else if (answerComplete && !rawDataComplete) {
-      // If answer completes but no raw data after 3 seconds, proceed without it
+      // If answer completes but no raw data after 10 seconds, proceed without it
       const timeout = setTimeout(() => {
         setRawDataComplete(true) // This will trigger finalization
-      }, 3000)
+      }, 10000)
 
       return () => clearTimeout(timeout)
     }
