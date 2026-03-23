@@ -97,7 +97,7 @@ export const useSubscriptionHistoryQuery = (
   { pageIndex, pageSize },
   options?: Omit<
     UseQueryOptions<
-      RecursivePartial<TSubscriptionHistoryList[]>,
+      { items: TSubscriptionHistoryList[]; count: number },
       TApiServiceError
     >,
     'queryKey' | 'queryFn'

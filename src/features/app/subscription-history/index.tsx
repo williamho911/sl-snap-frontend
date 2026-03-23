@@ -46,7 +46,7 @@ export default function SubscriptionHistory({ tenantId, showBackButton = true }:
         </div>
         <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
           <SubscriptionHistoryTable
-            data={data?.items}
+            data={data?.items ?? []}
             totalItems={data?.count || 0}
             columns={columns}
             pagination={pagination}

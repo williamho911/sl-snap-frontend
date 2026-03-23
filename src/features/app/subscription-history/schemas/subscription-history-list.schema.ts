@@ -14,6 +14,8 @@ const subscriptionHistoryListSchema = z.object({
   creditQuota: z.number().optional(),
   outputCost: z.number().optional(),
   inputCost: z.number().optional(),
+  totalInputTokens: z.number().nullable().optional(),
+  totalOutputTokens: z.number().nullable().optional(),
 })
 export type TSubscriptionHistoryList = z.infer<
   typeof subscriptionHistoryListSchema
