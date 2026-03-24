@@ -19,7 +19,7 @@ import { useChatMutation, useEnhancedChatMutation, useThinkingMutation, useDatas
 import { useChatDetailQuery, CHAT_DETAIL_QUERY_KEY } from '@/api/chat'
 import { useTenantQuota, useTenantCreditQuota, useDecrementQuota, useDecrementCreditQuota } from '@/api/tenant'
 import { useStore } from '@/store'
-import { AmaMessage, AmaModelProvider, AmaResponseFormat, type AnalyticsChartItem } from '@/api/agent/ama.types'
+import { AmaMessage, AmaModelProvider, AmaResponseFormat, MODEL_ALIASES, type AnalyticsChartItem } from '@/api/agent/ama.types'
 import { useStreamingChat } from '@/api/agent/ama.streaming'
 import { amaApiService } from '@/api/agent/ama.service'
 import { ChatSettings } from './chat-settings'
@@ -666,7 +666,7 @@ export function ChatInterface({
   // Model options with aliases (matching cmrs-poc)
   const modelsData = {
     data: [
-      { value: AmaModelProvider.CMRS_CLASSIFIER, label: 'CMRS 2.5 Flash Classifier' },
+      { value: AmaModelProvider.CMRS_CLASSIFIER, label: MODEL_ALIASES['cmrs-classifier'] },
       { value: AmaModelProvider.AUTO_ROUTING, label: 'Auto Routing' },
       // { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Advanced Thinking (preview)' },
       // { value: AmaModelProvider.GEMINI25PRO, label: 'Thinking' },

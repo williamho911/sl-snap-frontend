@@ -11,6 +11,7 @@ import {
   useResumeClassifierJobMutation,
 } from '@/api/dataset'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema'
+import { CLASSIFICATION_MODEL_DISPLAY_NAMES } from '@/api/agent/ama.types'
 import { documentService } from '@/api/dataset'
 import { InvalidRecord } from '@/api/dataset/document.types'
 import { Button } from '@/components/ui/button'
@@ -706,12 +707,7 @@ function RouteComponent() {
               Model
             </label>
             <p className="text-sm font-semibold text-gray-900 mt-1">
-              {classifier?.llmModel ? ({
-                'cmrs-classifier': 'CMRS 2.5 Flash Classifier',
-                'gemini/gemini-2.5-flash': 'Gemini 2.5 Flash',
-                'gemini/gemini-2.5-flash-lite': 'Gemini 2.5 Flash Lite',
-                'gemini/gemini-3-flash-preview': 'Gemini 3 Flash',
-              } as Record<string, string>)[classifier.llmModel] || classifier.llmModel : 'N/A'}
+              {classifier?.llmModel ? CLASSIFICATION_MODEL_DISPLAY_NAMES[classifier.llmModel] || classifier.llmModel : 'N/A'}
             </p>
           </div>
           <div>

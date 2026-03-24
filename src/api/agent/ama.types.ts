@@ -25,6 +25,14 @@ export const MODEL_ALIASES: Record<string, string> = {
   'gpt-5-nano': 'GPT-5 Nano'
 }
 
+// Classification-side display names (used in dataset/classify UIs)
+export const CLASSIFICATION_MODEL_DISPLAY_NAMES: Record<string, string> = {
+  'cmrs-classifier': 'CMRS 2.5 Flash Classifier',
+  'gemini/gemini-2.5-flash': 'Gemini 2.5 Flash',
+  'gemini/gemini-2.5-flash-lite': 'Gemini 2.5 Flash Lite',
+  'gemini/gemini-3-flash-preview': 'Gemini 3 Flash',
+}
+
 // Max worker options (matching cmrs-poc)
 export const MAX_WORKER_OPTIONS: Record<string, string | number> = {
   'Dynamic': 'Dynamic',

@@ -85,6 +85,7 @@ import { Badge } from '@/components/ui/badge'
 import { ClassifierConfigSection } from '@/features/app/settings/classifier/components/classifier-config-section'
 import { requireRoles } from '@/utils/role-guard'
 import { USER_ROLES } from '@/api/user/user.types'
+import { CLASSIFICATION_MODEL_DISPLAY_NAMES } from '@/api/agent/ama.types'
 
 const sentimentSchema = z.object({
   name: z.string().min(1, 'Sentiment name is required'),
@@ -1069,10 +1070,9 @@ Using the classification framework outlined above, please analyze each entry in 
                           <SelectValue placeholder="Select model" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="cmrs-classifier">CMRS 2.5 Flash Classifier</SelectItem>
-                          <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-                          <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
-                          <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
+                          {Object.entries(CLASSIFICATION_MODEL_DISPLAY_NAMES).map(([value, label]) => (
+                            <SelectItem key={value} value={value}>{label}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <p className="text-sm text-muted-foreground">
