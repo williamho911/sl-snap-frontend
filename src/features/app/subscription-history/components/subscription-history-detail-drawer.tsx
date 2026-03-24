@@ -74,23 +74,23 @@ export function SubscriptionHistoryDetailDrawer({
                 <p className='font-medium'>&nbsp;</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Input Cost (credits/token)</p>
+                <p className='text-sm text-muted-foreground'>Input Cost</p>
                 <p className='font-medium'>{currentRow?.inputCost ?? '-'}</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Output Cost (credits/token)</p>
+                <p className='text-sm text-muted-foreground'>Output Cost</p>
                 <p className='font-medium'>{currentRow?.outputCost ?? '-'}</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Total Input Tokens</p>
+                <p className='text-sm text-muted-foreground'>Input Usage</p>
                 <p className='font-medium'>{currentRow?.totalInputTokens?.toLocaleString() ?? '-'}</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Total Output Tokens</p>
+                <p className='text-sm text-muted-foreground'>Output Usage</p>
                 <p className='font-medium'>{currentRow?.totalOutputTokens?.toLocaleString() ?? '-'}</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>AMA Quota</p>
+                <p className='text-sm text-muted-foreground'>Agent Quota</p>
                 <p className='font-medium'>{currentRow?.amaQuota ?? '-'}</p>
               </div>
               <div className='space-y-1'>

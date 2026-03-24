@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -176,6 +177,7 @@ export default function SubscriptionPlanForm({
               <FormControl>
                 <Input type='number' placeholder='5' {...field} />
               </FormControl>
+              <FormDescription>Number of AI agent sessions available.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -189,6 +191,7 @@ export default function SubscriptionPlanForm({
               <FormControl>
                 <Input type='number' placeholder='0' {...field} />
               </FormControl>
+              <FormDescription>Total credits available for this period.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -198,10 +201,11 @@ export default function SubscriptionPlanForm({
           name='outputCost'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Output Cost (credits/token)</FormLabel>
+              <FormLabel>Output Cost</FormLabel>
               <FormControl>
                 <Input type='number' placeholder='0' {...field} />
               </FormControl>
+              <FormDescription>Credits charged per unit of output generated.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -211,10 +215,11 @@ export default function SubscriptionPlanForm({
           name='inputCost'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Input Cost (credits/token)</FormLabel>
+              <FormLabel>Input Cost</FormLabel>
               <FormControl>
                 <Input type='number' placeholder='0' {...field} />
               </FormControl>
+              <FormDescription>Credits charged per unit of input processed.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
