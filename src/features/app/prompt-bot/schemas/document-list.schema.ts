@@ -15,6 +15,7 @@ export const documentListSchema = z.object({
   classifierTemplateName: z.string().optional(),
   llmModel: z
     .enum([
+      'cmrs-classifier',
       'gemini/gemini-2.5-flash',
       'gemini/gemini-2.5-flash-lite',
       'gemini/gemini-3-flash-preview',

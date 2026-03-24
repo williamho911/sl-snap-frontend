@@ -11,6 +11,7 @@ import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-
 import { DataTableRowActions } from '@/features/app/settings/dataset/components/data-table-row-actions.tsx'
 import { DataTableColumnHeader } from '@/features/app/user/components/data-table-column-header.tsx'
 import { useStore } from '@/store'
+import { CLASSIFICATION_MODEL_DISPLAY_NAMES } from '@/api/agent/ama.types'
 
 // Fallback function to extract file extension from MIME type
 const getFileExtensionFromMimeType = (mimeType: string): string => {
@@ -116,15 +117,9 @@ const baseColumns: ColumnDef<TDocumentListSchema>[] = [
       if (!model) {
         return <span className='text-muted-foreground'>—</span>
       }
-      const displayNames: Record<string, string> = {
-        'cmrs-classifier': 'CMRS 2.5 Flash Classifier',
-        'gemini/gemini-2.5-flash': 'Gemini 2.5 Flash',
-        'gemini/gemini-2.5-flash-lite': 'Gemini 2.5 Flash Lite',
-        'gemini/gemini-3-flash-preview': 'Gemini 3 Flash',
-      }
       return (
         <div className='w-fit text-nowrap text-muted-foreground text-sm'>
-          {displayNames[model] || model}
+          {CLASSIFICATION_MODEL_DISPLAY_NAMES[model] || model}
         </div>
       )
     },
