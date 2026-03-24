@@ -1,3 +1,4 @@
+import { IconInfoCircle } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button.tsx'
 import { Separator } from '@/components/ui/separator.tsx'
 import {
@@ -34,7 +35,7 @@ export function SubscriptionHistoryDetailDrawer({
     >
       <SheetContent className='flex flex-col'>
         <SheetHeader className='text-left'>
-          <SheetTitle>Subscription Details</SheetTitle>
+          <SheetTitle>Subscription Detail</SheetTitle>
         </SheetHeader>
         <div className='mt-6 space-y-6'>
           <div className='space-y-4'>
@@ -74,28 +75,52 @@ export function SubscriptionHistoryDetailDrawer({
                 <p className='font-medium'>&nbsp;</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Input Cost (credits/token)</p>
+                <div className='flex items-center gap-1'>
+                  <p className='text-sm text-muted-foreground'>Input Cost</p>
+                  <div className='relative group'>
+                    <IconInfoCircle size={14} className='text-muted-foreground cursor-help' />
+                    <div className='pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 rounded-md bg-foreground px-3 py-1.5 text-xs text-background opacity-0 group-hover:opacity-100 transition-opacity'>
+                      Credits charged per input token processed.
+                    </div>
+                  </div>
+                </div>
                 <p className='font-medium'>{currentRow?.inputCost ?? '-'}</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Output Cost (credits/token)</p>
+                <div className='flex items-center gap-1'>
+                  <p className='text-sm text-muted-foreground'>Output Cost</p>
+                  <div className='relative group'>
+                    <IconInfoCircle size={14} className='text-muted-foreground cursor-help' />
+                    <div className='pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 rounded-md bg-foreground px-3 py-1.5 text-xs text-background opacity-0 group-hover:opacity-100 transition-opacity'>
+                      Credits charged per output token generated.
+                    </div>
+                  </div>
+                </div>
                 <p className='font-medium'>{currentRow?.outputCost ?? '-'}</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Total Input Tokens</p>
-                <p className='font-medium'>{currentRow?.totalInputTokens?.toLocaleString() ?? '-'}</p>
+                <div className='flex items-center gap-1'>
+                  <p className='text-sm text-muted-foreground'>Agent Quota</p>
+                  <div className='relative group'>
+                    <IconInfoCircle size={14} className='text-muted-foreground cursor-help' />
+                    <div className='pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 rounded-md bg-foreground px-3 py-1.5 text-xs text-background opacity-0 group-hover:opacity-100 transition-opacity'>
+                      Number of AI agent sessions available in this plan.
+                    </div>
+                  </div>
+                </div>
+                <p className='font-medium'>{currentRow?.subscriptionPlan?.amaQuota ?? '-'}</p>
               </div>
               <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Total Output Tokens</p>
-                <p className='font-medium'>{currentRow?.totalOutputTokens?.toLocaleString() ?? '-'}</p>
-              </div>
-              <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>AMA Quota</p>
-                <p className='font-medium'>{currentRow?.amaQuota ?? '-'}</p>
-              </div>
-              <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Credit Quota</p>
-                <p className='font-medium'>{currentRow?.creditQuota ?? '-'}</p>
+                <div className='flex items-center gap-1'>
+                  <p className='text-sm text-muted-foreground'>Credit Quota</p>
+                  <div className='relative group'>
+                    <IconInfoCircle size={14} className='text-muted-foreground cursor-help' />
+                    <div className='pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 rounded-md bg-foreground px-3 py-1.5 text-xs text-background opacity-0 group-hover:opacity-100 transition-opacity'>
+                      Total credits allocated for this subscription period.
+                    </div>
+                  </div>
+                </div>
+                <p className='font-medium'>{currentRow?.subscriptionPlan?.creditQuota ?? '-'}</p>
               </div>
               <div className='space-y-1'>
                 <p className='text-sm text-muted-foreground'>Starting Date</p>
