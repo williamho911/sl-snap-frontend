@@ -34,7 +34,7 @@ export function SubscriptionHistoryDetailDrawer({
     >
       <SheetContent className='flex flex-col'>
         <SheetHeader className='text-left'>
-          <SheetTitle>Subscription Details</SheetTitle>
+          <SheetTitle>Subscription Detail</SheetTitle>
         </SheetHeader>
         <div className='mt-6 space-y-6'>
           <div className='space-y-4'>
@@ -80,14 +80,6 @@ export function SubscriptionHistoryDetailDrawer({
               <div className='space-y-1'>
                 <p className='text-sm text-muted-foreground'>Output Cost</p>
                 <p className='font-medium'>{currentRow?.outputCost ?? '-'}</p>
-              </div>
-              <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Input Usage</p>
-                <p className='font-medium'>{currentRow?.totalInputTokens?.toLocaleString() ?? '-'}</p>
-              </div>
-              <div className='space-y-1'>
-                <p className='text-sm text-muted-foreground'>Output Usage</p>
-                <p className='font-medium'>{currentRow?.totalOutputTokens?.toLocaleString() ?? '-'}</p>
               </div>
               <div className='space-y-1'>
                 <p className='text-sm text-muted-foreground'>Agent Quota</p>
