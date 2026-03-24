@@ -175,7 +175,7 @@ function RouteComponent() {
   const queryClient = useQueryClient()
 
   // Model selection state
-  const [selectedModel, setSelectedModel] = useState('gemini/gemini-2.5-flash')
+  const [selectedModel, setSelectedModel] = useState('cmrs-classifier')
 
   // Template state
   const [saveTemplateDialogOpen, setSaveTemplateDialogOpen] = useState(false)
@@ -1069,6 +1069,7 @@ Using the classification framework outlined above, please analyze each entry in 
                           <SelectValue placeholder="Select model" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="cmrs-classifier">CMRS 2.5 Flash Classifier</SelectItem>
                           <SelectItem value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
                           <SelectItem value="gemini/gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</SelectItem>
                           <SelectItem value="gemini/gemini-3-flash-preview">Gemini 3 Flash</SelectItem>
