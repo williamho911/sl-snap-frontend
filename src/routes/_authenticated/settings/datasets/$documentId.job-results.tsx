@@ -718,6 +718,7 @@ function RouteComponent() {
             </label>
             <p className="text-sm font-semibold text-gray-900 mt-1">
               {classifier?.llmModel ? ({
+                'cmrs-classifier': 'CMRS 2.5 Flash Classifier',
                 'gemini/gemini-2.5-flash': 'Gemini 2.5 Flash',
                 'gemini/gemini-2.5-flash-lite': 'Gemini 2.5 Flash Lite',
                 'gemini/gemini-3-flash-preview': 'Gemini 3 Flash',
