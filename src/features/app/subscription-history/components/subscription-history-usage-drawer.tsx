@@ -41,11 +41,12 @@ export function SubscriptionHistoryUsageDrawer({
   const classifierTokens = 0
 
   const totalCreditsSpent = chatCredits + classifierCredits
-  const totalCreditsRemaining = Math.max(planCreditQuota - totalCreditsSpent, 0)
+  const totalCreditsRemaining = currentRow?.creditQuota ?? 0
+  const totalCredits = totalCreditsSpent + totalCreditsRemaining
   const totalTokens = chatTokens + classifierTokens
   const percentUsed =
-    planCreditQuota > 0
-      ? Math.min(Math.round((totalCreditsSpent / planCreditQuota) * 100), 100)
+    totalCredits > 0
+      ? Math.min(Math.round((totalCreditsSpent / totalCredits) * 100), 100)
       : 0
 
   return (
