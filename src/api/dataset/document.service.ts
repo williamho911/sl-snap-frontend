@@ -259,6 +259,22 @@ class DocumentService {
     )
   }
 
+  approveDocument(documentId: string, options?: TApiServiceOptions) {
+    return apiService.post<TDocumentListSchema>(
+      `${this.rootEndpoint}/${documentId}/approve`,
+      {},
+      options
+    )
+  }
+
+  rejectDocument(documentId: string, reason: string, options?: TApiServiceOptions) {
+    return apiService.post<TDocumentListSchema>(
+      `${this.rootEndpoint}/${documentId}/reject`,
+      { reason },
+      options
+    )
+  }
+
   getInvalidRecords(documentId: string, limit: number = 100, offset: number = 0, options?: TApiServiceOptions) {
     return apiService.get<InvalidRecordsResponse>(
       `${this.rootEndpoint}/${documentId}/classifiers/invalid-records`,

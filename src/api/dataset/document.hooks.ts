@@ -299,6 +299,25 @@ export const useResumeClassifierJobMutation = (
   })
 }
 
+export const useApproveDocumentMutation = (
+  options?: UseMutationOptions<TDocumentListSchema, TApiServiceError, string>
+) => {
+  return useMutation({
+    mutationFn: (documentId: string) => documentService.approveDocument(documentId),
+    ...options,
+  })
+}
+
+export const useRejectDocumentMutation = (
+  options?: UseMutationOptions<TDocumentListSchema, TApiServiceError, { documentId: string; reason: string }>
+) => {
+  return useMutation({
+    mutationFn: ({ documentId, reason }: { documentId: string; reason: string }) =>
+      documentService.rejectDocument(documentId, reason),
+    ...options,
+  })
+}
+
 export const useInvalidRecordsQuery = (
   documentId: string,
   limit: number = 100,

@@ -1,11 +1,17 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { Row } from '@tanstack/react-table'
-import { Activity, Columns, ClipboardList, Download, Loader2 } from 'lucide-react'
+import { Activity, Columns, ClipboardList, Download, Loader2, ShieldCheck, ShieldX } from 'lucide-react'
 import { Button } from '@/components/ui/button.tsx'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
-import { documentService } from '@/api/dataset'
+import { documentService, GET_PAGINATED_DOCUMENT_QUERY_KEY, useApproveDocumentMutation } from '@/api/dataset'
 import { classifierApiURL } from '@/utils/env'
+import { DatasetRejectDialog } from './dataset-reject-dialog'
+import { toast } from 'sonner'
+import { useStore } from '@/store'
+
+const actionButtonClass = 'text-xs h-7 text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200'
 
 interface DataTableRowActionsProps {
   row: Row<TDocumentListSchema>
@@ -13,8 +19,24 @@ interface DataTableRowActionsProps {
 
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { user } = useStore()
+  const isAdmin = user?.role === 'superuser' || user?.role === 'user_admin'
   const documentStatus = row.getValue('status')
   const [isDownloading, setIsDownloading] = useState(false)
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false)
+
+  const approveMutation = useApproveDocumentMutation({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [GET_PAGINATED_DOCUMENT_QUERY_KEY],
+      })
+      toast.success('Dataset approved')
+    },
+    onError: () => {
+      toast.error('Failed to approve dataset')
+    },
+  })
 
   const handleDownload = async () => {
     setIsDownloading(true)
@@ -52,13 +74,83 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     }
   }
 
+  const viewResultsButton = (
+    <Button
+      variant='outline'
+      size='sm'
+      className={actionButtonClass}
+      onClick={async () => {
+        await navigate({
+          to: `/settings/datasets/${row.original.id}/job-results`,
+        })
+      }}
+    >
+      <Activity className='mr-1 h-3 w-3' />
+      View Results
+    </Button>
+  )
+
+  const downloadButton = (
+    <Button
+      variant='outline'
+      size='sm'
+      className={actionButtonClass}
+      onClick={handleDownload}
+      disabled={isDownloading}
+    >
+      {isDownloading ? (
+        <Loader2 className='mr-1 h-3 w-3 animate-spin' />
+      ) : (
+        <Download className='mr-1 h-3 w-3' />
+      )}
+      Download
+    </Button>
+  )
+
+  const approveButton = isAdmin && (
+    <Button
+      variant='outline'
+      size='sm'
+      className='text-xs h-7 text-green-600 hover:text-green-800 hover:bg-green-50 border-green-200'
+      onClick={() => approveMutation.mutate(row.original.id)}
+      disabled={approveMutation.isPending}
+    >
+      {approveMutation.isPending ? (
+        <Loader2 className='mr-1 h-3 w-3 animate-spin' />
+      ) : (
+        <ShieldCheck className='mr-1 h-3 w-3' />
+      )}
+      Approve
+    </Button>
+  )
+
+  const rejectButton = isAdmin && (
+    <>
+      <Button
+        variant='outline'
+        size='sm'
+        className='text-xs h-7 text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200'
+        onClick={() => setRejectDialogOpen(true)}
+      >
+        <ShieldX className='mr-1 h-3 w-3' />
+        Reject
+      </Button>
+      <DatasetRejectDialog
+        open={rejectDialogOpen}
+        onOpenChange={setRejectDialogOpen}
+        documentId={row.original.id}
+        documentName={row.original.name}
+      />
+    </>
+  )
+
   // Show direct "Map Columns" button for pending status
   if (documentStatus === 'pending') {
     return (
       <Button
         variant='outline'
         size='sm'
-        className='text-xs h-7 text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200'
+        className={actionButtonClass}
         onClick={async () => {
           await navigate({
             to: `/settings/datasets/${row.original.id}/map-columns`,
@@ -77,7 +169,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
       <Button
         variant='outline'
         size='sm'
-        className='text-xs h-7 text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200'
+        className={actionButtonClass}
         onClick={async () => {
           await navigate({
             to: `/settings/datasets/${row.original.id}/classify`,
@@ -90,43 +182,44 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     )
   }
 
-  // Show "View Results" for processing/completed/cancelled
-  if (documentStatus === 'processing' || documentStatus === 'completed' || documentStatus === 'cancelled') {
+  if (documentStatus === 'completed') {
     return (
       <div className='flex gap-1'>
-        <Button
-          variant='outline'
-          size='sm'
-          className='text-xs h-7 text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200'
-          onClick={async () => {
-            await navigate({
-              to: `/settings/datasets/${row.original.id}/job-results`,
-            })
-          }}
-        >
-          <Activity className='mr-1 h-3 w-3' />
-          View Results
-        </Button>
-        {documentStatus === 'completed' && (
-          <Button
-            variant='outline'
-            size='sm'
-            className='text-xs h-7 text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200'
-            onClick={handleDownload}
-            disabled={isDownloading}
-          >
-            {isDownloading ? (
-              <Loader2 className='mr-1 h-3 w-3 animate-spin' />
-            ) : (
-              <Download className='mr-1 h-3 w-3' />
-            )}
-            Download Results
-          </Button>
-        )}
+        {viewResultsButton}
+        {downloadButton}
+        {approveButton}
+        {rejectButton}
       </div>
     )
   }
 
-  // Default: no actions
+  if (documentStatus === 'approved') {
+    return (
+      <div className='flex gap-1'>
+        {viewResultsButton}
+        {downloadButton}
+        {rejectButton}
+      </div>
+    )
+  }
+
+  if (documentStatus === 'rejected') {
+    return (
+      <div className='flex gap-1'>
+        {viewResultsButton}
+        {downloadButton}
+        {approveButton}
+      </div>
+    )
+  }
+
+  if (documentStatus === 'processing' || documentStatus === 'cancelled') {
+    return (
+      <div className='flex gap-1'>
+        {viewResultsButton}
+      </div>
+    )
+  }
+
   return null
 }

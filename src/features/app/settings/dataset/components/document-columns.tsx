@@ -1,7 +1,12 @@
-import { useMemo } from 'react'
+import React, { useMemo } from 'react'
 import { ColumnDef } from '@tanstack/react-table'
 import { useNavigate } from '@tanstack/react-router'
-import { Ban, CircleCheckBig, Clock, Loader2 } from 'lucide-react'
+import { Ban, CircleCheckBig, ClipboardCheck, Clock, Loader2, ShieldCheck, ShieldX } from 'lucide-react'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
 import { DataTableRowActions } from '@/features/app/settings/dataset/components/data-table-row-actions.tsx'
 import { DataTableColumnHeader } from '@/features/app/user/components/data-table-column-header.tsx'
@@ -134,33 +139,58 @@ const baseColumns: ColumnDef<TDocumentListSchema>[] = [
     ),
     cell: ({ row }) => {
       const { status } = row.original
+
+      const statusConfig: Record<string, { icon: React.ReactNode; label: string; description?: string }> = {
+        pending: {
+          icon: <Clock className="h-4 w-4 text-amber-500" />,
+          label: 'Pending',
+          description: 'Map columns to proceed',
+        },
+        processing: {
+          icon: <Loader2 className="h-4 w-4 text-blue-600 animate-spin" />,
+          label: 'Processing',
+        },
+        mapped: {
+          icon: <CircleCheckBig className="h-4 w-4 text-blue-600" />,
+          label: 'Mapped',
+          description: 'Ready for classification',
+        },
+        completed: {
+          icon: <ClipboardCheck className="h-4 w-4 text-amber-500" />,
+          label: 'Completed',
+          description: 'Pending review',
+        },
+        approved: {
+          icon: <ShieldCheck className="h-4 w-4 text-green-600" />,
+          label: 'Approved',
+        },
+        rejected: {
+          icon: <ShieldX className="h-4 w-4 text-red-500" />,
+          label: 'Rejected',
+          description: row.original.rejectionReason || undefined,
+        },
+        cancelled: {
+          icon: <Ban className="h-4 w-4 text-orange-500" />,
+          label: 'Cancelled',
+        },
+      }
+
+      const config = statusConfig[status || '']
+      if (!config) return null
+
       return (
         <div className='flex justify-center'>
-          {status === 'completed' && (
-            <div className="flex-shrink-0" title="Completed">
-              <CircleCheckBig className="h-4 w-4 text-green-600" />
-            </div>
-          )}
-          {status === 'pending' && (
-            <div className="flex-shrink-0" title="Pending - Map columns to proceed">
-              <Clock className="h-4 w-4 text-amber-500" />
-            </div>
-          )}
-          {status === 'processing' && (
-            <div className="flex-shrink-0" title="Processing">
-              <Loader2 className="h-4 w-4 text-blue-600 animate-spin" />
-            </div>
-          )}
-          {status === 'mapped' && (
-            <div className="flex-shrink-0" title="Mapped - Ready for classification">
-              <CircleCheckBig className="h-4 w-4 text-blue-600" />
-            </div>
-          )}
-          {status === 'cancelled' && (
-            <div className="flex-shrink-0" title="Cancelled">
-              <Ban className="h-4 w-4 text-orange-500" />
-            </div>
-          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="flex-shrink-0">{config.icon}</div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="font-medium">{config.label}</p>
+              {config.description && (
+                <p className="text-xs text-primary-foreground/70 max-w-xs">{config.description}</p>
+              )}
+            </TooltipContent>
+          </Tooltip>
         </div>
       )
     },

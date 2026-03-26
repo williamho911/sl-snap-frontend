@@ -20,5 +20,8 @@ export const documentListSchema = z.object({
       'gemini/gemini-3-flash-preview',
     ])
     .optional(),
+  rejectionReason: z.string().nullable().optional(),
+  reviewedBy: z.string().nullable().optional(),
+  reviewedAt: z.string().nullable().optional(),
 })
 export type TDocumentListSchema = z.infer<typeof documentListSchema>
