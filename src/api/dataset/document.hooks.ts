@@ -299,6 +299,15 @@ export const useResumeClassifierJobMutation = (
   })
 }
 
+export const useRetryClassifierJobMutation = (
+  options?: UseMutationOptions<{ job_id: string; status: string; message: string }, TApiServiceError, string>
+) => {
+  return useMutation({
+    mutationFn: (documentId: string) => documentService.retryClassifierJob(documentId),
+    ...options,
+  })
+}
+
 export const useApproveDocumentMutation = (
   options?: UseMutationOptions<TDocumentListSchema, TApiServiceError, string>
 ) => {

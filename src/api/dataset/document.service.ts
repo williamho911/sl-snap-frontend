@@ -259,6 +259,14 @@ class DocumentService {
     )
   }
 
+  retryClassifierJob(documentId: string, options?: TApiServiceOptions) {
+    return apiService.post<{ job_id: string; status: string; message: string }>(
+      `${this.rootEndpoint}/${documentId}/classifiers/retry`,
+      {},
+      options
+    )
+  }
+
   approveDocument(documentId: string, options?: TApiServiceOptions) {
     return apiService.post<TDocumentListSchema>(
       `${this.rootEndpoint}/${documentId}/approve`,

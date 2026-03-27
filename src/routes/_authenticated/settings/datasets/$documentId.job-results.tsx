@@ -9,6 +9,7 @@ import {
   useCancelClassifierJobMutation,
   usePauseClassifierJobMutation,
   useResumeClassifierJobMutation,
+  useRetryClassifierJobMutation,
 } from '@/api/dataset'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema'
 import { documentService } from '@/api/dataset'
@@ -334,6 +335,7 @@ function RouteComponent() {
   const cancelMutation = useCancelClassifierJobMutation()
   const pauseMutation = usePauseClassifierJobMutation()
   const resumeMutation = useResumeClassifierJobMutation()
+  const retryMutation = useRetryClassifierJobMutation()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const jobStatus = jobResults?.jobResults?.status || data.documentDetail.status
@@ -370,7 +372,16 @@ function RouteComponent() {
     })
   }, [resumeMutation, data.documentId, refetch])
 
+  const handleRetryJob = useCallback(() => {
+    retryMutation.mutate(data.documentId, {
+      onSuccess: () => {
+        refetch()
+      },
+    })
+  }, [retryMutation, data.documentId, refetch])
+
   const isPaused = jobStatus?.toLowerCase() === 'paused'
+  const isFailed = ['failed', 'error', 'failure'].includes(jobStatus?.toLowerCase())
 
   // Countdown timer for auto-refresh while processing
   useEffect(() => {
@@ -734,14 +745,33 @@ function RouteComponent() {
 
       {/* Error Details */}
       {job?.error && !isCancelled && (
-        <div className="bg-white border border-red-200 p-6">
-          <div className="flex items-center text-red-700 mb-4">
-            <XCircle className="w-5 h-5 mr-2" />
-            <h2 className="text-lg font-semibold">Error Details</h2>
+        <div className="bg-amber-50 border border-amber-200 p-6 rounded-lg">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center text-amber-700">
+              <AlertCircle className="w-5 h-5 mr-2" />
+              <h2 className="text-lg font-semibold">Classification Incomplete</h2>
+            </div>
+            {isFailed && (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={handleRetryJob}
+                disabled={retryMutation.isPending}
+              >
+                {retryMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                )}
+                Re-dispatch
+              </Button>
+            )}
           </div>
-          <pre className="bg-red-50 p-4 text-red-800 text-sm overflow-auto border border-red-100">
-            {job.error}
-          </pre>
+          <p className="text-sm text-amber-800">
+            {job.error.includes('stalled')
+              ? 'Classification stalled before completing all rows. You can re-dispatch to continue classifying the remaining rows from where it left off.'
+              : job.error}
+          </p>
         </div>
       )}
 
