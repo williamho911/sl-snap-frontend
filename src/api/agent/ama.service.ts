@@ -105,7 +105,6 @@ class AmaApiService extends ApiService {
 
   async getDatasetCharts(filters: ChartFilters): Promise<DatasetChartsResponse> {
     const requestBody = {
-      dataset: filters.dataset || '2025-05-07 Data',
       filters: {
         timeRange: filters.timeRange || 'all-time',
         startDate: filters.dateRange?.from,
