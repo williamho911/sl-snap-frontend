@@ -720,7 +720,7 @@ export function ChatInterface({
       const applyDatasetDefaults = (prev: typeof appliedFilters) => {
         const next = { ...prev }
 
-        if (datasetFilters.sentiments) {
+        if (datasetFilters.sentiments && datasetFilters.sentiments.length > 0) {
           next.selectedSentiments = datasetFilters.sentiments
         }
 
