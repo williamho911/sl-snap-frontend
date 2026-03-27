@@ -720,6 +720,10 @@ export function ChatInterface({
       const applyDatasetDefaults = (prev: typeof appliedFilters) => {
         const next = { ...prev }
 
+        if (datasetFilters.sentiments && datasetFilters.sentiments.length > 0) {
+          next.selectedSentiments = datasetFilters.sentiments
+        }
+
         if (datasetFilters.categories) {
           next.selectedCategories = datasetFilters.categories
         }
@@ -1018,11 +1022,20 @@ export function ChatInterface({
   // Note: Streaming completion is now handled in the dual API flow above
 
   // Memoized multiselect options
-  const sentimentOptions = useMemo(() => [
-    { label: 'Positive', value: 'Positive' },
-    { label: 'Neutral', value: 'Neutral' },
-    { label: 'Negative', value: 'Negative' },
-  ], [])
+  const sentimentOptions = useMemo(() => {
+    if (datasetFilters?.sentiments) {
+      return datasetFilters.sentiments.map(sentiment => ({
+        label: sentiment,
+        value: sentiment
+      }))
+    }
+    // Fallback to hardcoded options
+    return [
+      { label: 'Positive', value: 'Positive' },
+      { label: 'Neutral', value: 'Neutral' },
+      { label: 'Negative', value: 'Negative' },
+    ]
+  }, [datasetFilters?.sentiments])
 
   const categoryOptions = useMemo(() => {
     if (datasetFilters?.categories) {
