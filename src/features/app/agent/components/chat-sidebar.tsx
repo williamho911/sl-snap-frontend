@@ -187,7 +187,6 @@ export function ChatSidebar({
               value={selectedDatasets}
               onValueChange={onDatasetsChange}
               placeholder="Select at least 1 dataset..."
-              maxCount={2}
               className={cn(
                 "w-full",
                 selectedDatasets.length === 0 && "ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-gray-900"
