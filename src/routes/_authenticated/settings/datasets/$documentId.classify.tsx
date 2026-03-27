@@ -40,6 +40,7 @@ import {
   ChevronsUpDown,
   Check,
   Search,
+  AlertTriangle,
 } from 'lucide-react'
 import {
   useClassifierTemplatesQuery,
@@ -82,6 +83,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ClassifierConfigSection } from '@/features/app/settings/classifier/components/classifier-config-section'
 import { requireRoles } from '@/utils/role-guard'
 import { USER_ROLES } from '@/api/user/user.types'
@@ -191,6 +193,8 @@ function RouteComponent() {
   const [isCheckingName, setIsCheckingName] = useState(false)
   const [isNameTaken, setIsNameTaken] = useState(false)
   const [activeTab, setActiveTab] = useState('sentiment')
+  const [loadedTemplateValues, setLoadedTemplateValues] = useState<Omit<ClassifierFormData, 'datasetIdentifier'> | null>(null)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
 
   // Append mode state
   const [appendMode, setAppendMode] = useState(false)
@@ -263,6 +267,32 @@ function RouteComponent() {
       setIsCheckingName(false)
     }
   }, [datasetIdentifier])
+
+  // Detect unsaved changes when form is edited after loading a template
+  useEffect(() => {
+    if (!loadedTemplateValues) return
+
+    const subscription = form.watch((formValues) => {
+      const current = {
+        sentiments: formValues.sentiments,
+        categories: formValues.categories,
+        products: formValues.products,
+        sentimentPromptConfig: formValues.sentimentPromptConfig,
+        categoryPromptConfig: formValues.categoryPromptConfig,
+        productPromptConfig: formValues.productPromptConfig,
+      }
+      const changed = JSON.stringify(current) !== JSON.stringify(loadedTemplateValues)
+      if (changed) {
+        setHasUnsavedChanges(true)
+        setUseTemplateDirectly(false)
+      } else {
+        setHasUnsavedChanges(false)
+        setUseTemplateDirectly(true)
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [loadedTemplateValues, form])
 
   const createClassifierMutation = useCreateDocumentClassifierMutation({
     onSuccess: (result: any) => {
@@ -403,6 +433,22 @@ function RouteComponent() {
     form.setValue('productPromptConfig', template.productPromptConfig || { introduction: '', exampleInput: '', exampleOutput: '', priority: '' }, {
       shouldValidate: true,
     })
+
+    const toFormPromptConfig = (config: typeof template.sentimentPromptConfig) => ({
+      introduction: config?.introduction ?? '',
+      exampleInput: config?.exampleInput ?? '',
+      exampleOutput: config?.exampleOutput ?? '',
+      priority: config?.priority ?? '',
+    })
+    setLoadedTemplateValues({
+      sentiments: template.sentimentConfig,
+      categories: template.categoryConfig,
+      products: template.productConfig,
+      sentimentPromptConfig: toFormPromptConfig(template.sentimentPromptConfig),
+      categoryPromptConfig: toFormPromptConfig(template.categoryPromptConfig),
+      productPromptConfig: toFormPromptConfig(template.productPromptConfig),
+    })
+    setHasUnsavedChanges(false)
 
     toast({
       title: 'Success',
@@ -1082,6 +1128,16 @@ Using the classification framework outlined above, please analyze each entry in 
                 )}
               </CardContent>
             </Card>
+
+            {/* Unsaved changes warning */}
+            {!appendMode && hasUnsavedChanges && (
+              <Alert className="border-amber-200 bg-amber-50 text-amber-800">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <AlertDescription>
+                  You have unsaved changes to the loaded classifier. These changes will be used for classification but won't be saved to the classifier template. Use <strong>Save as Classifier</strong> to preserve your changes.
+                </AlertDescription>
+              </Alert>
+            )}
 
             {/* Block 2: Classification Type Tabs — hidden in append mode */}
             {!appendMode && <Tabs value={activeTab} onValueChange={setActiveTab}>
