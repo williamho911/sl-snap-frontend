@@ -3136,7 +3136,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
     <div className="relative flex h-full overflow-hidden">
       {/* Filter Drawer - Slides from Right */}
       <Sheet open={isFilterDrawerOpen} onOpenChange={setIsFilterDrawerOpen} modal={false}>
-        <SheetContent side="right" className="w-80 sm:w-96 p-0 flex flex-col">
+        <SheetContent side="right" className="w-80 sm:w-96 p-0 flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
           <SheetHeader className="px-4 py-4 border-b">
             <SheetTitle className="text-sm font-medium text-gray-500 uppercase tracking-wider">Filters</SheetTitle>
             <SheetDescription className="sr-only">Configure filters for your data analysis</SheetDescription>
@@ -3553,7 +3553,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                               </Tooltip>
                             </TooltipProvider>
 
-                            <PopoverContent side="top" align="start" sideOffset={4} className="w-48 rounded-xl p-0 py-1">
+                            <PopoverContent side="top" align="start" sideOffset={4} className="w-48 rounded-xl p-0 py-1" onOpenAutoFocus={(e) => e.preventDefault()}>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -3601,7 +3601,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                           </PopoverTrigger>
 
                           {/* Dropdown Menu - opens upward */}
-                          <PopoverContent side="top" align="start" sideOffset={4} className="w-56 rounded-xl p-0 py-1">
+                          <PopoverContent side="top" align="start" sideOffset={4} className="w-56 rounded-xl p-0 py-1" onOpenAutoFocus={(e) => e.preventDefault()}>
                             {modelsData.data.map((model) => (
                               <button
                                 key={model.value}
