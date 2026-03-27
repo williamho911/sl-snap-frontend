@@ -56,6 +56,12 @@ export const ChartCard: React.FC<ChartCardProps> = ({
     return Math.max(40, 30 + Math.ceil(itemCount / 3) * 12)
   }, [type, data.length])
 
+  // Use the sum of displayed values so the tooltip % matches the visual segment sizes
+  const displayedTotal = useMemo(
+    () => data.reduce((sum, item) => sum + (item.value ?? 0), 0),
+    [data],
+  )
+
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length && payload[0]) {
       const entry = payload[0]
@@ -63,7 +69,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
       const value = entry.value
       if (data == null || value == null) return null
 
-      const total = chartData?.total
+      const total = displayedTotal
       const percentage =
         total && total > 0 ? ((value / total) * 100).toFixed(1) : '0'
 
