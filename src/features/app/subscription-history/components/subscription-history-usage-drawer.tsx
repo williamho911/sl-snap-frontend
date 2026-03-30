@@ -37,8 +37,10 @@ export function SubscriptionHistoryUsageDrawer({
   const chatCredits = inputTokens * inputCost + outputTokens * outputCost
   const chatTokens = inputTokens + outputTokens
 
-  const classifierCredits = 0
-  const classifierTokens = 0
+  const classifierInputTokens = Number(currentRow?.classifierInputTokens ?? 0)
+  const classifierOutputTokens = Number(currentRow?.classifierOutputTokens ?? 0)
+  const classifierCredits = classifierInputTokens * inputCost + classifierOutputTokens * outputCost
+  const classifierTokens = classifierInputTokens + classifierOutputTokens
 
   const totalCreditsSpent = chatCredits + classifierCredits
   const totalCreditsRemaining = currentRow?.creditQuota ?? 0
