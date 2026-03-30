@@ -16,6 +16,8 @@ const subscriptionHistoryListSchema = z.object({
   inputCost: z.number().optional(),
   totalInputTokens: z.number().nullable().optional(),
   totalOutputTokens: z.number().nullable().optional(),
+  classifierInputTokens: z.number().nullable().optional(),
+  classifierOutputTokens: z.number().nullable().optional(),
   subscriptionPlan: z
     .object({
       id: z.string(),
