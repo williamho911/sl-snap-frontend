@@ -33,7 +33,7 @@ interface UploadedFile {
 }
 
 const MAX_FILES = 5
-const MAX_FILE_SIZE = 70 * 1024 * 1024 // 70MB in bytes
+const MAX_FILE_SIZE = 25 * 1024 * 1024 // 25MB in bytes
 
 // Allowed file types (CSV removed - only Excel files allowed)
 const ALLOWED_FILE_TYPES = [
@@ -65,12 +65,12 @@ export default function FileUpload() {
       if (file.showToast) {
         if (
           file.status === 'error' &&
-          file.errorMessage === 'File exceeds 40MB limit'
+          file.errorMessage === 'File exceeds 25MB limit'
         ) {
           toast({
             variant: 'destructive',
             title: 'File too large',
-            description: `${file.name} exceeds the 40MB size limit.`,
+            description: `${file.name} exceeds the 25MB size limit.`,
           })
         } else if (file.status === 'error') {
           toast({
@@ -318,7 +318,7 @@ export default function FileUpload() {
             Support for images, documents, videos, and more
           </p>
           <p className='text-sm text-muted-foreground'>
-            Maximum {MAX_FILES} files, up to 40MB each
+            Maximum {MAX_FILES} files, up to 25MB each
           </p>
           <p className='text-sm font-medium'>
             {files.length} of {MAX_FILES} files uploaded

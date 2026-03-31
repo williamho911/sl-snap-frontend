@@ -66,7 +66,7 @@ const defaultConfig: UploadConfig = {
     'application/vnd.ms-excel',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   ],
-  maxFileSize: 70 * 1024 * 1024, // 70MB
+  maxFileSize: 25 * 1024 * 1024, // 25MB
   maxFiles: 5,
 }
 
