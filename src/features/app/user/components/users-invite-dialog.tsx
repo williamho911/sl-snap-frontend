@@ -102,12 +102,12 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
     }
   }, [selectedRole, form])
 
-  const { data: tenantInfo } = useTenantInfoQuery()
+  const { data: tenantInfo, isLoading: isTenantInfoLoading } = useTenantInfoQuery()
   const isPrimaryTenant = tenantInfo?.isPrimaryTenant ?? false
 
   const userRoles = userTypes.filter(({ label, value }) => {
-    // Superuser role only available on the primary tenant, and only to superusers
-    if (value === 'superuser' && (!isPrimaryTenant || user?.role !== 'superuser')) {
+    // Skip superuser filter while tenant info is loading to avoid flickering
+    if (value === 'superuser' && !isTenantInfoLoading && (!isPrimaryTenant || user?.role !== 'superuser')) {
       return false
     }
 
