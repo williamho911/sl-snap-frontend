@@ -297,6 +297,24 @@ function RouteComponent() {
 
   const createClassifierMutation = useCreateDocumentClassifierMutation({
     onSuccess: (result: any) => {
+      // handleAsync wraps errors in { error, data } so check for error first
+      if (result?.error) {
+        const status = result.error?.response?.status
+        const description =
+          status === 409
+            ? 'Document classifier already exists for this document.'
+            : result.error.message || 'Failed to create document classifier'
+
+        toast({
+          title: 'Error',
+          description,
+          variant: 'destructive',
+        })
+        return
+      }
+
+      const data_ = result?.data ?? result
+
       // Invalidate document list query to refresh the status
       queryClient.invalidateQueries({
         queryKey: [GET_PAGINATED_DOCUMENT_QUERY_KEY],
@@ -304,9 +322,9 @@ function RouteComponent() {
 
       // Enhanced success message with task ID from backend response
       const taskId =
-        result?.taskId ||
-        result?.classificationJob?.job_id ||
-        result?.classificationJob?.task_id
+        data_?.taskId ||
+        data_?.classificationJob?.job_id ||
+        data_?.classificationJob?.task_id
       const successMessage = taskId
         ? `Classification job queued successfully! Task ID: ${taskId}`
         : 'Document classifier created and classification job has been queued!'

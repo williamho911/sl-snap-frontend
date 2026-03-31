@@ -548,7 +548,7 @@ function RouteComponent() {
               Resume
             </Button>
           )}
-          {!isStillProcessing && classifier?.datasetIdentifier && (
+          {classifier?.datasetIdentifier && (
             <Button
               variant="destructive"
               size="sm"

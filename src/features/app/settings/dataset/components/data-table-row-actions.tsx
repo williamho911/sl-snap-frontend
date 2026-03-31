@@ -2,13 +2,24 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Row } from '@tanstack/react-table'
-import { Activity, Columns, ClipboardList, Download, Loader2, ShieldCheck, ShieldX } from 'lucide-react'
+import { Activity, Columns, ClipboardList, Download, Loader2, ShieldCheck, ShieldX, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button.tsx'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
-import { documentService, GET_PAGINATED_DOCUMENT_QUERY_KEY, useApproveDocumentMutation } from '@/api/dataset'
+import { documentService, GET_PAGINATED_DOCUMENT_QUERY_KEY, useApproveDocumentMutation, useDeleteDocumentMutation } from '@/api/dataset'
 import { classifierApiURL } from '@/utils/env'
 import { DatasetRejectDialog } from './dataset-reject-dialog'
 import { toast } from 'sonner'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { useStore } from '@/store'
 
 const actionButtonClass = 'text-xs h-7 text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200'
@@ -25,6 +36,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const documentStatus = row.getValue('status')
   const [isDownloading, setIsDownloading] = useState(false)
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const approveMutation = useApproveDocumentMutation({
     onSuccess: async () => {
@@ -35,6 +47,19 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     },
     onError: () => {
       toast.error('Failed to approve dataset')
+    },
+  })
+
+  const deleteMutation = useDeleteDocumentMutation({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [GET_PAGINATED_DOCUMENT_QUERY_KEY],
+      })
+      toast.success('Dataset deleted')
+      setDeleteDialogOpen(false)
+    },
+    onError: () => {
+      toast.error('Failed to delete dataset')
     },
   })
 
@@ -144,41 +169,82 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     </>
   )
 
+  const deleteButton = isAdmin && (
+    <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant='outline'
+          size='sm'
+          className='text-xs h-7 text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200'
+        >
+          <Trash2 className='mr-1 h-3 w-3' />
+          Delete
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Dataset?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will permanently delete <strong>{row.original.name}</strong> and all associated data. This action cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => deleteMutation.mutate(row.original.id)}
+            className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
+          >
+            {deleteMutation.isPending ? (
+              <Loader2 className='mr-1 h-3 w-3 animate-spin' />
+            ) : null}
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+
   // Show direct "Map Columns" button for pending status
   if (documentStatus === 'pending') {
     return (
-      <Button
-        variant='outline'
-        size='sm'
-        className={actionButtonClass}
-        onClick={async () => {
-          await navigate({
-            to: `/settings/datasets/${row.original.id}/map-columns`,
-          })
-        }}
-      >
-        <Columns className='mr-1 h-3 w-3' />
-        Map Columns
-      </Button>
+      <div className='flex gap-1'>
+        <Button
+          variant='outline'
+          size='sm'
+          className={actionButtonClass}
+          onClick={async () => {
+            await navigate({
+              to: `/settings/datasets/${row.original.id}/map-columns`,
+            })
+          }}
+        >
+          <Columns className='mr-1 h-3 w-3' />
+          Map Columns
+        </Button>
+        {deleteButton}
+      </div>
     )
   }
 
   // Show direct "Add Classifier" button for mapped status
   if (documentStatus === 'mapped') {
     return (
-      <Button
-        variant='outline'
-        size='sm'
-        className={actionButtonClass}
-        onClick={async () => {
-          await navigate({
-            to: `/settings/datasets/${row.original.id}/classify`,
-          })
-        }}
-      >
-        <ClipboardList className='mr-1 h-3 w-3' />
-        Add Classifier
-      </Button>
+      <div className='flex gap-1'>
+        <Button
+          variant='outline'
+          size='sm'
+          className={actionButtonClass}
+          onClick={async () => {
+            await navigate({
+              to: `/settings/datasets/${row.original.id}/classify`,
+            })
+          }}
+        >
+          <ClipboardList className='mr-1 h-3 w-3' />
+          Add Classifier
+        </Button>
+        {deleteButton}
+      </div>
     )
   }
 
@@ -189,6 +255,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         {downloadButton}
         {approveButton}
         {rejectButton}
+        {deleteButton}
       </div>
     )
   }
@@ -199,6 +266,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         {viewResultsButton}
         {downloadButton}
         {rejectButton}
+        {deleteButton}
       </div>
     )
   }
@@ -209,6 +277,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         {viewResultsButton}
         {downloadButton}
         {approveButton}
+        {deleteButton}
       </div>
     )
   }
@@ -217,9 +286,10 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     return (
       <div className='flex gap-1'>
         {viewResultsButton}
+        {deleteButton}
       </div>
     )
   }
 
-  return null
+  return <>{deleteButton}</>
 }
