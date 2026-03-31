@@ -9,6 +9,7 @@ import { useGetTenantsQuery } from '@/api/tenant'
 import {
   GET_USER_LIST_QUERY_KEY,
   useUserInviteMutation,
+  useTenantInfoQuery,
 } from '@/api/user/user.hook.ts'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -101,7 +102,15 @@ export function UsersInviteDialog({ open, onOpenChange }: Props) {
     }
   }, [selectedRole, form])
 
+  const { data: tenantInfo } = useTenantInfoQuery()
+  const isPrimaryTenant = tenantInfo?.isPrimaryTenant ?? false
+
   const userRoles = userTypes.filter(({ label, value }) => {
+    // Superuser role only available on the primary tenant, and only to superusers
+    if (value === 'superuser' && (!isPrimaryTenant || user?.role !== 'superuser')) {
+      return false
+    }
+
     switch (user?.role) {
       case 'superuser': {
         return ['superuser', 'user_admin', 'user'].includes(value)

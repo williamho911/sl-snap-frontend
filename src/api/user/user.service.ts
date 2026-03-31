@@ -67,6 +67,13 @@ class UserService {
       options
     )
   }
+
+  getTenantInfo(options?: TApiServiceOptions) {
+    return apiService.get<{ slug: string; isPrimaryTenant: boolean }>(
+      `${this.rootEndpoint}/tenant-info`,
+      options
+    )
+  }
 }
 
 export const userService = new UserService()

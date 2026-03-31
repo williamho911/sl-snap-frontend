@@ -68,6 +68,20 @@ export const useUserDeleteMutation = (options?: TUserInviteMutationOptions) => {
   })
 }
 
+export const useTenantInfoQuery = (
+  options?: Omit<
+    UseQueryOptions<{ slug: string; isPrimaryTenant: boolean }, TApiServiceError>,
+    'queryKey' | 'queryFn'
+  >
+) => {
+  return useQuery({
+    queryKey: ['user/tenant-info'],
+    queryFn: () => userService.getTenantInfo(),
+    staleTime: 60000,
+    ...options,
+  })
+}
+
 export const useUserUpdateMutation = (options?: TUserUpdateMutationOptions) => {
   return useMutation({
     mutationFn: async (payload: TUpdateUserRequestPayload) =>
