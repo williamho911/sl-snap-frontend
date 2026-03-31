@@ -182,7 +182,6 @@ export function TenantsRenewDialog({ open, onOpenChange, currentRow }: Props) {
                 <FormField
                   control={form.control}
                   name='startDate'
-                  disabled={true}
                   render={({ field }) => (
                     <FormItem className='grid grid-cols-6 items-center gap-x-4 gap-y-1 space-y-0'>
                       <FormLabel className='col-span-2 text-right'>
@@ -228,7 +227,6 @@ export function TenantsRenewDialog({ open, onOpenChange, currentRow }: Props) {
               <FormField
                 control={form.control}
                 name='plan'
-                disabled={true}
                 render={({ field }) => (
                   <FormItem className='grid grid-cols-6 items-center gap-x-4 gap-y-1 space-y-0'>
                     <FormLabel className='col-span-2 text-right'>
