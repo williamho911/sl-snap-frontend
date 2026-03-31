@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react'
 import { ColumnDef } from '@tanstack/react-table'
 import { useNavigate } from '@tanstack/react-router'
-import { Ban, CircleCheckBig, ClipboardCheck, Clock, Loader2, ShieldCheck, ShieldX } from 'lucide-react'
+import { IconClock, IconLoader, IconCircleCheck, IconClipboardCheck, IconShieldCheck, IconShieldX, IconBan } from '@tabler/icons-react'
 import {
   Tooltip,
   TooltipContent,
@@ -138,35 +138,35 @@ const baseColumns: ColumnDef<TDocumentListSchema>[] = [
 
       const statusConfig: Record<string, { icon: React.ReactNode; label: string; description?: string }> = {
         pending: {
-          icon: <Clock className="h-4 w-4 text-amber-500" />,
+          icon: <IconClock className="h-4 w-4 text-amber-500" />,
           label: 'Pending',
           description: 'Map columns to proceed',
         },
         processing: {
-          icon: <Loader2 className="h-4 w-4 text-blue-600 animate-spin" />,
+          icon: <IconLoader className="h-4 w-4 text-blue-600 animate-spin" />,
           label: 'Processing',
         },
         mapped: {
-          icon: <CircleCheckBig className="h-4 w-4 text-blue-600" />,
+          icon: <IconCircleCheck className="h-4 w-4 text-blue-600" />,
           label: 'Mapped',
           description: 'Ready for classification',
         },
         completed: {
-          icon: <ClipboardCheck className="h-4 w-4 text-amber-500" />,
+          icon: <IconClipboardCheck className="h-4 w-4 text-amber-500" />,
           label: 'Completed',
           description: 'Pending review',
         },
         approved: {
-          icon: <ShieldCheck className="h-4 w-4 text-green-600" />,
+          icon: <IconShieldCheck className="h-4 w-4 text-green-600" />,
           label: 'Approved',
         },
         rejected: {
-          icon: <ShieldX className="h-4 w-4 text-red-500" />,
+          icon: <IconShieldX className="h-4 w-4 text-red-500" />,
           label: 'Rejected',
           description: row.original.rejectionReason || undefined,
         },
         cancelled: {
-          icon: <Ban className="h-4 w-4 text-orange-500" />,
+          icon: <IconBan className="h-4 w-4 text-orange-500" />,
           label: 'Cancelled',
         },
       }

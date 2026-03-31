@@ -2,13 +2,26 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Row } from '@tanstack/react-table'
-import { Activity, Columns, ClipboardList, Download, Loader2, ShieldCheck, ShieldX, Trash2 } from 'lucide-react'
+import { DotsHorizontalIcon } from '@radix-ui/react-icons'
+import {
+  IconColumns,
+  IconClipboardList,
+  IconChartBar,
+  IconDownload,
+  IconShieldCheck,
+  IconShieldX,
+  IconTrash,
+  IconLoader,
+} from '@tabler/icons-react'
 import { Button } from '@/components/ui/button.tsx'
-import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
-import { documentService, GET_PAGINATED_DOCUMENT_QUERY_KEY, useApproveDocumentMutation, useDeleteDocumentMutation } from '@/api/dataset'
-import { classifierApiURL } from '@/utils/env'
-import { DatasetRejectDialog } from './dataset-reject-dialog'
-import { toast } from 'sonner'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu.tsx'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,11 +31,18 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
+import {
+  documentService,
+  GET_PAGINATED_DOCUMENT_QUERY_KEY,
+  useApproveDocumentMutation,
+  useDeleteDocumentMutation,
+} from '@/api/dataset'
+import { classifierApiURL } from '@/utils/env'
+import { DatasetRejectDialog } from './dataset-reject-dialog'
+import { toast } from 'sonner'
 import { useStore } from '@/store'
-
-const actionButtonClass = 'text-xs h-7 text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200'
 
 interface DataTableRowActionsProps {
   row: Row<TDocumentListSchema>
@@ -66,23 +86,22 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const handleDownload = async () => {
     setIsDownloading(true)
     try {
-      // Step 1: Get the datasetIdentifier from the classifier record
-      const jobResults = await documentService.getClassifierJobResults(row.original.id)
+      const jobResults = await documentService.getClassifierJobResults(
+        row.original.id,
+      )
       const datasetIdentifier = jobResults?.classifier?.datasetIdentifier
       if (!datasetIdentifier) {
         throw new Error('Dataset identifier not found')
       }
 
-      // Step 2: Fetch the Excel file from classifier service
       const url = classifierApiURL(
-        `classifier/v1/classification/export-results/${encodeURIComponent(datasetIdentifier)}`
+        `classifier/v1/classification/export-results/${encodeURIComponent(datasetIdentifier)}`,
       ).toString()
       const response = await fetch(url)
       if (!response.ok) {
         throw new Error(`Export failed: ${response.statusText}`)
       }
 
-      // Step 3: Trigger browser download
       const blob = await response.blob()
       const blobUrl = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -99,197 +118,167 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     }
   }
 
-  const viewResultsButton = (
-    <Button
-      variant='outline'
-      size='sm'
-      className={actionButtonClass}
-      onClick={async () => {
-        await navigate({
-          to: `/settings/datasets/${row.original.id}/job-results`,
-        })
-      }}
-    >
-      <Activity className='mr-1 h-3 w-3' />
-      View Results
-    </Button>
+  const showViewResults = [
+    'processing',
+    'cancelled',
+    'completed',
+    'approved',
+    'rejected',
+  ].includes(documentStatus as string)
+  const showDownload = ['completed', 'approved', 'rejected'].includes(
+    documentStatus as string,
   )
+  const showApprove =
+    isAdmin &&
+    ['completed', 'rejected'].includes(documentStatus as string)
+  const showReject =
+    isAdmin &&
+    ['completed', 'approved'].includes(documentStatus as string)
+  const showMapColumns = documentStatus === 'pending'
+  const showAddClassifier = documentStatus === 'mapped'
+  const showDelete = isAdmin
 
-  const downloadButton = (
-    <Button
-      variant='outline'
-      size='sm'
-      className={actionButtonClass}
-      onClick={handleDownload}
-      disabled={isDownloading}
-    >
-      {isDownloading ? (
-        <Loader2 className='mr-1 h-3 w-3 animate-spin' />
-      ) : (
-        <Download className='mr-1 h-3 w-3' />
-      )}
-      Download
-    </Button>
-  )
-
-  const approveButton = isAdmin && (
-    <Button
-      variant='outline'
-      size='sm'
-      className='text-xs h-7 text-green-600 hover:text-green-800 hover:bg-green-50 border-green-200'
-      onClick={() => approveMutation.mutate(row.original.id)}
-      disabled={approveMutation.isPending}
-    >
-      {approveMutation.isPending ? (
-        <Loader2 className='mr-1 h-3 w-3 animate-spin' />
-      ) : (
-        <ShieldCheck className='mr-1 h-3 w-3' />
-      )}
-      Approve
-    </Button>
-  )
-
-  const rejectButton = isAdmin && (
+  return (
     <>
-      <Button
-        variant='outline'
-        size='sm'
-        className='text-xs h-7 text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200'
-        onClick={() => setRejectDialogOpen(true)}
-      >
-        <ShieldX className='mr-1 h-3 w-3' />
-        Reject
-      </Button>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant='ghost'
+            className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
+          >
+            <DotsHorizontalIcon className='h-4 w-4' />
+            <span className='sr-only'>Open menu</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end' className='w-[160px]'>
+          {showMapColumns && (
+            <DropdownMenuItem
+              onClick={() =>
+                navigate({
+                  to: `/settings/datasets/${row.original.id}/map-columns`,
+                })
+              }
+            >
+              Map Columns
+              <DropdownMenuShortcut>
+                <IconColumns size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
+          {showAddClassifier && (
+            <DropdownMenuItem
+              onClick={() =>
+                navigate({
+                  to: `/settings/datasets/${row.original.id}/classify`,
+                })
+              }
+            >
+              Add Classifier
+              <DropdownMenuShortcut>
+                <IconClipboardList size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
+          {showViewResults && (
+            <DropdownMenuItem
+              onClick={() =>
+                navigate({
+                  to: `/settings/datasets/${row.original.id}/job-results`,
+                })
+              }
+            >
+              View Results
+              <DropdownMenuShortcut>
+                <IconChartBar size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
+          {showDownload && (
+            <DropdownMenuItem
+              onClick={handleDownload}
+              disabled={isDownloading}
+            >
+              {isDownloading ? 'Downloading...' : 'Download'}
+              <DropdownMenuShortcut>
+                {isDownloading ? (
+                  <IconLoader size={16} className='animate-spin' />
+                ) : (
+                  <IconDownload size={16} />
+                )}
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
+          {showApprove && (
+            <DropdownMenuItem
+              onClick={() => approveMutation.mutate(row.original.id)}
+              disabled={approveMutation.isPending}
+              className='text-green-600'
+            >
+              Approve
+              <DropdownMenuShortcut>
+                <IconShieldCheck size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
+          {showReject && (
+            <DropdownMenuItem
+              onClick={() => setRejectDialogOpen(true)}
+              className='!text-red-500'
+            >
+              Reject
+              <DropdownMenuShortcut>
+                <IconShieldX size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
+          {showDelete && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => setDeleteDialogOpen(true)}
+                className='!text-red-500'
+              >
+                Delete
+                <DropdownMenuShortcut>
+                  <IconTrash size={16} />
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
       <DatasetRejectDialog
         open={rejectDialogOpen}
         onOpenChange={setRejectDialogOpen}
         documentId={row.original.id}
         documentName={row.original.name}
       />
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Dataset?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete{' '}
+              <strong>{row.original.name}</strong> and all associated data.
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteMutation.mutate(row.original.id)}
+              className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
+            >
+              {deleteMutation.isPending ? (
+                <IconLoader className='mr-1 h-3 w-3 animate-spin' />
+              ) : null}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
-
-  const deleteButton = isAdmin && (
-    <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-      <AlertDialogTrigger asChild>
-        <Button
-          variant='outline'
-          size='sm'
-          className='text-xs h-7 text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200'
-        >
-          <Trash2 className='mr-1 h-3 w-3' />
-          Delete
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete Dataset?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This will permanently delete <strong>{row.original.name}</strong> and all associated data. This action cannot be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => deleteMutation.mutate(row.original.id)}
-            className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
-          >
-            {deleteMutation.isPending ? (
-              <Loader2 className='mr-1 h-3 w-3 animate-spin' />
-            ) : null}
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
-
-  // Show direct "Map Columns" button for pending status
-  if (documentStatus === 'pending') {
-    return (
-      <div className='flex gap-1'>
-        <Button
-          variant='outline'
-          size='sm'
-          className={actionButtonClass}
-          onClick={async () => {
-            await navigate({
-              to: `/settings/datasets/${row.original.id}/map-columns`,
-            })
-          }}
-        >
-          <Columns className='mr-1 h-3 w-3' />
-          Map Columns
-        </Button>
-        {deleteButton}
-      </div>
-    )
-  }
-
-  // Show direct "Add Classifier" button for mapped status
-  if (documentStatus === 'mapped') {
-    return (
-      <div className='flex gap-1'>
-        <Button
-          variant='outline'
-          size='sm'
-          className={actionButtonClass}
-          onClick={async () => {
-            await navigate({
-              to: `/settings/datasets/${row.original.id}/classify`,
-            })
-          }}
-        >
-          <ClipboardList className='mr-1 h-3 w-3' />
-          Add Classifier
-        </Button>
-        {deleteButton}
-      </div>
-    )
-  }
-
-  if (documentStatus === 'completed') {
-    return (
-      <div className='flex gap-1'>
-        {viewResultsButton}
-        {downloadButton}
-        {approveButton}
-        {rejectButton}
-        {deleteButton}
-      </div>
-    )
-  }
-
-  if (documentStatus === 'approved') {
-    return (
-      <div className='flex gap-1'>
-        {viewResultsButton}
-        {downloadButton}
-        {rejectButton}
-        {deleteButton}
-      </div>
-    )
-  }
-
-  if (documentStatus === 'rejected') {
-    return (
-      <div className='flex gap-1'>
-        {viewResultsButton}
-        {downloadButton}
-        {approveButton}
-        {deleteButton}
-      </div>
-    )
-  }
-
-  if (documentStatus === 'processing' || documentStatus === 'cancelled') {
-    return (
-      <div className='flex gap-1'>
-        {viewResultsButton}
-        {deleteButton}
-      </div>
-    )
-  }
-
-  return <>{deleteButton}</>
 }
