@@ -22,16 +22,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.tsx'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { TDocumentListSchema } from '@/features/app/prompt-bot/schemas/document-list.schema.ts'
 import {
   documentService,
@@ -40,6 +31,7 @@ import {
   useDeleteDocumentMutation,
 } from '@/api/dataset'
 import { classifierApiURL } from '@/utils/env'
+import { DatasetDeleteDialog } from './dataset-delete-dialog'
 import { DatasetRejectDialog } from './dataset-reject-dialog'
 import { toast } from 'sonner'
 import { useStore } from '@/store'
@@ -57,6 +49,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const [isDownloading, setIsDownloading] = useState(false)
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [datasetIdentifier, setDatasetIdentifier] = useState<string | null>(null)
 
   const approveMutation = useApproveDocumentMutation({
     onSuccess: async () => {
@@ -76,12 +69,36 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         queryKey: [GET_PAGINATED_DOCUMENT_QUERY_KEY],
       })
       toast.success('Dataset deleted')
-      setDeleteDialogOpen(false)
     },
     onError: () => {
       toast.error('Failed to delete dataset')
     },
   })
+
+  const hasClassifier = !['pending', 'mapped'].includes(
+    documentStatus as string,
+  )
+
+  const handleOpenDelete = async () => {
+    if (hasClassifier) {
+      try {
+        const jobResults = await documentService.getClassifierJobResults(
+          row.original.id,
+        )
+        setDatasetIdentifier(
+          jobResults?.classifier?.datasetIdentifier || null,
+        )
+      } catch {
+        setDatasetIdentifier(null)
+      }
+    }
+    setDeleteDialogOpen(true)
+  }
+
+  const handleDelete = async () => {
+    await deleteMutation.mutateAsync(row.original.id)
+    setDeleteDialogOpen(false)
+  }
 
   const handleDownload = async () => {
     setIsDownloading(true)
@@ -235,7 +252,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => setDeleteDialogOpen(true)}
+                onClick={handleOpenDelete}
                 className='!text-red-500'
               >
                 Delete
@@ -255,30 +272,32 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         documentName={row.original.name}
       />
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Dataset?</AlertDialogTitle>
-            <AlertDialogDescription>
+      {datasetIdentifier ? (
+        <DatasetDeleteDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          documentId={row.original.id}
+          datasetIdentifier={datasetIdentifier}
+          onSuccess={() => setDeleteDialogOpen(false)}
+        />
+      ) : (
+        <ConfirmDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          title='Delete Dataset?'
+          desc={
+            <>
               This will permanently delete{' '}
               <strong>{row.original.name}</strong> and all associated data.
               This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deleteMutation.mutate(row.original.id)}
-              className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
-            >
-              {deleteMutation.isPending ? (
-                <IconLoader className='mr-1 h-3 w-3 animate-spin' />
-              ) : null}
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </>
+          }
+          confirmText='Delete'
+          destructive
+          isLoading={deleteMutation.isPending}
+          handleConfirm={handleDelete}
+        />
+      )}
     </>
   )
 }
