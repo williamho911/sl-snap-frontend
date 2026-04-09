@@ -35,6 +35,14 @@ import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
+// Returns true when the user's selection covers every available option,
+// meaning no real filtering is intended. Used to omit filters so the
+// backend counts ALL rows including unclassified (NULL) ones.
+const isAllSelected = (selected: string[] | undefined, available: string[] | undefined) =>
+  !!available && available.length > 0 &&
+  !!selected && selected.length >= available.length &&
+  available.every(v => selected.includes(v))
+
 const csvEscapeValue = (value: any): string => {
   if (value === null || value === undefined) return ''
   const str = typeof value === 'object' ? JSON.stringify(value) : String(value)
@@ -770,34 +778,36 @@ export function ChatInterface({
             to: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined,
           }
         : undefined,
-      // Use selected sentiments or all available sentiments from datasetFilters
-      sentiments: selectedSentiments && selectedSentiments.length > 0
-        ? selectedSentiments
-        : (datasetFilters?.sentiments || []),
     }
 
-    // Include all categories if available (use selected or all)
-    if (datasetFilters?.categories && datasetFilters.categories.length > 0) {
-      filters.categories = selectedCategories && selectedCategories.length > 0
-        ? selectedCategories
-        : datasetFilters.categories
+    // Only send sentiment filter when the user has narrowed the selection.
+    // Sending all available values acts as a positive filter that excludes
+    // unclassified rows (NULL sentiment), which under-counts total_rows.
+    if (selectedSentiments && selectedSentiments.length > 0 &&
+        !isAllSelected(selectedSentiments, datasetFilters?.sentiments)) {
+      filters.sentiments = selectedSentiments
     }
 
-    // Include all products if available (use selected or all)
-    if (datasetFilters?.products && datasetFilters.products.length > 0) {
-      filters.products = selectedProducts && selectedProducts.length > 0
-        ? selectedProducts
-        : datasetFilters.products
+    // Only send category filter when the user has narrowed the selection
+    if (selectedCategories && selectedCategories.length > 0 &&
+        !isAllSelected(selectedCategories, datasetFilters?.categories)) {
+      filters.categories = selectedCategories
     }
 
-    // Include all brands if available (use selected or all)
-    if (datasetFilters?.brands && datasetFilters.brands.length > 0) {
-      filters.brands = selectedBrands && selectedBrands.length > 0
-        ? selectedBrands
-        : datasetFilters.brands
+    // Only send product filter when the user has narrowed the selection
+    if (selectedProducts && selectedProducts.length > 0 &&
+        !isAllSelected(selectedProducts, datasetFilters?.products)) {
+      filters.products = selectedProducts
     }
 
-    // Include all datasets if available (use selected or all)
+    // Only send brand filter when the user has narrowed the selection
+    if (selectedBrands && selectedBrands.length > 0 &&
+        !isAllSelected(selectedBrands, datasetFilters?.brands)) {
+      filters.brands = selectedBrands
+    }
+
+    // Always send datasets filter — this scopes to the correct dataset(s)
+    // and the backend validates against approved identifiers
     if (datasetFilters?.datasets && datasetFilters.datasets.length > 0) {
       filters.datasets = selectedDatasets && selectedDatasets.length > 0
         ? selectedDatasets
@@ -1247,21 +1257,27 @@ export function ChatInterface({
               to: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined,
             }
           : undefined,
-        sentiments: selectedSentiments,
       }
 
-      // Only include categories if they are available in the dataset AND some are selected
-      if (datasetFilters?.categories && datasetFilters.categories.length > 0 && selectedCategories.length > 0) {
+      // Only send filters when the user has narrowed the selection (not all selected).
+      // Sending all available values as a positive filter excludes unclassified rows.
+      if (selectedSentiments && selectedSentiments.length > 0 &&
+          !isAllSelected(selectedSentiments, datasetFilters?.sentiments)) {
+        filters.sentiments = selectedSentiments
+      }
+
+      if (selectedCategories && selectedCategories.length > 0 &&
+          !isAllSelected(selectedCategories, datasetFilters?.categories)) {
         filters.categories = selectedCategories
       }
 
-      // Only include products if they are available in the dataset AND some are selected
-      if (datasetFilters?.products && datasetFilters.products.length > 0 && selectedProducts.length > 0) {
+      if (selectedProducts && selectedProducts.length > 0 &&
+          !isAllSelected(selectedProducts, datasetFilters?.products)) {
         filters.products = selectedProducts
       }
 
-      // Only include brands if they are available in the dataset AND some are selected
-      if (datasetFilters?.brands && datasetFilters.brands.length > 0 && selectedBrands.length > 0) {
+      if (selectedBrands && selectedBrands.length > 0 &&
+          !isAllSelected(selectedBrands, datasetFilters?.brands)) {
         filters.brands = selectedBrands
       }
 
