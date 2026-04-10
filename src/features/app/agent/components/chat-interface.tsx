@@ -3666,11 +3666,13 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                 </ChatForm>
 
                 {/* ChatGPT-style footer text */}
-                {quotaData && (
-                  <p className="text-center text-xs text-gray-500 mt-2 px-2">
-                    Dear <strong>{tenant?.name || 'user'},</strong> you currently have {quotaData.amaQuota} questions{creditQuotaData ? <> and {creditQuotaData.creditQuota} credits</> : ''} remaining in your quota.
-                  </p>
-                )}
+                {/* <>
+                  {quotaData && (
+                    <p className="text-center text-xs text-gray-500 mt-2 px-2">
+                      Dear <strong>{tenant?.name || 'user'},</strong> you currently have {quotaData.amaQuota} questions{creditQuotaData ? <> and {creditQuotaData.creditQuota} credits</> : ''} remaining in your quota.
+                    </p>
+                  )}
+                </> */}
               </div>
             </div>
           </div>
