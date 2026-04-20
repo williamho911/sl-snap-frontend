@@ -1,5 +1,4 @@
 export enum AmaModelProvider {
-  CMRS_CLASSIFIER = 'cmrs-classifier',
   AUTO_ROUTING = 'Auto Routing',
   // GEMINI3PROPREVIEW = 'gemini-3-pro-preview',
   // GEMINI25PRO = 'gemini-2.5-pro',
@@ -13,7 +12,6 @@ export enum AmaModelProvider {
 
 // Model aliases for display (matching cmrs-poc)
 export const MODEL_ALIASES: Record<string, string> = {
-  'cmrs-classifier': 'CMRS 2.5 Flash Classifier',
   'Auto Routing': 'Auto Routing',
   // 'gemini-3-pro-preview': 'Advanced Thinking (preview)',
   // 'gemini-2.5-pro': 'Thinking',

@@ -25,7 +25,6 @@ export function ChatSettings({ settings, onSettingsChange }: ChatSettingsProps) 
   // Use hardcoded model options with aliases (matching cmrs-poc)
   const modelsData = {
     data: [
-      { value: AmaModelProvider.CMRS_CLASSIFIER, label: MODEL_ALIASES['cmrs-classifier'] },
       { value: AmaModelProvider.AUTO_ROUTING, label: MODEL_ALIASES['Auto Routing'] },
       // { value: AmaModelProvider.GEMINI3PROPREVIEW, label: MODEL_ALIASES['gemini-3-pro-preview'] },
       // { value: AmaModelProvider.GEMINI25PRO, label: MODEL_ALIASES['gemini-2.5-pro'] },

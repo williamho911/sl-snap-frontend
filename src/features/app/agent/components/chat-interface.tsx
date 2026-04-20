@@ -674,7 +674,6 @@ export function ChatInterface({
   // Model options with aliases (matching cmrs-poc)
   const modelsData = {
     data: [
-      { value: AmaModelProvider.CMRS_CLASSIFIER, label: MODEL_ALIASES['cmrs-classifier'] },
       { value: AmaModelProvider.AUTO_ROUTING, label: 'Auto Routing' },
       // { value: AmaModelProvider.GEMINI3PROPREVIEW, label: 'Advanced Thinking (preview)' },
       // { value: AmaModelProvider.GEMINI25PRO, label: 'Thinking' },
