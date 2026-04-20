@@ -3168,6 +3168,20 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
   //   }
   // }, [allFiltersReady, selectedDatasets, selectedBrands, selectedSentiments, selectedCategories, selectedProducts, datasetFilters])
 
+  const chartsEmptyState = (
+    <div className="bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-800 rounded-xl p-6">
+      <div className="flex items-center gap-3">
+        <div className="text-gray-500">📊</div>
+        <div>
+          <h3 className="font-medium text-gray-900 dark:text-gray-100">Charts Ready</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            Dataset charts will appear here once filters are configured.
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+
   return (
     <div className="relative flex h-full overflow-hidden">
       {/* Filter Drawer - Slides from Right */}
@@ -3467,7 +3481,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                   </div>
 
                   {/* Dataset Charts */}
-                  {chartsData && chartsData.success ? (
+                  {selectedDatasets.length === 0 ? chartsEmptyState : chartsData && chartsData.success ? (
                     <DatasetCharts
                       sentimentData={chartsData.sentiment_distribution}
                       categoryData={chartsData.top_categories}
@@ -3511,19 +3525,7 @@ The analysis encountered API rate limits or service unavailability. **${errorCou
                         </div>
                       </div>
                     </div>
-                  ) : (
-                    <div className="bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-800 rounded-xl p-6">
-                      <div className="flex items-center gap-3">
-                        <div className="text-gray-500">📊</div>
-                        <div>
-                          <h3 className="font-medium text-gray-900 dark:text-gray-100">Charts Ready</h3>
-                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                            Dataset charts will appear here once filters are configured.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  ) : chartsEmptyState}
                 </div>
               </div>
             )}
