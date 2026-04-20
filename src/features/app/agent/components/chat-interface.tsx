@@ -723,6 +723,25 @@ export function ChatInterface({
   )
 
 
+  // When the user changes selected datasets, the scope of available
+  // categories/products/brands shifts. Reset init flags so the effect
+  // below re-applies defaults against the new dataset scope; otherwise
+  // stale selections from the previous dataset leak into chart filters
+  // and can cause the backend to return total_rows = 0.
+  const selectedDatasetsKey = useMemo(
+    () => [...selectedDatasets].sort().join('|'),
+    [selectedDatasets]
+  )
+  const prevSelectedDatasetsKeyRef = useRef(selectedDatasetsKey)
+  React.useEffect(() => {
+    if (prevSelectedDatasetsKeyRef.current !== selectedDatasetsKey) {
+      prevSelectedDatasetsKeyRef.current = selectedDatasetsKey
+      setFiltersInitialized(false)
+      setBrandsInitialized(false)
+      setDatasetsInitialized(false)
+    }
+  }, [selectedDatasetsKey])
+
   // Reset filters when dataset changes or when new filter options are loaded
   React.useEffect(() => {
     if (datasetFilters && !filtersLoading && !filtersInitialized) {
