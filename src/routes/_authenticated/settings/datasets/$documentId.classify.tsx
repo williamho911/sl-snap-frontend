@@ -86,6 +86,7 @@ import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ClassifierConfigSection } from '@/features/app/settings/classifier/components/classifier-config-section'
 import { requireRoles } from '@/utils/role-guard'
+import { trimConfigNames } from '@/utils/classifier-config'
 import { USER_ROLES } from '@/api/user/user.types'
 import { CLASSIFICATION_MODEL_DISPLAY_NAMES } from '@/api/agent/ama.types'
 
@@ -425,9 +426,9 @@ function RouteComponent() {
     await saveTemplateMutation.mutateAsync({
       templateName: templateName.trim(),
       description: templateDescription.trim() || undefined,
-      sentimentConfig: formValues.sentiments,
-      categoryConfig: formValues.categories,
-      productConfig: formValues.products,
+      sentimentConfig: trimConfigNames(formValues.sentiments),
+      categoryConfig: trimConfigNames(formValues.categories),
+      productConfig: trimConfigNames(formValues.products),
       sentimentPromptConfig: formValues.sentimentPromptConfig,
       categoryPromptConfig: formValues.categoryPromptConfig,
       productPromptConfig: formValues.productPromptConfig,
@@ -436,13 +437,16 @@ function RouteComponent() {
   }
 
   const loadTemplate = (template: ClassifierTemplate) => {
-    form.setValue('sentiments', template.sentimentConfig, {
+    const sentimentConfig = trimConfigNames(template.sentimentConfig)
+    const categoryConfig = trimConfigNames(template.categoryConfig)
+    const productConfig = trimConfigNames(template.productConfig)
+    form.setValue('sentiments', sentimentConfig, {
       shouldValidate: true,
     })
-    form.setValue('categories', template.categoryConfig, {
+    form.setValue('categories', categoryConfig, {
       shouldValidate: true,
     })
-    form.setValue('products', template.productConfig, { shouldValidate: true })
+    form.setValue('products', productConfig, { shouldValidate: true })
     form.setValue('sentimentPromptConfig', template.sentimentPromptConfig || { introduction: '', exampleInput: '', exampleOutput: '', priority: '' }, {
       shouldValidate: true,
     })
@@ -460,9 +464,9 @@ function RouteComponent() {
       priority: config?.priority ?? '',
     })
     setLoadedTemplateValues({
-      sentiments: template.sentimentConfig,
-      categories: template.categoryConfig,
-      products: template.productConfig,
+      sentiments: sentimentConfig,
+      categories: categoryConfig,
+      products: productConfig,
       sentimentPromptConfig: toFormPromptConfig(template.sentimentPromptConfig),
       categoryPromptConfig: toFormPromptConfig(template.categoryPromptConfig),
       productPromptConfig: toFormPromptConfig(template.productPromptConfig),
@@ -691,9 +695,13 @@ Using the classification framework outlined above, please analyze each entry in 
         llmModel: selectedModel,
       }
     } else {
-      const sentimentPrompt = buildSentimentPrompt(values.sentiments)
-      const categoryPrompt = buildCategoryPrompt(values.categories)
-      const productPrompt = buildProductPrompt(values.products)
+      const sentimentPrompt = buildSentimentPrompt(
+        trimConfigNames(values.sentiments),
+      )
+      const categoryPrompt = buildCategoryPrompt(
+        trimConfigNames(values.categories),
+      )
+      const productPrompt = buildProductPrompt(trimConfigNames(values.products))
 
       classifierPayload = {
         documentId: data.documentId,

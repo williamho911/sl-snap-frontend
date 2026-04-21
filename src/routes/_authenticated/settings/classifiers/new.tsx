@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { requireRoles } from '@/utils/role-guard'
+import { trimConfigNames } from '@/utils/classifier-config'
 import { USER_ROLES } from '@/api/user/user.types'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -114,9 +115,9 @@ function RouteComponent() {
     await createTemplateMutation.mutateAsync({
       templateName: values.templateName,
       description: values.description,
-      sentimentConfig: values.sentiments,
-      categoryConfig: values.categories,
-      productConfig: values.products,
+      sentimentConfig: trimConfigNames(values.sentiments),
+      categoryConfig: trimConfigNames(values.categories),
+      productConfig: trimConfigNames(values.products),
       sentimentPromptConfig: values.sentimentPromptConfig,
       categoryPromptConfig: values.categoryPromptConfig,
       productPromptConfig: values.productPromptConfig,
